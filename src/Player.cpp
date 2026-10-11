@@ -69,6 +69,12 @@ namespace {
 
     constexpr float PARTICLE_GRAVITY = 0.25f;
 
+    // an enemy's touch takes this much strength, then knocks him back and spares him a while
+    constexpr int MAX_ENERGY = 100;
+    constexpr int ENEMY_DAMAGE = 25;
+    constexpr int HURT_TICKS = 100;
+    constexpr float KNOCK_VELOCITY = -3.2f;
+
     std::vector<SDL_Rect> frames(int w, int h, int row, std::initializer_list<int> columns) {
         std::vector<SDL_Rect> result;
         for (int c: columns) {
@@ -291,8 +297,24 @@ void Player::update(GameContext &ctx) {
     moveVertical(ctx);
 
     auto touch = probe(ctx, SDL_Rect{_x + HB_X + DAMAGE_INSET, _y + HB_Y, HB_W - 2 * DAMAGE_INSET, HB_H + 1});
-    if (touch.damage || _y >= SCREEN_HEIGHT || ctx.danger) {
+    if (_hurtTicks > 0) {
+        --_hurtTicks;
+    }
+    if (touch.damage || _y >= SCREEN_HEIGHT) {
+        ctx.energy = 0;
         die(touch.damage ? touch.hazard : HAZARD_NONE);
+    } else if (ctx.danger && _hurtTicks == 0) {
+        ctx.energy = std::max(0, ctx.energy - ENEMY_DAMAGE);
+        if (ctx.energy == 0) {
+            die(HAZARD_NONE);
+        } else {
+            // knocked away from the enemy with a little hop
+            _hurtTicks = HURT_TICKS;
+            _dir = float(_x) + BODY_X < ctx.dangerX ? -1 : 1;
+            _velocityY = KNOCK_VELOCITY;
+            _rolling = false;
+            _airTicks = COYOTE_TICKS + 1;
+        }
     }
 
     grounded = _velocityY >= 0 && supported(ctx, _x, _y, inCloud);
@@ -463,6 +485,7 @@ void Player::updateDeath(GameContext &ctx) {
     updateParticles(ctx);
     if (t >= respawnTicks()) {
         respawn();
+        ctx.energy = MAX_ENERGY;
     }
 }
 
@@ -533,6 +556,7 @@ void Player::respawn() {
     _rolling = false;
     _dir = 0;
     _airTicks = 0;
+    _hurtTicks = 0;
 }
 
 void Player::placeAt(int x, int y) {
@@ -567,8 +591,12 @@ void Player::draw(GameContext &ctx) {
 
     // the walk is 1.5 px a tick: drawn at whole pixels Dizzy would go in uneven 1 and 2 px steps
     float x = float(_x) + (_dead ? 0.0f : _remX);
-    _sprites[_anim]->draw(ctx, SDL_FRect{x + float(DRAW_RECT.x), float(_y + DRAW_RECT.y),
-                                         float(DRAW_RECT.w), float(DRAW_RECT.h)});
+    // blinks while the enemy's touch still spares him
+    bool hidden = !_dead && _hurtTicks > 0 && (_hurtTicks / 4) % 2 == 1;
+    if (!hidden) {
+        _sprites[_anim]->draw(ctx, SDL_FRect{x + float(DRAW_RECT.x), float(_y + DRAW_RECT.y),
+                                             float(DRAW_RECT.w), float(DRAW_RECT.h)});
+    }
 
     if (_dead && _death == HAZARD_FIRE && t < FLAME_TICKS && ctx.fx) {
         // the flames die down as there is nothing left to burn

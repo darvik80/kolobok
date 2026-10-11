@@ -321,8 +321,9 @@ int Game::run() {
                 screenshot(it->second);
             }
             if (tick >= _auto.ticks) {
-                std::printf("done tick=%d screen=%d x=%d y=%d dead=%d coins=%d\n", tick, screenManager.getCurrentScreen(),
-                        player->getX(), player->getY(), player->isDead(), ctx.coins);
+                std::printf("done tick=%d screen=%d x=%d y=%d dead=%d coins=%d energy=%d\n", tick,
+                        screenManager.getCurrentScreen(), player->getX(), player->getY(), player->isDead(), ctx.coins,
+                        ctx.energy);
                 return 0;
             }
             continue;

@@ -14,7 +14,7 @@ from math import ceil, cos, hypot, pi, sin
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = Path(__file__).resolve().parent.parent
 RAW = ROOT / 'art' / 'raw'
@@ -393,6 +393,32 @@ def relight(block, pixels, k, ripple=0.0, phase=0.0):
 def is_flame(c):
     r, g, b, a = c
     return r > 200 and g > 140 and b < 170
+
+
+def hung_on_chain(block):
+    """A lamp with a tile of iron chain above it: hung from a ledge, the chain goes up behind the stone."""
+    box = block.getbbox()
+    a = block.getchannel('A').load()
+    top = box[1]
+    xs = [x for x in range(box[0], box[2]) if a[x, top] > 0]
+    cx = (xs[0] + xs[-1]) // 2 if xs else block.width // 2
+    out = Image.new('RGBA', (block.width, block.height + T))
+    out.paste(block, (0, T), block)
+    d = ImageDraw.Draw(out)
+    link, y = px(2.2), 0
+    end = T + top + 2
+    k = 0
+    while y < end:
+        h = min(link, end - y)
+        if k % 2 == 0:
+            d.ellipse((cx - px(0.9), y, cx + px(0.9), y + h), outline=(38, 30, 26, 255), width=3)
+            d.line((cx - px(0.5), y + 2, cx - px(0.5), y + h - 2), fill=(120, 108, 96, 255), width=1)
+        else:
+            d.line((cx, y - 1, cx, y + h + 1), fill=(38, 30, 26, 255), width=4)
+            d.line((cx, y, cx, y + h), fill=(96, 86, 76, 255), width=2)
+        y += link - 2
+        k += 1
+    return out
 
 
 def flame_frames(block, frames=8):
@@ -1131,7 +1157,7 @@ def build_tileset(fx_cells):
     packer.add('stump', fp(2, 2))
     packer.add('boulder', fp(5, 7), solid=True, material='stone')
     packer.add('sign', fp(4, 7))
-    lantern = on_tiles(forest.scaled((7, 3), 0.3 * S / 2), align='top')
+    lantern = hung_on_chain(on_tiles(forest.scaled((7, 3), 0.3 * S / 2), align='top'))
     packer.add_anim('lantern', flame_frames(lantern), 90, blend=1)
     packer.light('lantern', lantern, '#ffc060', 26)
     packer.add('log', on_tiles(fit_width(forest[2, 6], 2 * T), align='top'), collision=PLATFORM, material='wood')

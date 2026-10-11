@@ -6,8 +6,9 @@
     castle:       castle_moat -> castle (gate, a door) <-> hall -> hall_throne
 
 The screens of a region share their props and critters, each has its own landmark and keeps free room
-for the quests: the spots are marked `# quest spot:` below. The first screen of a region has the old
-backdrop (bg_<screen>_L/R.jpg), the others a sibling painting in its style (art/hd_src/bg_<screen>.jpg).
+for the quests: the spots are marked `# quest spot:` below. The backdrops are 16:9 paintings
+(art/hd_src/bg_<screen>.jpg; the meadow's is joined from bg_meadow_L/R.jpg), the region's siblings are
+brought to the colours of its first screen.
 """
 import numpy as np
 from PIL import Image
@@ -33,13 +34,17 @@ def matched(img, ref, k=0.5):
     return Image.merge('RGB', channels)
 
 
-def sibling(screen, top_frac, ref):
-    """A 16:9 painting cut to the 8:3 screen (top_frac picks the part of its height) in the colours of ref."""
+def painting(screen, top_frac):
+    """A 16:9 painting (art/hd_src/bg_<screen>.jpg) cut to the 8:3 screen, top_frac picks the part of its height."""
     bg = Image.open(b.HD_SRC / f'bg_{screen}.jpg').convert('RGB')
     h = round(bg.width * 3 / 8)
     top = round((bg.height - h) * top_frac)
-    bg = bg.crop((0, top, bg.width, top + h)).resize((W * T, b.H * T), Image.LANCZOS)
-    return matched(bg, ref)
+    return bg.crop((0, top, bg.width, top + h)).resize((W * T, b.H * T), Image.LANCZOS)
+
+
+def sibling(screen, top_frac, ref):
+    """A painting in the colours of ref."""
+    return matched(painting(screen, top_frac), ref)
 
 
 # ---------------------------------------------------------------- checks
@@ -127,7 +132,8 @@ def meadow_edge(packer, Map):
     m.block('Main', 'campfire', 12, 17)
     m.block('Main', 'log', 8, 18)
     m.platform('ledge', 6, 20, 22)
-    m.hang('Back', 'lantern', 7, 21)
+    # the chain goes up behind the ledge
+    m.hang('Back', 'lantern', 6, 21)
     # quest spot: the lantern ledge row 6 cols 20-22 - a high item (e.g. a magic ball of thread)
 
     m.block('Back', 'grass_tall', 12, 24)
@@ -138,8 +144,8 @@ def meadow_edge(packer, Map):
     m.block('Back', 'flowers', 12, 37)
 
     m.coin(12, 5)
-    m.coin(9, 15)
-    m.coin(7, 18)
+    m.coin(8, 15)
+    m.coin(6, 18)
     m.coin(5, 20)
     m.coin(5, 21)
     m.coin(5, 22)
@@ -178,11 +184,11 @@ def meadow_creek(packer, Map):
 
     m.coin(12, 3)
     m.coin(12, 11)
-    m.coin(10, 18)
-    m.coin(10, 19)
-    m.coin(9, 20)
-    m.coin(10, 21)
-    m.coin(10, 22)
+    m.coin(9, 18)
+    m.coin(9, 19)
+    m.coin(8, 20)
+    m.coin(9, 21)
+    m.coin(9, 22)
     m.coin(9, 30)
     m.coin(7, 33)
     m.coin(7, 35)
@@ -569,7 +575,7 @@ def hall_throne(packer, Map):
     m.person('firebird', 27 * 16 + w * 8, 27 * 16 + w * 8, GROUND)
     # quest spot: the cage cols 27-28 - it opens with the lever (col 37) once Koschei's spell is broken
     m.hang('Back', 'cs_banner_red', 1, 31)
-    m.block('Back', 'cs_throne', 12, 34)
+    m.block('Back', 'cs_throne', 12, 32)
     m.block('Back', 'cs_lever', 12, 37)
     m.hang('Back', 'cs_ivy', 0, 38)
     m.person('koschei', 560, 560, GROUND, spots='560,208;276,96;380,208')
@@ -582,7 +588,7 @@ def hall_throne(packer, Map):
     m.coin(10, 21)
     m.coin(10, 22)
     m.coin(12, 30)
-    m.coin(12, 32)
+    m.coin(12, 36)
     m.coin(12, 39)
 
     m.critter('bat', 400, 600, 64)
@@ -594,7 +600,9 @@ def hall_throne(packer, Map):
 
 def build(packer, Map, oak, gate):
     """The overworld screens in ScreenManager order: name -> (map, level, backdrop)."""
-    main = {name: b.build_backdrop(name) for name in ('meadow', 'darkforest', 'mountains', 'castle', 'hall')}
+    # backdrops are static: whatever shines or moves (torches, lit windows, fireflies, waterfalls) is a prop
+    main = {'meadow': b.build_backdrop('meadow'), 'darkforest': painting('darkforest', 0.4),
+            'mountains': painting('mountains', 0.3), 'castle': painting('castle', 0.15), 'hall': painting('hall', 0.35)}
     m_castle, l_castle, gate_x = castle(packer, Map, gate)
     screens = {
         'meadow': (*meadow(packer, Map, oak), main['meadow']),

@@ -4,6 +4,9 @@ The left half covers x 0..1280 of the result, the right one 640..1920; in the ov
 are aligned by the best small shift, then cut along the seam where they differ least and feathered.
 
     python tools/stitch_backdrop.py left.jpg right.jpg out.png
+
+A backdrop is static, so the halves are drawn with "no torches, no fire, no candles, no lanterns,
+no lit windows, no glowing objects, no flags" in the prompt; what shines or moves is a prop.
 """
 import sys
 

@@ -2,6 +2,7 @@
 #include "GameContext.h"
 #include "Font.h"
 #include "Texture.h"
+#include <algorithm>
 #include <string>
 
 namespace {
@@ -27,6 +28,30 @@ void Hud::draw(GameContext &ctx) {
     }
     ctx.font->draw(ctx, std::to_string(ctx.coins), 12 + ICON + 6, (WORLD_Y - TEXT) / 2, TEXT);
     ctx.font->draw(ctx, ctx.title, (VIEW_W - ctx.font->width(ctx.title, TEXT)) / 2, (WORLD_Y - TEXT) / 2, TEXT);
+
+    // strength: green while healthy, yellow, red when one more touch may finish him
+    constexpr int BAR_W = 110;
+    constexpr int BAR_H = 10;
+    const char *strength = "СИЛА";
+    int barX = VIEW_W - 12 - BAR_W;
+    int barY = (WORLD_Y - BAR_H) / 2;
+    ctx.font->draw(ctx, strength, barX - ctx.font->width(strength, 8) - 6, (WORLD_Y - 8) / 2, 8);
+    SDL_Rect frame{barX - 2, barY - 2, BAR_W + 4, BAR_H + 4};
+    SDL_SetRenderDrawColor(renderer, 0xc8, 0x9b, 0x3c, 0xff);
+    SDL_RenderDrawRect(renderer, &frame);
+    SDL_Rect back{barX, barY, BAR_W, BAR_H};
+    SDL_SetRenderDrawColor(renderer, 0x2c, 0x22, 0x38, 0xff);
+    SDL_RenderFillRect(renderer, &back);
+    int energy = std::clamp(ctx.energy, 0, 100);
+    SDL_Rect fill{barX, barY, BAR_W * energy / 100, BAR_H};
+    if (energy > 50) {
+        SDL_SetRenderDrawColor(renderer, 0x5c, 0xc8, 0x4a, 0xff);
+    } else if (energy > 25) {
+        SDL_SetRenderDrawColor(renderer, 0xe8, 0xc0, 0x30, 0xff);
+    } else {
+        SDL_SetRenderDrawColor(renderer, 0xd8, 0x3a, 0x2a, 0xff);
+    }
+    SDL_RenderFillRect(renderer, &fill);
 
     // the bag: empty for now, items for the puzzles go here
     int top = WORLD_Y + WORLD_H;

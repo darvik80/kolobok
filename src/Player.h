@@ -68,6 +68,8 @@ class Player : public GameObject {
 
     bool _dead{false};
     int _deadTicks{0};
+    // ticks left of the blinking after an enemy's touch
+    int _hurtTicks{0};
     Hazard _death{HAZARD_NONE};
     // where Dizzy floats after falling into water
     int _floatY{0};

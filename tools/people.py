@@ -24,11 +24,11 @@ PEOPLE = {
                  text='Ох, Колобок! По амбару мела,|по сусекам скребла - не для того,|чтобы тебя съели. Лисе не верь!'),
     'emelya': dict(src=('skazka_friends', 1, 1), height=22, mode='sleep', name='Емеля',
                    text='Хрр... по щучьему велению...|Хрр...'),
-    'zayats': dict(src=('skazka_friends', 1, 0), height=24, mode='stand', name='Заяц', blink=True,
+    'zayats': dict(src=('skazka_friends', 1, 0), height=24, mode='stand', name='Заяц', blink=True, bounce=True,
                    text='Колобок, я тебя не съем!|Медведь бродит у шатра.|Как уйдёт спать - катись мимо!'),
     'ivan': dict(src=('skazka_more', 0, 1), height=32, mode='stand', name='Иван-царевич', blink=True,
                  text='Здравствуй, Колобок! Кощей в зале.|Он то исчезает, то появляется.|Лови момент! А лису обходи.'),
-    'firebird': dict(src=('skazka_more', 0, 0), height=17, mode='stand', name='Жар-птица',
+    'firebird': dict(src=('skazka_more', 0, 0), height=17, mode='stand', name='Жар-птица', bounce=True,
                      glow=('fire', '#ffa040', 14),
                      text='Колобок! Ты пришёл!|Кощей запер клетку колдовством...|Берегись его!'),
     'koschei': dict(src=('skazka_villains', 0, 0), height=40, mode='teleport', name='Кощей', hostile=True, facing=-1,
@@ -153,9 +153,18 @@ def frames(name, sprite):
                 print(f'  {name}: no eyes found to blink')
         if mode == 'sleep':
             return idle, []
-        bounce = [sq(sprite, 0.08, -0.08), sq(sprite, -0.05, 0.06, dy=-b.px(3)), sq(sprite, -0.02, 0.02, dy=-b.px(6)),
-                  sq(sprite, 0, 0, dy=-b.px(3))]
-        return idle, bounce
+        if PEOPLE[name].get('bounce'):
+            # small and young ones hop for joy
+            bounce = [sq(sprite, 0.08, -0.08), sq(sprite, -0.05, 0.06, dy=-b.px(3)),
+                      sq(sprite, -0.02, 0.02, dy=-b.px(6)), sq(sprite, 0, 0, dy=-b.px(3))]
+            return idle, bounce
+        # grown-ups talk: a slow nod, leaning a little forward from the feet and back
+        talk = []
+        for i in range(8):
+            t = sin(2 * pi * i / 8)
+            leaned = sprite.rotate(-1.6 * max(0.0, t), resample=Image.BICUBIC, center=(sprite.width / 2, sprite.height))
+            talk.append(sq(leaned, 0.01 * max(0.0, t), -0.025 * max(0.0, t)))
+        return idle, talk
     if mode == 'teleport':
         # hovers over the floor; the spell: stretches up and rises
         idle = [sq(sprite, 0, 0, dy=-round(b.px(1.5) * (1 + sin(2 * pi * i / 8)))) for i in range(8)]

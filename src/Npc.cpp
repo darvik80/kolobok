@@ -162,6 +162,7 @@ void Npc::update(GameContext &ctx) {
         SDL_Rect hit{int(b.x) + 1, int(b.y) + 1, int(b.w) - 2, int(b.h) - 2};
         if (SDL_HasIntersection(&hit, &p)) {
             ctx.danger = true;
+            ctx.dangerX = _x;
         }
     }
 }
