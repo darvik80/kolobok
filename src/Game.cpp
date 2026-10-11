@@ -10,6 +10,7 @@
 #include "Font.h"
 #include "Hud.h"
 #include "Texture.h"
+#include "Audio.h"
 
 #include <algorithm>
 #include <memory>
@@ -116,7 +117,7 @@ bool Game::create(int argc, char *argv[]) {
         return false;
     }
 
-    if (!_auto.enabled && Mix_OpenAudio(44100, MIX_DEFAULT_FORMAT, 2, 2048) < 0) {
+    if (Mix_OpenAudio(44100, MIX_DEFAULT_FORMAT, 2, 2048) < 0) {
         SDL_LogWarn(SDL_LOG_CATEGORY_SYSTEM, "SDL_mixer could not initialize! SDL_mixer Error: %s", Mix_GetError());
     }
 
@@ -166,6 +167,13 @@ int Game::run() {
     ctx.flame = std::make_shared<Texture>();
     if (ctx.flame->createFlame(ctx, 48, 96)) {
         ctx.flame.reset();
+    }
+    int frequency, channels;
+    Uint16 format;
+    if (Mix_QuerySpec(&frequency, &format, &channels)) {
+        ctx.audio = std::make_shared<Audio>();
+        // the tune stays under the sounds of the world
+        Mix_VolumeMusic(MIX_MAX_VOLUME * 2 / 5);
     }
 
     ScreenManager screenManager;

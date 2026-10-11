@@ -16,10 +16,20 @@ enum Hazard : uint8_t {
     HAZARD_SPIKES,
 };
 
+// What the ground is made of: picks the sound of footsteps on it
+enum Material : uint8_t {
+    MATERIAL_NONE,
+    MATERIAL_GRASS,
+    MATERIAL_WOOD,
+    MATERIAL_STONE,
+    MATERIAL_SNOW,
+};
+
 struct GameObjectAttributes {
     bool isCloud{false};
     bool isDamage{false};
     Hazard hazard{HAZARD_NONE};
+    Material material{MATERIAL_NONE};
 };
 
 

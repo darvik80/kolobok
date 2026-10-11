@@ -14,6 +14,7 @@
 struct GameContext;
 class Font;
 class Texture;
+class Audio;
 
 class AnimationStrategy {
 public:
@@ -62,6 +63,8 @@ struct GameContext {
     std::shared_ptr<Texture> glow;
     // a soft teardrop for live flames
     std::shared_ptr<Texture> flame;
+    // world sounds, none when the audio device didn't open
+    std::shared_ptr<Audio> audio;
 
     [[nodiscard]] SDL_Rect fxRect(int row, int frame) const {
         return SDL_Rect{(frame % 8) * fxFrame, row * fxFrame, fxFrame, fxFrame};

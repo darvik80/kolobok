@@ -231,7 +231,10 @@ def move_part(block, region, dx, dy):
     part = block.crop(r)
     out = block.copy()
     out.paste(Image.new('RGBA', part.size), r[:2])
-    out.paste(part, (r[0] + dx, r[1] + dy), part)
+    # pasted at every step of the way, so the moved part stretches over the seam instead of leaving a gap
+    steps = max(abs(dx), abs(dy), 1)
+    for k in range(steps + 1):
+        out.paste(part, (r[0] + round(dx * k / steps), r[1] + round(dy * k / steps)), part)
     return out
 
 
@@ -703,9 +706,10 @@ class Packer:
         self.boxes = {}         # bounding box of every block's picture, texels
         self.col = self.row = self.shelf = 0
 
-    def add(self, name, img, solid=False, damage=False, collision=None, hazard=None):
+    def add(self, name, img, solid=False, damage=False, collision=None, hazard=None, material=None):
         """img is a whole number of tiles big. collision: None, 'alpha' or an (x, y, w, h) per tile.
-        hazard (water, fire, spikes) picks how the hero dies on a damage tile."""
+        hazard (water, fire, spikes) picks how the hero dies on a damage tile;
+        material (grass, wood, stone, snow) the sound of his steps on it."""
         w, h = img.width // T, img.height // T
         if self.col + w > COLUMNS:
             self.col, self.row, self.shelf = 0, self.row + self.shelf, 0
@@ -731,7 +735,7 @@ class Packer:
                 elif collision:
                     rect = collision
                 if rect:
-                    self.meta[tid] = {'collision': rect, 'damage': damage, 'hazard': hazard}
+                    self.meta[tid] = {'collision': rect, 'damage': damage, 'hazard': hazard, 'material': material}
         self.col += w
         self.shelf = max(self.shelf, h)
         return base
@@ -758,13 +762,14 @@ class Packer:
                 if blend:
                     m['blend'] = blend
 
-    def light(self, name, img, color, radius, flicker=True, warm=True, spot=None):
+    def light(self, name, img, color, radius, flicker=True, warm=True, spot=None, flame=0, crackle=False):
         """A light source at the brightest spot of the block (or at spot, texels): the game draws
-        a soft glow there. radius is in world pixels."""
+        a soft glow there. radius is in world pixels; flame > 0: the game also draws a live flame
+        that tall standing on the spot."""
         x, y = spot or bright_spot(img, warm)
         c, r = int(x // T), int(y // T)
         m = self.meta.setdefault(self.tile(name, r, c), {})
-        m['light'] = (x - c * T, y - r * T, px(radius), color, flicker)
+        m['light'] = (x - c * T, y - r * T, px(radius), color, flicker, px(flame), crackle)
 
     def tile(self, name, r=0, c=0):
         base, w, h = self.blocks[name]
@@ -793,12 +798,18 @@ class Packer:
                     props.append({'name': 'damage', 'type': 'bool', 'value': True})
                 if m.get('hazard'):
                     props.append({'name': 'hazard', 'type': 'string', 'value': m['hazard']})
+                if m.get('material'):
+                    props.append({'name': 'material', 'type': 'string', 'value': m['material']})
             if m.get('desync'):
                 props.append({'name': 'desync', 'type': 'bool', 'value': True})
             if m.get('blend'):
                 props.append({'name': 'blend', 'type': 'float', 'value': round(m['blend'], 3)})
             if m.get('light'):
-                x, y, radius, color, flicker = m['light']
+                x, y, radius, color, flicker, flame, crackle = m['light']
+                if flame:
+                    props.append({'name': 'lightFlame', 'type': 'float', 'value': flame})
+                if crackle:
+                    props.append({'name': 'lightCrackle', 'type': 'bool', 'value': True})
                 props += [{'name': 'lightX', 'type': 'float', 'value': round(x, 1)},
                           {'name': 'lightY', 'type': 'float', 'value': round(y, 1)},
                           {'name': 'lightRadius', 'type': 'float', 'value': radius},
@@ -941,7 +952,8 @@ def build_ground(strip):
 
 def add_ground(packer, name, ground):
     packer.add(name + '_top', ground.crop((0, 0, ground.width, T)))
-    packer.add(name + '_body', ground.crop((0, T, ground.width, 3 * T)), collision=FULL)
+    material = 'grass' if name in ('g_meadow', 'g_df') else 'stone'
+    packer.add(name + '_body', ground.crop((0, T, ground.width, 3 * T)), collision=FULL, material=material)
 
 
 # ---------------------------------------------------------------- big pictures
@@ -1019,15 +1031,24 @@ def build_tileset(fx_cells):
         add_ground(packer, 'g_' + name, build_ground(strip))
     add_ground(packer, 'g_meadow', build_ground(key_out(raw('ground_strip_raw.jpg'))))
 
-    # campfire 2x2 tiles, only its logs and the base of the flame burn
-    fire = anim_on_tiles([fx_cells[0, c] for c in range(8)], px(22), 2, 2)
-    packer.add_anim('campfire', fire, 110, blend=1, damage=True, hazard='fire',
-                    collision=lambda r, c: ((px(9), px(3), px(7), px(13)) if c == 0 else (0, px(3), px(7), px(13)))
-                    if r == 1 else None)
-    torch = anim_on_tiles([fx_cells[2, c] for c in range(8)], px(26), 1, 2)
-    packer.add_anim('torch', torch, 110, blend=1)
-    packer.light('campfire', fire[0], '#ff9a40', 46)
-    packer.light('torch', torch[0], '#ffa850', 38)
+    # campfire 2x2 tiles: the logs with glowing coals, the game draws a live flame on them;
+    # only the logs and the base of the flame burn
+    logs = anim_on_tiles([fx_cells[0, 0]], px(22), 2, 2)[0]
+    box = logs.getbbox()
+    top = box[1] + round((box[3] - box[1]) * 0.66)
+    p = logs.load()
+    for y in range(logs.height):
+        for x in range(logs.width):
+            if p[x, y][3] and y < top:
+                p[x, y] = (0, 0, 0, 0)
+            elif p[x, y][3] and (is_flame(p[x, y]) or p[x, y][0] > 200 and p[x, y][2] < 90):
+                p[x, y] = (150, 46, 12, 255) if (x + y) % 3 else (230, 110, 30, 255)
+    packer.add('campfire', logs, damage=True, hazard='fire',
+               collision=lambda r, c: ((px(9), px(3), px(7), px(13)) if c == 0 else (0, px(3), px(7), px(13)))
+               if r == 1 else None)
+    box = logs.getbbox()
+    packer.light('campfire', logs, '#ff9a40', 46, flame=16, crackle=True,
+                 spot=((box[0] + box[2]) / 2, box[1] + (box[3] - box[1]) * 0.3))
 
     # -- meadow
     forest = grid_pick(key_out(raw('forest_tiles_raw.jpg')), 8, 8)
@@ -1040,14 +1061,14 @@ def build_tileset(fx_cells):
         add_sway(packer, name, fp(r, c))
     packer.add_anim('mushrooms', wobble(fp(5, 4)), 140, blend=1)
     packer.add('stump', fp(2, 2))
-    packer.add('boulder', fp(5, 7), solid=True)
+    packer.add('boulder', fp(5, 7), solid=True, material='stone')
     packer.add('sign', fp(4, 7))
     lantern = on_tiles(scaled(forest[7, 3], 0.3 * S / 2), align='top')
     packer.add_anim('lantern', flame_frames(lantern), 90, blend=1)
     packer.light('lantern', lantern, '#ffc060', 26)
-    packer.add('log', on_tiles(fit_width(forest[2, 6], 2 * T), align='top'), collision=PLATFORM)
+    packer.add('log', on_tiles(fit_width(forest[2, 6], 2 * T), align='top'), collision=PLATFORM, material='wood')
     for name, c in (('ledge_l', 3), ('ledge_m', 4), ('ledge_r', 5)):
-        packer.add(name, on_tiles(fit_width(forest[6, c], T), align='top'), collision=PLATFORM)
+        packer.add(name, on_tiles(fit_width(forest[6, c], T), align='top'), collision=PLATFORM, material='stone')
     add_water(packer, 'water', 'clear')
 
     oak, deck, x0, x1 = build_oak()
@@ -1058,7 +1079,7 @@ def build_tileset(fx_cells):
         lo, hi = max(x0, c * T), min(x1, (c + 1) * T)
         if hi - lo > px(2):
             packer.meta[base + deck_row * COLUMNS + c] = {
-                'collision': (lo - c * T, deck - deck_row * T, hi - lo, px(4)), 'damage': False}
+                'collision': (lo - c * T, deck - deck_row * T, hi - lo, px(4)), 'damage': False, 'material': 'wood'}
             ring_cols.append(c)
     oak_info = {'deck_row': deck_row, 'deck_y': deck / S, 'ring_cols': ring_cols}
 
@@ -1079,7 +1100,7 @@ def build_tileset(fx_cells):
     packer.light('df_bluecap', bluecap, '#60c8ff', 20, flicker=False, warm=False)
     packer.add_anim('df_toadstool', wobble(dp(0, 2, 0.35)), 150, blend=1)
     packer.add('df_web', dp(0, 7, align='top'))
-    packer.add('df_hollow', on_tiles(fit_width(dark[1, 1], 2 * T)), solid=True)
+    packer.add('df_hollow', on_tiles(fit_width(dark[1, 1], 2 * T)), solid=True, material='wood')
     packer.add('df_stump', dp(1, 2))
     packer.add('df_sign', dp(1, 4))
     packer.add_anim('df_owl', owl_frames(dp(3, 0, 0.45)), 160, blend=1)
@@ -1110,9 +1131,9 @@ def build_tileset(fx_cells):
     packer.add_anim('df_shrooms', wobble(shrooms, sx=0.03, sy=0.05), 160, blend=1)
     packer.light('df_shrooms', shrooms, '#b0e0ff', 18, flicker=False, warm=False)
     for name, c in (('df_ledge_l', 3), ('df_ledge_m', 4), ('df_ledge_r', 5)):
-        packer.add(name, on_tiles(fit_width(dark[2, c], T), align='top'), collision=PLATFORM)
+        packer.add(name, on_tiles(fit_width(dark[2, c], T), align='top'), collision=PLATFORM, material='stone')
     add_water(packer, 'df_swamp', 'swamp')
-    packer.add('df_stone', fit(dark[6, 3], T, T), collision=(0, px(2), T, T - px(2)))
+    packer.add('df_stone', fit(dark[6, 3], T, T), collision=(0, px(2), T, T - px(2)), material='stone')
     for name, tree in build_dark_trees().items():
         packer.add(name, tree)
 
@@ -1126,10 +1147,10 @@ def build_tileset(fx_cells):
                          'mt_heather': (3, 7)}.items():
         add_sway(packer, name, mp(r, c))
     add_sway(packer, 'mt_flags', mp(4, 4, 0.5), duration=200)
-    packer.add('mt_rock', fit(mountain[0, 0], T, T), collision=FULL)
-    packer.add('mt_rock_snow', fit(mountain[0, 1], T, T), collision=FULL)
-    packer.add('mt_rock_grass', fit(mountain[0, 2], T, T), collision=FULL)
-    packer.add('mt_ledge', on_tiles(fit_width(mountain[0, 6], T), align='top'), collision=PLATFORM)
+    packer.add('mt_rock', fit(mountain[0, 0], T, T), collision=FULL, material='stone')
+    packer.add('mt_rock_snow', fit(mountain[0, 1], T, T), collision=FULL, material='snow')
+    packer.add('mt_rock_grass', fit(mountain[0, 2], T, T), collision=FULL, material='grass')
+    packer.add('mt_ledge', on_tiles(fit_width(mountain[0, 6], T), align='top'), collision=PLATFORM, material='stone')
     post_l = on_tiles(fit_height(mountain[1, 0], 2 * T - px(4)), 1, 2)
     post_r = on_tiles(fit_height(mountain[1, 2], 2 * T - px(4)), 1, 2)
     packer.add('mt_post_l', post_l)
@@ -1143,7 +1164,9 @@ def build_tileset(fx_cells):
     packer.add('mt_bell', mp(4, 5, 0.4))
     firepit = mp(4, 6, 0.35)
     packer.add('mt_firepit', firepit)
-    packer.light('mt_firepit', firepit, '#ff9a40', 30)
+    box = firepit.getbbox()
+    packer.light('mt_firepit', firepit, '#ff9a40', 34, flame=14, crackle=True,
+                 spot=((box[0] + box[2]) / 2, box[1] + (box[3] - box[1]) * 0.55))
     packer.add('mt_tent', mp(4, 7, 0.5))
     packer.add('mt_icespikes', on_tiles(fit_width(mountain[5, 0], T), 1, 1), damage=True, hazard='spikes')
     packer.add('mt_spikes', on_tiles(fit_width(mountain[5, 1], T), 1, 1), damage=True, hazard='spikes')
@@ -1154,13 +1177,29 @@ def build_tileset(fx_cells):
     def cp(r, c, k=0.4, align='bottom'):
         return on_tiles(scaled(castle[r, c], k * S / 2), align=align)
 
+    # the wall torch: the bracket of the picture, its painted fire gives way to the game's live flame
+    sconce = castle[6, 5].copy()
+    box = sconce.getbbox()
+    p = sconce.load()
+    for y in range(box[1], box[1] + round((box[3] - box[1]) * 0.6)):
+        for x in range(box[0], box[2]):
+            r, g, b, a = p[x, y]
+            if a and r > 185 and r > b + 80 and g > 40:
+                p[x, y] = (0, 0, 0, 0)
+    holder = fit_height(sconce.crop(sconce.getbbox()), px(15))
+    torch = on_tiles(holder, 1, 2)
+    hb = torch.getbbox()
+    packer.add('torch', torch)
+    packer.light('torch', torch, '#ffa850', 40, flame=15, crackle=True, spot=((hb[0] + hb[2]) / 2, hb[1] + px(1.5)))
+
     add_sway(packer, 'cs_flag', cp(6, 2, 0.45), duration=180)
     add_sway(packer, 'cs_banner_red', cp(2, 4, 0.45, align='top'), hang=True, duration=360)
     add_sway(packer, 'cs_banner_blue', cp(2, 5, 0.45, align='top'), hang=True, duration=380)
     add_sway(packer, 'cs_ivy', cp(6, 4, 0.4, align='top'), hang=True, duration=330)
-    packer.add('cs_plank', on_tiles(fit(castle[1, 2], T, px(8)), 1, 1, align='top'), collision=(0, px(0.5), T, px(6)))
+    packer.add('cs_plank', on_tiles(fit(castle[1, 2], T, px(8)), 1, 1, align='top'), collision=(0, px(0.5), T, px(6)),
+               material='wood')
     for name, c in (('cs_ledge_l', 4), ('cs_ledge_m', 5), ('cs_ledge_r', 6)):
-        packer.add(name, on_tiles(fit_width(castle[1, c], T), align='top'), collision=PLATFORM)
+        packer.add(name, on_tiles(fit_width(castle[1, c], T), align='top'), collision=PLATFORM, material='stone')
     packer.add('cs_door', on_tiles(fit(castle[2, 0], 2 * T, 3 * T - px(4)), 2, 3))
     packer.add('cs_armor', cp(3, 0, 0.45))
     packer.add('cs_throne', cp(3, 1, 0.55))
@@ -1195,14 +1234,14 @@ CRITTER_COLUMNS = 16
 
 # how each animal lives in the game (Critter.h): frames = moving frames + resting frames
 CRITTERS = {
-    'crow': dict(mode='idle', moving=0, frameMs=150),
-    'frog': dict(mode='hop', moving=4, frameMs=180, speed=14),
-    'snail': dict(mode='walk', moving=8, frameMs=160, speed=2.5),
-    'squirrel': dict(mode='hop', moving=4, frameMs=140, speed=20),
-    'hedgehog': dict(mode='walk', moving=4, frameMs=110, speed=9),
-    'beetle': dict(mode='walk', moving=4, frameMs=70, speed=12),
-    'eagle': dict(mode='idle', moving=0, frameMs=160),
-    'rat': dict(mode='walk', moving=4, frameMs=60, speed=34),
+    'crow': dict(mode='idle', moving=0, frameMs=150, react='watch'),
+    'frog': dict(mode='hop', moving=4, frameMs=180, speed=16, burst=2, react='flee'),
+    'snail': dict(mode='walk', moving=8, frameMs=160, speed=2.5, react='hide'),
+    'squirrel': dict(mode='hop', moving=4, frameMs=140, speed=14, burst=4, react='flee'),
+    'hedgehog': dict(mode='walk', moving=4, frameMs=110, speed=9, react='hide'),
+    'beetle': dict(mode='walk', moving=4, frameMs=70, speed=12, react='flee'),
+    'eagle': dict(mode='idle', moving=0, frameMs=160, react='watch'),
+    'rat': dict(mode='walk', moving=4, frameMs=60, speed=30, react='flee'),
     'bat': dict(mode='fly', moving=4, frameMs=70, speed=38),
 }
 
@@ -1239,7 +1278,7 @@ def build_critters(dark, mountain, castle):
     peck = move_part(crow, head, o, px(1))
     caw = move_part(crow, head, 0, -px(0.7))
     tail = move_part(crow, (0, 0.35, 0.35, 0.8), 0, -o * 2)
-    frog = critter_cell(dark[3, 3], 14, False)
+    frog = critter_cell(dark[3, 3], 14, True)
     snail = critter_cell(dark[3, 4], 15, True)
     squirrel = critter_cell(dark[3, 5], 15, True)
     hedgehog = critter_cell(dark[3, 6], 15, True)
@@ -1264,9 +1303,40 @@ def build_critters(dark, mountain, castle):
                + [rat, move_part(rat, snout, o, 0), rat, move_part(rat, snout, o, -o)],
         'bat': [squash(bat, 0, k, anchor='center') for k in (0, -0.35, -0.6, -0.35)],
     }
+    def keep(block, region):
+        """Only the pixels inside region (fractions of the picture's box)."""
+        box = block.getbbox()
+        bw, bh = box[2] - box[0], box[3] - box[1]
+        r = (box[0] + round(region[0] * bw), box[1] + round(region[1] * bh),
+             box[0] + round(region[2] * bw), box[1] + round(region[3] * bh))
+        out = Image.new('RGBA', block.size)
+        part = block.crop(r)
+        out.paste(part, r[:2], part)
+        return squash(out, 0, 0, dy=box[3] - out.getbbox()[3])
+
+    def ball(block):
+        """The round spiny back mirrored into a whole ball."""
+        box = block.getbbox()
+        half = block.crop((box[0], box[1], (box[0] + box[2]) // 2, box[1] + round((box[3] - box[1]) * 0.88)))
+        whole = Image.new('RGBA', (half.width * 2, half.height))
+        whole.paste(half, (0, 0), half)
+        mirror = half.transpose(Image.FLIP_LEFT_RIGHT)
+        whole.paste(mirror, (half.width, 0), mirror)
+        out = Image.new('RGBA', block.size)
+        out.paste(whole, ((block.width - whole.width) // 2, box[3] - whole.height), whole)
+        return squash(out, -0.18, 0)
+
+    # hidden: the hedgehog rolled into a spiky ball, the snail gone into its shell
+    hidden = {
+        'hedgehog': ball(hedgehog),
+        'snail': keep(snail, (0, 0, 0.64, 0.88)),
+    }
     sheet = Image.new('RGBA', (CRITTER_W * CRITTER_COLUMNS, CRITTER_H * len(frames)))
     for row, (name, cells) in enumerate(frames.items()):
         CRITTERS[name].update(row=row, frames=len(cells))
+        if name in hidden:
+            CRITTERS[name]['hideFrame'] = len(cells)
+            cells = cells + [hidden[name]]
         for i, cell in enumerate(cells):
             sheet.paste(cell, (i * CRITTER_W, row * CRITTER_H))
     return sheet
@@ -1426,8 +1496,10 @@ class Map:
                                            {'name': 'spawnY', 'type': 'int', 'value': sy}]})
         for name, x0, x1, feet, face_left in self.critters:
             spec = CRITTERS[name]
-            traits = [{'name': n, 'type': 'string' if n == 'mode' else 'float' if n == 'speed' else 'int', 'value': spec[n]}
-                      for n in ('row', 'frames', 'moving', 'frameMs', 'mode', 'speed') if n in spec]
+            traits = [{'name': n, 'type': 'string' if n in ('mode', 'react') else 'float' if n == 'speed' else 'int',
+                       'value': spec[n]}
+                      for n in ('row', 'frames', 'moving', 'frameMs', 'mode', 'speed', 'react', 'hideFrame', 'burst')
+                      if n in spec]
             traits.append({'name': 'faceLeft', 'type': 'bool', 'value': face_left})
             objects.append({'id': len(objects) + 1, 'name': name, 'type': 'critter', 'x': x0, 'y': feet - 16,
                             'width': x1 - x0, 'height': 16, 'rotation': 0, 'visible': True, 'properties': traits})
@@ -1509,7 +1581,7 @@ def meadow(packer, oak):
     m.critter('hedgehog', 130, 330, GROUND_ROW * 16)
     m.critter('snail', 362, 392, GROUND_ROW * 16)
     m.critter('beetle', 590, 630, GROUND_ROW * 16)
-    return m, m.to_json('meadow_bg.png', (4, STAND), '#7fb8e8', props=[('title', 'ДУБОВЫЙ ЛУГ'), ('ambient', 'leaves')])
+    return m, m.to_json('meadow_bg.png', (4, STAND), '#7fb8e8', props=[('title', 'ДУБОВЫЙ ЛУГ'), ('ambient', 'leaves'), ('sound', 'forest')])
 
 
 def darkforest(packer):
@@ -1570,7 +1642,7 @@ def darkforest(packer):
     m.coin(8, 30)
     m.coin(10, 34)
     m.coin(12, 37)
-    return m, m.to_json('darkforest_bg.png', (4, STAND), '#0e1d1c', props=[('title', 'ДРЕМУЧИЙ ЛЕС'), ('ambient', 'fireflies')])
+    return m, m.to_json('darkforest_bg.png', (4, STAND), '#0e1d1c', props=[('title', 'ДРЕМУЧИЙ ЛЕС'), ('ambient', 'fireflies'), ('sound', 'night')])
 
 
 def mountains(packer):
@@ -1604,9 +1676,9 @@ def mountains(packer):
 
     m.block('Back', 'mt_snow', 12, 30)
     m.block('Main', 'mt_icespikes', 12, 33)
-    m.block('Back', 'mt_cairn', 12, 35)
-    m.block('Back', 'mt_tent', 12, 36)
-    m.block('Back', 'mt_firepit', 12, 39)
+    m.block('Back', 'mt_cairn', 12, 31)
+    m.block('Back', 'mt_tent', 12, 35)
+    m.block('Back', 'mt_firepit', 12, 38)
 
     m.coin(12, 4)
     m.coin(10, 8)
@@ -1620,7 +1692,7 @@ def mountains(packer):
     m.coin(10, 33)
 
     m.critter('eagle', 464, 464, 11 * 16)
-    return m, m.to_json('mountains_bg.png', (4, STAND), '#6fa8e0', props=[('title', 'СНЕЖНЫЙ ПЕРЕВАЛ'), ('ambient', 'snow')])
+    return m, m.to_json('mountains_bg.png', (4, STAND), '#6fa8e0', props=[('title', 'СНЕЖНЫЙ ПЕРЕВАЛ'), ('ambient', 'snow'), ('sound', 'wind')])
 
 
 def castle(packer, gate):
@@ -1657,7 +1729,7 @@ def castle(packer, gate):
 
     m.critter('rat', 270, 560, GROUND_ROW * 16)
     m.critter('bat', 40, 240, 70)
-    level = m.to_json('castle_bg.png', (4, STAND), '#3b2a5a', props=[('title', 'ЗАМОК'), ('ambient', 'petals'), ('exitRight', False)])
+    level = m.to_json('castle_bg.png', (4, STAND), '#3b2a5a', props=[('title', 'ЗАМОК'), ('ambient', 'petals'), ('sound', 'breeze'), ('exitRight', False)])
     return m, level, gate_x
 
 
@@ -1700,7 +1772,7 @@ def hall(packer, gate_x):
 
     m.critter('rat', 120, 330, GROUND_ROW * 16)
     m.critter('bat', 400, 600, 64)
-    level = m.to_json('hall_bg.png', (56, STAND), '#151018', props=[('title', 'ТРОННЫЙ ЗАЛ'), ('ambient', 'dust'), ('exitLeft', False), ('exitRight', False)])
+    level = m.to_json('hall_bg.png', (56, STAND), '#151018', props=[('title', 'ТРОННЫЙ ЗАЛ'), ('ambient', 'dust'), ('sound', 'dungeon'), ('exitLeft', False), ('exitRight', False)])
     return m, level
 
 

@@ -43,6 +43,8 @@ public:
 private:
     std::string _path;
     std::string _title;
+    // the ambience loop of the screen (Audio)
+    std::string _sound;
     std::unique_ptr<TileSet> _tileSet;
     // Back: decoration only; Main: decoration that also collides; Deco: decoration over Main;
     // Front: drawn over Dizzy
@@ -96,6 +98,8 @@ public:
     [[nodiscard]] SDL_Color background() const { return _background; }
 
     [[nodiscard]] const std::string &title() const { return _title; }
+
+    [[nodiscard]] const std::string &sound() const { return _sound; }
 
     // Player start position from the "Hero" object layer
     [[nodiscard]] std::optional<SDL_Point> spawn() const { return _spawn; }

@@ -82,6 +82,13 @@ TileSet::TileSet(GameContext &ctx, const nlohmann::json& tilesetJson, const std:
                                         : kind == "fire" ? HAZARD_FIRE
                                         : kind == "spikes" ? HAZARD_SPIKES : HAZARD_NONE;
                         }
+                        if (name == "material" && prop["value"].is_string()) {
+                            auto kind = prop["value"].get<std::string>();
+                            attr.material = kind == "grass" ? MATERIAL_GRASS
+                                          : kind == "wood" ? MATERIAL_WOOD
+                                          : kind == "stone" ? MATERIAL_STONE
+                                          : kind == "snow" ? MATERIAL_SNOW : MATERIAL_NONE;
+                        }
                         if (name == "desync" && prop["value"].is_boolean()) {
                             desync = prop["value"].get<bool>();
                         }
@@ -101,6 +108,8 @@ TileSet::TileSet(GameContext &ctx, const nlohmann::json& tilesetJson, const std:
                                 light->radius = value.get<float>() / float(scale);
                             } else if (name == "lightFlicker") {
                                 light->flicker = value.get<bool>();
+                            } else if (name == "lightCrackle") {
+                                light->crackle = value.get<bool>();
                             } else if (name == "lightFlame") {
                                 light->flame = value.get<float>() / float(scale);
                             } else if (name == "lightColor") {

@@ -4,6 +4,7 @@
 
 #include "GameMap.h"
 #include "Font.h"
+#include "Audio.h"
 #include <nlohmann/json.hpp>
 #include <algorithm>
 #include <cmath>
@@ -55,6 +56,8 @@ std::error_code GameMap::load(GameContext &ctx, std::string_view path) {
             _exitRight = prop["value"].get<bool>();
         } else if (prop["name"] == "title") {
             _title = prop["value"].get<std::string>();
+        } else if (prop["name"] == "sound") {
+            _sound = prop["value"].get<std::string>();
         } else if (prop["name"] == "ambient") {
             _ambience.setup(prop["value"].get<std::string>(), uint32_t(std::hash<std::string_view>{}(path)));
         }
@@ -284,6 +287,12 @@ void GameMap::loadObjects(GameContext &ctx, const nlohmann::json &layer) {
                     spec.speed = value.get<float>();
                 } else if (name == "faceLeft") {
                     spec.faceLeft = value.get<bool>();
+                } else if (name == "react") {
+                    spec.react = Critter::parseReact(value.get<std::string>());
+                } else if (name == "hideFrame") {
+                    spec.hideFrame = value.get<int>();
+                } else if (name == "burst") {
+                    spec.burst = value.get<int>();
                 }
             }
             if (!_critterSheet) {
@@ -306,6 +315,21 @@ void GameMap::update(GameContext &ctx) {
     _ambience.update(ctx);
     for (auto &critter: _critters) {
         critter.update(ctx);
+    }
+    if (ctx.audio) {
+        // flames crackle: the nearest, biggest one sets how loud
+        float cx = float(ctx.playerRect.x + ctx.playerRect.w / 2);
+        float cy = float(ctx.playerRect.y + ctx.playerRect.h / 2);
+        float closeness = 0;
+        for (const auto &[pos, light]: _lights) {
+            if (!light.crackle) {
+                continue;
+            }
+            float d = std::hypot(pos.x - cx, pos.y - cy);
+            float reach = light.radius * 2.5f;
+            closeness = std::max(closeness, std::clamp(1.0f - d / reach, 0.0f, 1.0f) * std::min(1.0f, light.radius / 40.0f));
+        }
+        ctx.audio->fire(closeness);
     }
 
     // coins are picked up with a smaller box than they are drawn, Dizzy has to really touch them

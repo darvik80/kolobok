@@ -18,6 +18,8 @@ struct TileLight {
     bool flicker;
     // height of a live flame the map draws standing on pos, 0: none (the picture has its own fire)
     float flame{0};
+    // an open fire that crackles
+    bool crackle{false};
 };
 
 class TileSet {

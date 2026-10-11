@@ -3,6 +3,7 @@
 //
 
 #include "Player.h"
+#include "Audio.h"
 #include <algorithm>
 #include <cmath>
 
@@ -18,6 +19,7 @@ namespace {
     constexpr int ROLL_FRAME_TICKS = 4;
     constexpr int ROLL_TICKS = ROLL_FRAMES * ROLL_FRAME_TICKS;
     constexpr int WALK_FRAME_TICKS = 4;
+    constexpr int STEP_TICKS = 4 * WALK_FRAME_TICKS;
     constexpr int DIE_FRAME_TICKS = 10;
     constexpr int RESPAWN_TICKS = 120;
     constexpr int FALL_FRAME_TICKS = 5;
@@ -122,6 +124,9 @@ Player::Probe Player::probe(GameContext &ctx, SDL_Rect rect) {
             // fire and spikes don't stop Dizzy, they kill him; his body lies on them though. Water swallows it
             if (!attr.isDamage || (_dead && attr.hazard != HAZARD_WATER)) {
                 (attr.isCloud ? result.cloud : result.solid) = true;
+                if (attr.material != MATERIAL_NONE) {
+                    result.material = attr.material;
+                }
             }
         }
     }
@@ -306,6 +311,15 @@ void Player::updateAnimation(GameContext &ctx, bool grounded) {
     // _airTicks still holds the flight time on the tick Dizzy touches the ground
     if (grounded && !_rolling && _airTicks > HARD_LANDING_TICKS) {
         _landTicks = LAND_TICKS;
+    }
+    if (ctx.audio && !_dead) {
+        auto ground = [&] { return probe(ctx, SDL_Rect{_x + HB_X, _y + HB_Y + HB_H, HB_W, 1}).material; };
+        if (grounded && _airTicks > COYOTE_TICKS) {
+            ctx.audio->step(ground(), true);
+        } else if (grounded && _dir != 0 && !_rolling && _walkTicks % STEP_TICKS == STEP_TICKS / 2 - 1) {
+            // a foot comes down twice in a walk cycle
+            ctx.audio->step(ground());
+        }
     }
     bool idle = !_dead && grounded && !_rolling && _dir == 0;
     _idleTicks = idle ? _idleTicks + 1 : 0;

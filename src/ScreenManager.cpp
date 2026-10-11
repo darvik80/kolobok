@@ -6,6 +6,7 @@
 #include "GameContext.h"
 #include "Player.h"
 #include "GameMap.h"
+#include "Audio.h"
 #include <algorithm>
 
 namespace {
@@ -39,6 +40,9 @@ bool ScreenManager::load(GameContext &ctx, int index) {
 
     ctx.background = _map->background();
     ctx.title = _map->title();
+    if (ctx.audio) {
+        ctx.audio->ambience(_map->sound());
+    }
     ctx.exitLeft = _map->exitLeft().value_or(canGoPrev());
     ctx.exitRight = _map->exitRight().value_or(canGoNext());
     SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "Screen %d: %s", index, _screens[index].c_str());

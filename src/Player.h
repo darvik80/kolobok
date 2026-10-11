@@ -31,6 +31,7 @@ class Player : public GameObject {
         bool cloud{false};
         bool damage{false};
         Hazard hazard{HAZARD_NONE};
+        Material material{MATERIAL_NONE};
     };
 
     // splashes, bubbles, smoke and blood of the death scenes, in world pixels
