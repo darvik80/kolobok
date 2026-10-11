@@ -55,6 +55,8 @@ std::error_code GameMap::load(GameContext &ctx, std::string_view path) {
             _exitRight = prop["value"].get<bool>();
         } else if (prop["name"] == "title") {
             _title = prop["value"].get<std::string>();
+        } else if (prop["name"] == "ambient") {
+            _ambience.setup(prop["value"].get<std::string>(), uint32_t(std::hash<std::string_view>{}(path)));
         }
     }
 
@@ -70,7 +72,7 @@ std::error_code GameMap::load(GameContext &ctx, std::string_view path) {
                 ++i;
             }
             // maps without a Back layer keep everything in Main
-            (name == "Main" ? _main : name == "Front" ? _front : _back) = std::move(grid);
+            (name == "Main" ? _main : name == "Deco" ? _deco : name == "Front" ? _front : _back) = std::move(grid);
         } else if (type == "imagelayer" && layer.contains("image")) {
             _backdrop = std::make_shared<Texture>();
             if (_backdrop->load(ctx, "assets/" + layer["image"].get<std::string>())) {
@@ -124,12 +126,62 @@ std::error_code GameMap::load(GameContext &ctx, std::string_view path) {
         image = "assets/" + tilesetJson["image"].get<std::string>();
     }
     _tileSet = std::make_unique<TileSet>(ctx, tilesetJson, image);
-    findHazards(ctx);
+    findHazards();
+    findLights();
 
     return {};
 }
 
-void GameMap::findHazards(GameContext &ctx) {
+void GameMap::findLights() {
+    int tw = _tileSet->getTileWidth();
+    int th = _tileSet->getTileHeight();
+    for (const auto *layer: {&_back, &_main, &_deco, &_front}) {
+        for (int r = 0; r < (int) layer->size(); ++r) {
+            for (int c = 0; c < (int) (*layer)[r].size(); ++c) {
+                int tileId = (*layer)[r][c];
+                if (!tileId) {
+                    continue;
+                }
+                if (const auto &light = _tileSet->light(tileId - 1)) {
+                    SDL_FPoint pos{float(c * tw) + light->pos.x, float(r * th) + light->pos.y};
+                    _lights.emplace_back(pos, *light);
+                }
+            }
+        }
+    }
+}
+
+void GameMap::drawLights(GameContext &ctx) {
+    if (!ctx.glow) {
+        return;
+    }
+    auto &glow = *ctx.glow;
+    SDL_Rect src{0, 0, glow.getWidth(), glow.getHeight()};
+    float t = float(ctx.millis) / 1000.0f;
+    // lamps stand out in a dark hall and only warm up a sunny meadow
+    float sky = (0.3f * _background.r + 0.6f * _background.g + 0.1f * _background.b) / 255.0f;
+    float boost = 1.45f - sky;
+    for (const auto &[base, light]: _lights) {
+        // a live flame shines from its middle
+        SDL_FPoint pos{base.x, base.y - light.flame * 0.45f};
+        float seed = pos.x * 0.37f + pos.y * 0.11f;
+        // flames flicker restlessly, magic glows breathe slowly
+        float k = light.flicker
+                  ? 0.82f + 0.1f * std::sin(t * 11.0f + seed) + 0.08f * std::sin(t * 27.3f + seed * 2.0f)
+                  : 0.75f + 0.25f * std::sin(t * 1.6f + seed);
+        float r = light.radius * (light.flicker ? 0.97f + 0.03f * std::sin(t * 7.0f + seed) : 1.0f);
+        glow.setColor(light.color.r, light.color.g, light.color.b);
+        auto alpha = [&](float a) { return Uint8(std::lround(255.0f * std::clamp(a * k * boost, 0.0f, 1.0f))); };
+        glow.setAlpha(alpha(0.4f));
+        glow.draw(ctx, src, SDL_FRect{pos.x - r, pos.y - r, 2 * r, 2 * r});
+        glow.setAlpha(alpha(0.45f));
+        glow.draw(ctx, src, SDL_FRect{pos.x - r / 2.5f, pos.y - r / 2.5f, r / 1.25f, r / 1.25f});
+    }
+    glow.setColor(255, 255, 255);
+    glow.setAlpha(255);
+}
+
+void GameMap::findHazards() {
     auto hazardAt = [&](int r, int c) {
         if (r < 0 || r >= (int) _main.size() || c < 0 || c >= (int) _main[r].size() || !_main[r][c]) {
             return HAZARD_NONE;
@@ -153,18 +205,13 @@ void GameMap::findHazards(GameContext &ctx) {
             _glows.push_back(Glow{rect, hazard});
         }
     }
-    if (!_glows.empty()) {
-        _glow = std::make_shared<Texture>();
-        if (_glow->createGlow(ctx, 64)) {
-            _glow.reset();
-        }
-    }
 }
 
 void GameMap::drawGlows(GameContext &ctx) {
-    if (!_glow) {
+    if (!ctx.glow) {
         return;
     }
+    auto &glow = *ctx.glow;
     float t = float(ctx.millis) / 1000.0f;
     for (const auto &g: _glows) {
         // a slow breath, out of step along the row; fire also flickers
@@ -185,10 +232,12 @@ void GameMap::drawGlows(GameContext &ctx) {
                 strength = 0.45f;
                 break;
         }
-        _glow->setColor(color.r, color.g, color.b);
-        _glow->setAlpha(Uint8(std::lround(255.0f * std::clamp(strength * pulse, 0.0f, 1.0f))));
-        _glow->draw(ctx, SDL_Rect{0, 0, _glow->getWidth(), _glow->getHeight()}, g.rect);
+        glow.setColor(color.r, color.g, color.b);
+        glow.setAlpha(Uint8(std::lround(255.0f * std::clamp(strength * pulse, 0.0f, 1.0f))));
+        glow.draw(ctx, SDL_Rect{0, 0, glow.getWidth(), glow.getHeight()}, g.rect);
     }
+    glow.setColor(255, 255, 255);
+    glow.setAlpha(255);
 }
 
 void GameMap::loadObjects(GameContext &ctx, const nlohmann::json &layer) {
@@ -213,6 +262,39 @@ void GameMap::loadObjects(GameContext &ctx, const nlohmann::json &layer) {
                 }
             }
             _doors.push_back(door);
+        } else if (type == "critter") {
+            Critter::Spec spec;
+            spec.minX = float(rect.x);
+            spec.maxX = float(rect.x + rect.w);
+            spec.y = float(rect.y + rect.h);
+            for (const auto &prop: obj.value("properties", nlohmann::json::array())) {
+                const auto &name = prop["name"];
+                const auto &value = prop["value"];
+                if (name == "row") {
+                    spec.row = value.get<int>();
+                } else if (name == "frames") {
+                    spec.frames = value.get<int>();
+                } else if (name == "moving") {
+                    spec.moving = value.get<int>();
+                } else if (name == "frameMs") {
+                    spec.frameMs = value.get<uint32_t>();
+                } else if (name == "mode") {
+                    spec.mode = Critter::parseMode(value.get<std::string>());
+                } else if (name == "speed") {
+                    spec.speed = value.get<float>();
+                } else if (name == "faceLeft") {
+                    spec.faceLeft = value.get<bool>();
+                }
+            }
+            if (!_critterSheet) {
+                _critterSheet = std::make_shared<Texture>();
+                if (_critterSheet->load(ctx, "assets/hd/critters.png")) {
+                    _critterSheet.reset();
+                    continue;
+                }
+                _critterSheet->setSmooth();
+            }
+            _critters.emplace_back(spec);
         }
     }
 }
@@ -220,6 +302,10 @@ void GameMap::loadObjects(GameContext &ctx, const nlohmann::json &layer) {
 void GameMap::update(GameContext &ctx) {
     for (auto &npc: _family) {
         npc.update(ctx);
+    }
+    _ambience.update(ctx);
+    for (auto &critter: _critters) {
+        critter.update(ctx);
     }
 
     // coins are picked up with a smaller box than they are drawn, Dizzy has to really touch them
@@ -297,7 +383,18 @@ void GameMap::draw(GameContext &ctx) {
     }
     drawLayer(ctx, _back);
     drawLayer(ctx, _main);
+    drawLayer(ctx, _deco);
+    for (const auto &[pos, light]: _lights) {
+        if (light.flame > 0) {
+            drawFlame(ctx, pos, light.flame, pos.x * 0.013f);
+        }
+    }
     drawGlows(ctx);
+    if (_critterSheet) {
+        for (const auto &critter: _critters) {
+            critter.draw(ctx, *_critterSheet);
+        }
+    }
     for (const auto &npc: _family) {
         npc.draw(ctx);
     }
@@ -320,6 +417,8 @@ void GameMap::drawOverlay(GameContext &ctx) {
     if (_tileSet) {
         drawLayer(ctx, _front);
     }
+    _ambience.draw(ctx);
+    drawLights(ctx);
     for (const auto &npc: _family) {
         npc.drawOverlay(ctx);
     }

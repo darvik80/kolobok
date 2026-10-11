@@ -235,15 +235,28 @@ def move_part(block, region, dx, dy):
     return out
 
 
-def close_eyes(block, is_eye, top_frac=0.6):
-    """Eyelids: the eye pixels take the colour of the face around them, a dark line marks the shut eye."""
+def close_eyes(block, is_eye, band=(0.1, 0.36)):
+    """Eyelids: the eyes (coloured irises and the dark pupils inside them) take the colour of the face
+    around them, a dark line marks the shut eye. band: the rows of the picture's box with the eyes."""
     box = block.getbbox()
     p = block.load()
-    limit = box[1] + (box[3] - box[1]) * top_frac
-    eyes = [(x, y) for y in range(box[1], round(limit)) for x in range(box[0], box[2])
-            if p[x, y][3] and is_eye(p[x, y])]
-    if not eyes:
+    top = round(box[1] + (box[3] - box[1]) * band[0])
+    bottom = round(box[1] + (box[3] - box[1]) * band[1])
+    iris = [(x, y) for y in range(top, bottom) for x in range(box[0], box[2]) if p[x, y][3] and is_eye(p[x, y])]
+    if not iris:
         return block.copy()
+    # two eyes: split at the widest gap between iris columns
+    xs = sorted({x for x, _ in iris})
+    gap = max(range(1, len(xs)), key=lambda i: xs[i] - xs[i - 1]) if len(xs) > 1 else 0
+    split = xs[gap] if gap else xs[-1] + 1
+    eyes = []
+    for part in ([q for q in iris if q[0] < split], [q for q in iris if q[0] >= split]):
+        if not part:
+            continue
+        x0, x1 = min(x for x, _ in part) - 1, max(x for x, _ in part) + 1
+        y0, y1 = min(y for _, y in part) - 1, max(y for _, y in part) + 1
+        eyes += [(x, y) for y in range(y0, y1 + 1) for x in range(x0, x1 + 1)
+                 if p[x, y][3] and (is_eye(p[x, y]) or sum(p[x, y][:3]) < 150)]
     eye_set = set(eyes)
     around = [p[x + dx, y + dy] for x, y in eyes for dx, dy in ((-2, 0), (2, 0), (0, -2), (0, 2))
               if (x + dx, y + dy) not in eye_set and p[x + dx, y + dy][3]]
@@ -261,7 +274,7 @@ def owl_frames(block):
     """Looks around and blinks now and then."""
     def is_eye(c):
         r, g, b, a = c
-        return r > 170 and g > 120 and b < 110 and r - b > 90
+        return r > 150 and g > 90 and b < 90 and r - b > 80
 
     shut = close_eyes(block, is_eye)
     head = (0, 0, 1, 0.42)
@@ -274,6 +287,148 @@ def goat_frames(block):
     head = (0, 0, 0.42, 0.62)
     down = [move_part(block, head, 0, px(d)) for d in (0.7, 1.2, 1.5, 1.2, 1.5, 1.2, 1.5, 0.7)]
     return [block] * 8 + down + [block] * 4
+
+
+def squash(block, sx=0.0, sy=0.0, dx=0, dy=0, anchor='bottom'):
+    """The picture stretched by sx, sy (fractions) around its bottom centre (or its centre) and moved."""
+    box = block.getbbox()
+    sprite = block.crop(box)
+    w, h = max(1, round(sprite.width * (1 + sx))), max(1, round(sprite.height * (1 + sy)))
+    part = sprite if (w, h) == sprite.size else shrink(sprite, (w, h))
+    x = round((box[0] + box[2] - w) / 2) + dx
+    y = (box[3] - h if anchor == 'bottom' else round((box[1] + box[3] - h) / 2)) + dy
+    frame = Image.new('RGBA', block.size)
+    frame.paste(part, (x, y), part)
+    return frame
+
+
+def lit_pixels(block, is_lit):
+    p = block.load()
+    return [(x, y) for y in range(block.height) for x in range(block.width) if p[x, y][3] and is_lit(p[x, y])]
+
+
+def relight(block, pixels, k, ripple=0.0, phase=0.0):
+    """The pixels brighter (k > 1, towards white) or darker (k < 1); ripple makes the brightness
+    run up and down the flame in waves."""
+    out = block.copy()
+    p, o = block.load(), out.load()
+    for x, y in pixels:
+        r, g, b, a = p[x, y]
+        kk = k * (1 + ripple * sin(y * 0.55 + phase))
+        if kk >= 1:
+            t = min(1.0, (kk - 1) * 1.2)
+            c = (r + (255 - r) * t, g + (255 - g) * t * 0.9, b + (255 - b) * t * 0.6)
+        else:
+            c = (r * kk, g * kk, b * kk)
+        o[x, y] = tuple(min(255, round(v)) for v in c) + (a,)
+    return out
+
+
+def is_flame(c):
+    r, g, b, a = c
+    return r > 200 and g > 140 and b < 170
+
+
+def flame_frames(block, frames=8):
+    """A lamp or candle that burns: its flame flickers and shimmers."""
+    flame = lit_pixels(block, is_flame)
+    levels = (1.0, 1.12, 0.9, 1.05, 0.82, 1.15, 0.95, 1.08)
+    return [relight(block, flame, levels[i % len(levels)], 0.12, i * 1.9) for i in range(frames)]
+
+
+def window_frames(block, is_window):
+    """Somebody is home: the windows glow unevenly and now and then a shadow passes behind them."""
+    lit = lit_pixels(block, is_window)
+    if not lit:
+        return [block]
+    xs = sorted(x for x, _ in lit)
+    mid = (xs[0] + xs[-1]) / 2
+    left = [q for q in lit if q[0] < mid]
+    right = [q for q in lit if q[0] >= mid]
+    out = [relight(block, lit, k, 0.05, i) for i, k in enumerate((1.0, 1.08, 1.15, 1.08, 1.0, 0.92, 0.88, 0.95))]
+    for side, other in ((left, right), (right, left)):
+        f = relight(block, other, 1.0)
+        out.append(relight(f, side, 0.45))
+    out += [relight(block, lit, 0.95), relight(block, lit, 1.05)]
+    return out
+
+
+def bubble_frames(block, is_brew, frames=8):
+    """The brew boils: bubbles swell on the surface and burst, drops jump out of the pot."""
+    from PIL import ImageDraw
+    brew = lit_pixels(block, is_brew)
+    if not brew:
+        return [block] * frames
+    box = block.getbbox()
+    top = [q for q in brew if q[1] < box[1] + (box[3] - box[1]) * 0.6]
+    x0, x1 = min(x for x, _ in top), max(x for x, _ in top)
+    surface = sorted(y for _, y in top)[len(top) // 2]
+    light, shine, dark = (170, 255, 110, 255), (235, 255, 200, 255), (50, 130, 40, 255)
+    bubbles = [(x0 + (x1 - x0) * f, ph, rr) for f, ph, rr in ((0.25, 0, 1.6), (0.55, 3, 2.2), (0.8, 5, 1.3), (0.4, 6, 1.0))]
+    out = []
+    for i in range(frames):
+        f = block.copy()
+        d = ImageDraw.Draw(f)
+        for bx, ph, rr in bubbles:
+            t = ((i + ph) % frames) / frames
+            if t < 0.75:
+                r = px(rr) * (0.3 + t / 0.75 * 0.7)
+                d.ellipse((bx - r, surface - r, bx + r, surface + r * 0.6), fill=light, outline=dark)
+                d.point((round(bx - r / 2), round(surface - r / 2)), fill=shine)
+            elif t < 0.875:
+                r = px(rr) * 1.1
+                d.arc((bx - r, surface - r, bx + r, surface + r * 0.4), 200, 340, fill=shine)
+        for j, bx in enumerate((x0 + (x1 - x0) * 0.35, x0 + (x1 - x0) * 0.7)):
+            t = ((i + j * 4) % frames) / frames
+            y = surface - px(1.5) - t * px(7)
+            r = max(1, round(px(0.6) * (1 - t * 0.6)))
+            d.ellipse((bx - r, y - r, bx + r, y + r), fill=light)
+        out.append(f)
+    return out
+
+
+BRIDGE_TILES = 6
+
+
+def rope_frames(post_l, post_r, span, frames=8):
+    """The handrail of the rope bridge, span tiles from the left post to the right one (two tiles high,
+    the planks right under it): a sagging rope tied to the stubs of the posts with hangers down to every
+    plank, swaying a little."""
+    def stub(post, right):
+        a = post.getchannel('A').load()
+        cols = [x for x in range(post.width) if any(a[x, y] for y in range(post.height))]
+        x = cols[-1] if right else cols[0]
+        ys = [y for y in range(post.height) if a[x, y]]
+        return x, sum(ys) / len(ys)
+
+    (xl, yl), (xr, yr) = stub(post_l, True), stub(post_r, False)
+    xr += (span - 1) * T
+    dark, mid, light, shade = (60, 38, 20, 255), (150, 108, 58, 255), (206, 164, 100, 255), (112, 78, 40, 255)
+    out = []
+    for i in range(frames):
+        img = Image.new('RGBA', (span * T, 2 * T))
+        p = img.load()
+        sag = px(6) + px(0.8) * sin(2 * pi * i / frames)
+
+        def rope_y(x):
+            t = (x - xl) / (xr - xl)
+            return yl + (yr - yl) * t + sag * 4 * t * (1 - t)
+
+        def hanger(x):
+            for y in range(round(rope_y(x)) + 2, 2 * T):
+                for dx, c in ((-1, dark), (0, mid), (1, shade), (2, dark)):
+                    p[x + dx, y] = light if dx == 0 and y % 5 == 0 else c
+
+        for c in range(1, span - 1):
+            hanger(c * T + T // 2)
+        for x in range(round(xl) - 1, round(xr) + 2):
+            yc = round(rope_y(x))
+            # a twisted rope: light strands run across it
+            for dy, c in ((-2, dark), (-1, mid), (0, mid), (1, shade), (2, dark)):
+                if 0 <= yc + dy < img.height:
+                    p[x, yc + dy] = light if dy in (-1, 0) and (x + dy * 2) % 6 < 2 else c
+        out.append(img)
+    return out
 
 
 def bright_spot(img, warm=True):
@@ -545,6 +700,7 @@ class Packer:
         self.images = []        # (image, col, row)
         self.meta = {}          # tile id -> collision=(x, y, w, h) texels, damage, animation=([ids], ms), desync
         self.empty = set()      # fully transparent tiles
+        self.boxes = {}         # bounding box of every block's picture, texels
         self.col = self.row = self.shelf = 0
 
     def add(self, name, img, solid=False, damage=False, collision=None, hazard=None):
@@ -556,6 +712,7 @@ class Packer:
         base = self.row * COLUMNS + self.col
         self.images.append((img, self.col, self.row))
         self.blocks[name] = (base, w, h)
+        self.boxes[name] = img.getbbox()
         for r in range(h):
             for c in range(w):
                 tid = base + r * COLUMNS + c
@@ -601,10 +758,10 @@ class Packer:
                 if blend:
                     m['blend'] = blend
 
-    def light(self, name, img, color, radius, flicker=True, warm=True):
-        """A light source at the brightest spot of the block: the game draws a soft glow there.
-        radius is in world pixels."""
-        x, y = bright_spot(img, warm)
+    def light(self, name, img, color, radius, flicker=True, warm=True, spot=None):
+        """A light source at the brightest spot of the block (or at spot, texels): the game draws
+        a soft glow there. radius is in world pixels."""
+        x, y = spot or bright_spot(img, warm)
         c, r = int(x // T), int(y // T)
         m = self.meta.setdefault(self.tile(name, r, c), {})
         m['light'] = (x - c * T, y - r * T, px(radius), color, flicker)
@@ -838,8 +995,15 @@ def build_facade(width_tiles=18):
     return block, gate
 
 
-def build_backdrop(name, top_frac):
-    """16:9 picture -> 8:3 screen; top_frac picks which part of the height is kept."""
+def build_backdrop(screen, name, top_frac):
+    """The screen's backdrop at full resolution, joined from two redrawn halves (bg_<screen>_L/R.jpg).
+    Without them: the 16:9 picture cut to the 8:3 screen, top_frac picks which part of the height is kept."""
+    halves = [f'bg_{screen}_{side}.jpg' for side in 'LR']
+    if all((RAW / h).exists() or (GENERATED / h).exists() for h in halves):
+        for h in halves:
+            raw(h)
+        from stitch_backdrop import stitch
+        return stitch(RAW / halves[0], RAW / halves[1]).resize((W * T, H * T), Image.LANCZOS)
     bg = raw(name)
     h = round(bg.width * 3 / 8)
     top = round((bg.height - h) * top_frac)
@@ -879,7 +1043,7 @@ def build_tileset(fx_cells):
     packer.add('boulder', fp(5, 7), solid=True)
     packer.add('sign', fp(4, 7))
     lantern = on_tiles(scaled(forest[7, 3], 0.3 * S / 2), align='top')
-    packer.add('lantern', lantern)
+    packer.add_anim('lantern', flame_frames(lantern), 90, blend=1)
     packer.light('lantern', lantern, '#ffc060', 26)
     packer.add('log', on_tiles(fit_width(forest[2, 6], 2 * T), align='top'), collision=PLATFORM)
     for name, c in (('ledge_l', 3), ('ledge_m', 4), ('ledge_r', 5)):
@@ -920,10 +1084,28 @@ def build_tileset(fx_cells):
     packer.add('df_sign', dp(1, 4))
     packer.add_anim('df_owl', owl_frames(dp(3, 0, 0.45)), 160, blend=1)
     df_lantern = dp(4, 0, 0.3, align='top')
-    packer.add('df_lantern', df_lantern)
+    packer.add_anim('df_lantern', flame_frames(df_lantern), 90, blend=1)
     packer.light('df_lantern', df_lantern, '#ffb850', 30)
-    packer.add('df_hut', dp(4, 3, 0.6))
-    packer.add_anim('df_cauldron', wobble(dp(4, 4, 0.3), sx=0.02, sy=0.03), 120, blend=1)
+
+    def is_window(c):
+        r, g, b, a = c
+        return b > 150 and r > 100 and g < 140 and b - g > 60
+
+    hut = dp(4, 3, 0.8)
+    packer.add_anim('df_hut', window_frames(hut, is_window), 260, blend=1)
+    windows = lit_pixels(hut, is_window)
+    packer.light('df_hut', hut, '#c890ff', 30, flicker=False,
+                 spot=(sum(x for x, _ in windows) / len(windows), sum(y for _, y in windows) / len(windows)))
+
+    def is_brew(c):
+        r, g, b, a = c
+        return g > 140 and g > r + 40 and g > b + 40
+
+    cauldron = dp(4, 4, 0.4)
+    packer.add_anim('df_cauldron', bubble_frames(cauldron, is_brew), 110, blend=1)
+    brew = lit_pixels(cauldron, is_brew)
+    packer.light('df_cauldron', cauldron, '#90ff60', 24, flicker=False,
+                 spot=(sum(x for x, _ in brew) / len(brew), min(y for _, y in brew)))
     shrooms = dp(6, 7, 0.35)
     packer.add_anim('df_shrooms', wobble(shrooms, sx=0.03, sy=0.05), 160, blend=1)
     packer.light('df_shrooms', shrooms, '#b0e0ff', 18, flicker=False, warm=False)
@@ -948,8 +1130,11 @@ def build_tileset(fx_cells):
     packer.add('mt_rock_snow', fit(mountain[0, 1], T, T), collision=FULL)
     packer.add('mt_rock_grass', fit(mountain[0, 2], T, T), collision=FULL)
     packer.add('mt_ledge', on_tiles(fit_width(mountain[0, 6], T), align='top'), collision=PLATFORM)
-    packer.add('mt_post_l', on_tiles(fit_height(mountain[1, 0], 2 * T - px(4)), 1, 2))
-    packer.add('mt_post_r', on_tiles(fit_height(mountain[1, 2], 2 * T - px(4)), 1, 2))
+    post_l = on_tiles(fit_height(mountain[1, 0], 2 * T - px(4)), 1, 2)
+    post_r = on_tiles(fit_height(mountain[1, 2], 2 * T - px(4)), 1, 2)
+    packer.add('mt_post_l', post_l)
+    packer.add('mt_post_r', post_r)
+    packer.add_anim('mt_rope', rope_frames(post_l, post_r, BRIDGE_TILES + 2), 200, blend=1)
     packer.add('mt_boulders', mp(2, 2))
     packer.add('mt_snow', mp(2, 5, 0.35))
     packer.add_anim('mt_goat', goat_frames(mp(3, 4, 0.5)), 150, blend=1)
@@ -980,10 +1165,10 @@ def build_tileset(fx_cells):
     packer.add('cs_armor', cp(3, 0, 0.45))
     packer.add('cs_throne', cp(3, 1, 0.55))
     chandelier = cp(3, 2, 0.5, align='top')
-    packer.add('cs_chandelier', chandelier)
+    packer.add_anim('cs_chandelier', flame_frames(chandelier), 90, blend=1)
     packer.light('cs_chandelier', chandelier, '#ffc070', 56)
     candle = cp(3, 3, 0.3)
-    packer.add('cs_candle', candle)
+    packer.add_anim('cs_candle', flame_frames(candle), 80, blend=1)
     packer.light('cs_candle', candle, '#ffc070', 22)
     packer.add('cs_bookshelf', cp(3, 4, 0.55))
     packer.add('cs_table', cp(3, 5, 0.45))
@@ -1000,7 +1185,91 @@ def build_tileset(fx_cells):
     facade, gate = build_facade()
     packer.add('cs_facade', facade)
 
-    return packer, oak_info, gate
+    return packer, oak_info, gate, build_critters(dark, mountain, castle)
+
+
+# ---------------------------------------------------------------- critters
+
+CRITTER_W, CRITTER_H = 32 * S, 24 * S   # a cell of critters.png, Critter.cpp draws it over 32x24 world pixels
+CRITTER_COLUMNS = 16
+
+# how each animal lives in the game (Critter.h): frames = moving frames + resting frames
+CRITTERS = {
+    'crow': dict(mode='idle', moving=0, frameMs=150),
+    'frog': dict(mode='hop', moving=4, frameMs=180, speed=14),
+    'snail': dict(mode='walk', moving=8, frameMs=160, speed=2.5),
+    'squirrel': dict(mode='hop', moving=4, frameMs=140, speed=20),
+    'hedgehog': dict(mode='walk', moving=4, frameMs=110, speed=9),
+    'beetle': dict(mode='walk', moving=4, frameMs=70, speed=12),
+    'eagle': dict(mode='idle', moving=0, frameMs=160),
+    'rat': dict(mode='walk', moving=4, frameMs=60, speed=34),
+    'bat': dict(mode='fly', moving=4, frameMs=70, speed=38),
+}
+
+
+def critter_cell(img, width, flip):
+    """The animal fitted to width world pixels, facing right, standing on the bottom of a cell."""
+    sprite = fit_width(img.crop(img.getbbox()), px(width))
+    if sprite.height > CRITTER_H:
+        sprite = fit_height(sprite, CRITTER_H)
+    if flip:
+        sprite = sprite.transpose(Image.FLIP_LEFT_RIGHT)
+    # the sheet's magenta shows through as a pink shadow under the feet
+    p = sprite.load()
+    for y in range(sprite.height * 3 // 4, sprite.height):
+        for x in range(sprite.width):
+            r, g, b, a = p[x, y]
+            if a and r > 90 and b > 60 and g < min(r, b) - 25:
+                p[x, y] = (0, 0, 0, 0)
+    sprite = sprite.crop(sprite.getbbox())
+    cell = Image.new('RGBA', (CRITTER_W, CRITTER_H))
+    cell.paste(sprite, ((CRITTER_W - sprite.width) // 2, CRITTER_H - sprite.height), sprite)
+    return cell
+
+
+def jump_frames(c):
+    """Crouch, push off stretched, fly, land: played over one jump."""
+    return [squash(c, 0.1, -0.14), squash(c, -0.08, 0.14), squash(c, -0.04, 0.06), squash(c, 0.08, -0.1)]
+
+
+def build_critters(dark, mountain, castle):
+    o = 1   # a texel
+    crow = critter_cell(dark[3, 2], 22, True)
+    head = (0.5, 0, 1, 0.42)
+    peck = move_part(crow, head, o, px(1))
+    caw = move_part(crow, head, 0, -px(0.7))
+    tail = move_part(crow, (0, 0.35, 0.35, 0.8), 0, -o * 2)
+    frog = critter_cell(dark[3, 3], 14, False)
+    snail = critter_cell(dark[3, 4], 15, True)
+    squirrel = critter_cell(dark[3, 5], 15, True)
+    hedgehog = critter_cell(dark[3, 6], 15, True)
+    beetle = critter_cell(dark[3, 7], 12, True)
+    eagle = critter_cell(mountain[3, 5], 18, True)
+    rat = critter_cell(castle[5, 6], 15, True)
+    bat = critter_cell(castle[5, 7], 16, False)
+    snout = (0.78, 0.35, 1, 1)
+    frames = {
+        'crow': [crow] * 5 + [peck, move_part(crow, head, o, px(1.6)), peck] + [crow] * 2 + [caw] * 2
+                + [crow] * 2 + [tail, crow],
+        'frog': jump_frames(frog) + [frog, squash(frog, 0.03, -0.04), squash(frog, 0.05, -0.06), squash(frog, 0.03, -0.04)],
+        'snail': [squash(snail, 0.07 * sin(2 * pi * i / 8), -0.03 * sin(2 * pi * i / 8)) for i in range(8)],
+        'squirrel': jump_frames(squirrel) + [squirrel, move_part(squirrel, (0, 0, 0.5, 0.9), 0, -px(1)),
+                                             squirrel, move_part(squirrel, snout, 0, o * 2)],
+        'hedgehog': [squash(hedgehog, 0, 0, dy=d) for d in (0, -o, 0, -o)]
+                    + [hedgehog, move_part(hedgehog, snout, o, 0), hedgehog, move_part(hedgehog, snout, o, -o)],
+        'beetle': [squash(beetle, 0, 0, dx=dx, dy=dy) for dx, dy in ((0, 0), (o, -o), (0, 0), (-o, -o))] + [beetle] * 2,
+        'eagle': [eagle] * 6 + [move_part(eagle, (0.45, 0, 1, 0.38), -px(0.8), 0)] * 3 + [eagle] * 2
+                 + [squash(eagle, 0.05, -0.02), squash(eagle, 0.08, -0.03), squash(eagle, 0.05, -0.02)] + [eagle] * 2,
+        'rat': [squash(rat, 0, 0, dy=d) for d in (0, -o, -o * 2, -o)]
+               + [rat, move_part(rat, snout, o, 0), rat, move_part(rat, snout, o, -o)],
+        'bat': [squash(bat, 0, k, anchor='center') for k in (0, -0.35, -0.6, -0.35)],
+    }
+    sheet = Image.new('RGBA', (CRITTER_W * CRITTER_COLUMNS, CRITTER_H * len(frames)))
+    for row, (name, cells) in enumerate(frames.items()):
+        CRITTERS[name].update(row=row, frames=len(cells))
+        for i, cell in enumerate(cells):
+            sheet.paste(cell, (i * CRITTER_W, row * CRITTER_H))
+    return sheet
 
 
 # ---------------------------------------------------------------- maps
@@ -1008,18 +1277,20 @@ def build_tileset(fx_cells):
 class Map:
     def __init__(self, packer):
         self.packer = packer
-        self.layers = {name: [[0] * W for _ in range(H)] for name in ('Back', 'Main', 'Front')}
+        self.layers = {name: [[0] * W for _ in range(H)] for name in ('Back', 'Main', 'Deco', 'Front')}
         self.coins = []
         self.doors = []
+        self.critters = []
 
     def put(self, layer, r, c, tid):
         if not (0 <= r < H and 0 <= c < W):
             return
         if tid in self.packer.empty and tid not in self.packer.meta:
             return
-        # scenery over scenery: the later picture goes on Main, which only blocks where a tile has collision
-        if layer == 'Back' and self.layers['Back'][r][c] and not self.layers['Main'][r][c]:
-            layer = 'Main'
+        # scenery over scenery: the later picture goes on Main, which only blocks where a tile has collision,
+        # then on Deco, drawn over Main but still behind the hero
+        if layer == 'Back' and self.layers['Back'][r][c]:
+            layer = 'Main' if not self.layers['Main'][r][c] else 'Deco'
         self.layers[layer][r][c] = tid + 1
 
     def block(self, layer, name, r, c):
@@ -1028,6 +1299,11 @@ class Map:
         for dr in range(h):
             for dc in range(w):
                 self.put(layer, r - h + 1 + dr, c + dc, base + dr * COLUMNS + dc)
+
+    def top(self, name, r):
+        """World y of the top of a block placed with its bottom row at r."""
+        h = self.packer.blocks[name][2]
+        return (r - h + 1) * 16 + self.packer.boxes[name][1] / S
 
     def hang(self, layer, name, r, c):
         """Places a block with its top-left tile at (r, c)."""
@@ -1064,10 +1340,78 @@ class Map:
     def door(self, x, y, w, h, target, spawn):
         self.doors.append((x, y, w, h, target, spawn))
 
+    def critter(self, name, x0, x1, feet, face_left=False):
+        """An animal living between world x0 and x1 (the same for one that stays) with its feet at y = feet."""
+        self.critters.append((name, x0, x1, feet, face_left))
+
+    def collision_maps(self):
+        """World-pixel bitmaps of what Dizzy stands on and of what kills him, as GameMap sees the Main layer."""
+        solid = [[0] * 640 for _ in range(240)]
+        damage = [[0] * 640 for _ in range(240)]
+        for r in range(H):
+            for c in range(W):
+                t = self.layers['Main'][r][c]
+                m = self.packer.meta.get(t - 1) if t else None
+                if not m or 'collision' not in m:
+                    continue
+                x, y, w, h = (v // S for v in m['collision'])
+                cells = damage if m.get('damage') else solid
+                for yy in range(max(0, r * 16 + y), min(240, r * 16 + y + h)):
+                    row = cells[yy]
+                    for xx in range(max(0, c * 16 + x), min(640, c * 16 + x + w)):
+                        row[xx] = 1
+        return solid, damage
+
+    def fix_coins(self, starts):
+        """Coins out of Dizzy's reach or stuck in a platform move to the nearest free cell he can touch."""
+        from reach import reachable, HB_X, HB_Y, HB_W, HB_H
+        solid, damage = self.collision_maps()
+        seen = self.seen = reachable(solid, damage, starts)
+        # cells touched by the hitbox from some reachable position, with the coins' 3 px inset
+        touched = set()
+        for x, y in seen:
+            hx, hy = x + HB_X, y + HB_Y
+            for r in range((hy - 13) // 16, (hy + HB_H) // 16 + 1):
+                if not (r * 16 + 13 > hy and r * 16 + 3 < hy + HB_H):
+                    continue
+                for c in range((hx - 13) // 16, (hx + HB_W) // 16 + 1):
+                    if c * 16 + 13 > hx and c * 16 + 3 < hx + HB_W:
+                        touched.add((r, c))
+
+        def free(r, c):
+            if not (0 <= r < H and 0 <= c < W) or (r, c) not in touched:
+                return False
+            return not any(solid[y][x] or damage[y][x] for y in range(r * 16 + 3, r * 16 + 13)
+                           for x in range(c * 16 + 3, c * 16 + 13))
+
+        fixed = []
+        for i, (r, c) in enumerate(self.coins):
+            if free(r, c):
+                continue
+            others = set(self.coins[:i] + self.coins[i + 1:])
+            near = sorted(((dr, dc) for dr in range(-6, 7) for dc in range(-6, 7)),
+                          key=lambda d: abs(d[0]) + 1.5 * abs(d[1]) + (0.25 if d[0] < 0 else 0))
+            for dr, dc in near:
+                if free(r + dr, c + dc) and (r + dr, c + dc) not in others:
+                    self.coins[i] = (r + dr, c + dc)
+                    fixed.append(((r, c), self.coins[i]))
+                    break
+            else:
+                fixed.append(((r, c), None))
+        return fixed
+
     def to_json(self, backdrop, spawn, background, props=()):
+        exits = dict(props)
+        starts = [spawn]
+        if exits.get('exitLeft', True):
+            starts.append((0, STAND))
+        if exits.get('exitRight', True):
+            starts.append((640 - 25, STAND))
+        for old, new in self.fix_coins(starts):
+            print(f'  {backdrop}: coin {old} -> {new}')
         layers = [{'id': 1, 'name': 'Backdrop', 'type': 'imagelayer', 'image': f'hd/{backdrop}',
                    'x': 0, 'y': 0, 'opacity': 1, 'visible': True}]
-        for i, name in enumerate(('Back', 'Main', 'Front')):
+        for i, name in enumerate(('Back', 'Main', 'Deco', 'Front')):
             layers.append({'id': i + 2, 'name': name, 'type': 'tilelayer', 'width': W, 'height': H, 'x': 0, 'y': 0,
                            'opacity': 1, 'visible': True, 'data': [t for row in self.layers[name] for t in row]})
         objects = []
@@ -1080,9 +1424,16 @@ class Map:
                             'properties': [{'name': 'target', 'type': 'int', 'value': target},
                                            {'name': 'spawnX', 'type': 'int', 'value': sx},
                                            {'name': 'spawnY', 'type': 'int', 'value': sy}]})
-        layers.append({'id': 5, 'name': 'Items', 'type': 'objectgroup', 'draworder': 'topdown', 'x': 0, 'y': 0,
+        for name, x0, x1, feet, face_left in self.critters:
+            spec = CRITTERS[name]
+            traits = [{'name': n, 'type': 'string' if n == 'mode' else 'float' if n == 'speed' else 'int', 'value': spec[n]}
+                      for n in ('row', 'frames', 'moving', 'frameMs', 'mode', 'speed') if n in spec]
+            traits.append({'name': 'faceLeft', 'type': 'bool', 'value': face_left})
+            objects.append({'id': len(objects) + 1, 'name': name, 'type': 'critter', 'x': x0, 'y': feet - 16,
+                            'width': x1 - x0, 'height': 16, 'rotation': 0, 'visible': True, 'properties': traits})
+        layers.append({'id': 6, 'name': 'Items', 'type': 'objectgroup', 'draworder': 'topdown', 'x': 0, 'y': 0,
                        'opacity': 1, 'visible': True, 'objects': objects})
-        layers.append({'id': 6, 'name': 'Hero', 'type': 'objectgroup', 'draworder': 'topdown', 'x': 0, 'y': 0,
+        layers.append({'id': 7, 'name': 'Hero', 'type': 'objectgroup', 'draworder': 'topdown', 'x': 0, 'y': 0,
                        'opacity': 1, 'visible': True,
                        'objects': [{'id': len(objects) + 1, 'name': 'Hero', 'type': 'spawn',
                                     'x': spawn[0], 'y': spawn[1], 'width': 25, 'height': 22,
@@ -1090,7 +1441,7 @@ class Map:
         level = {
             'type': 'map', 'version': '1.6', 'tiledversion': '1.7.2', 'orientation': 'orthogonal',
             'renderorder': 'right-down', 'width': W, 'height': H, 'tilewidth': 16, 'tileheight': 16,
-            'infinite': False, 'backgroundcolor': background, 'nextlayerid': 7, 'nextobjectid': len(objects) + 2,
+            'infinite': False, 'backgroundcolor': background, 'nextlayerid': 8, 'nextobjectid': len(objects) + 2,
             'layers': layers, 'tilesets': [{'firstgid': 1, 'source': 'hd/tiles.json'}],
         }
         if props:
@@ -1153,6 +1504,11 @@ def meadow(packer, oak):
     m.coin(7, 36)
     m.coin(5, 38)
     m.coin(5, 39)
+
+    m.critter('squirrel', ring_cols[0] * 16 + 8, (ring_cols[-1] + 1) * 16 - 8, oak['deck_y'])
+    m.critter('hedgehog', 130, 330, GROUND_ROW * 16)
+    m.critter('snail', 362, 392, GROUND_ROW * 16)
+    m.critter('beetle', 590, 630, GROUND_ROW * 16)
     return m, m.to_json('meadow_bg.png', (4, STAND), '#7fb8e8', props=[('title', 'ДУБОВЫЙ ЛУГ'), ('ambient', 'leaves')])
 
 
@@ -1183,10 +1539,17 @@ def darkforest(packer):
     m.block('Back', 'df_bluebells', 12, 23)
     m.block('Main', 'df_hollow', 12, 25)
     m.block('Back', 'df_violets', 12, 29)
-    m.block('Back', 'df_berries', 12, 31)
-    m.block('Back', 'df_shrooms', 12, 33)
+    m.block('Back', 'df_berries', 12, 30)
+    m.block('Back', 'df_shrooms', 12, 31)
     m.block('Back', 'df_hut', 12, 35)
+    m.block('Back', 'df_cauldron', 12, 37)
     m.block('Back', 'df_sign', 12, 39)
+
+    m.critter('frog', 100, 168, GROUND_ROW * 16)
+    m.critter('crow', 95, 95, 100)
+    m.critter('snail', 25 * 16 + 8, 27 * 16 - 8, m.top('df_hollow', 12))
+    m.critter('hedgehog', 280, 390, GROUND_ROW * 16)
+    m.critter('beetle', 455, 525, GROUND_ROW * 16)
 
     # a climb along mossy ledges into the canopy and down again
     m.platform('df_ledge', 11, 18, 19)
@@ -1212,12 +1575,13 @@ def darkforest(packer):
 
 def mountains(packer):
     m = Map(packer)
-    bridge = range(14, 20)
+    bridge = range(14, 14 + BRIDGE_TILES)
     m.ground('g_mt', [c for c in range(W) if c not in bridge])
     for c in bridge:
         m.put('Main', GROUND_ROW, c, packer.tile('cs_plank'))
-    m.block('Back', 'mt_post_l', 12, 13)
-    m.block('Back', 'mt_post_r', 12, 20)
+    m.block('Back', 'mt_post_l', 12, bridge[0] - 1)
+    m.block('Back', 'mt_post_r', 12, bridge[-1] + 1)
+    m.block('Back', 'mt_rope', 12, bridge[0] - 1)
 
     m.block('Back', 'mt_sign', 12, 1)
     m.block('Back', 'mt_edelweiss', 12, 3)
@@ -1254,6 +1618,8 @@ def mountains(packer):
     m.coin(6, 26)
     m.coin(10, 29)
     m.coin(10, 33)
+
+    m.critter('eagle', 464, 464, 11 * 16)
     return m, m.to_json('mountains_bg.png', (4, STAND), '#6fa8e0', props=[('title', 'СНЕЖНЫЙ ПЕРЕВАЛ'), ('ambient', 'snow')])
 
 
@@ -1288,6 +1654,9 @@ def castle(packer, gate):
     m.coin(12, 13)
     m.coin(12, 34)
     m.coin(10, 36)
+
+    m.critter('rat', 270, 560, GROUND_ROW * 16)
+    m.critter('bat', 40, 240, 70)
     level = m.to_json('castle_bg.png', (4, STAND), '#3b2a5a', props=[('title', 'ЗАМОК'), ('ambient', 'petals'), ('exitRight', False)])
     return m, level, gate_x
 
@@ -1328,6 +1697,9 @@ def hall(packer, gate_x):
     m.coin(10, 23)
     m.coin(12, 27)
     m.coin(12, 33)
+
+    m.critter('rat', 120, 330, GROUND_ROW * 16)
+    m.critter('bat', 400, 600, 64)
     level = m.to_json('hall_bg.png', (56, STAND), '#151018', props=[('title', 'ТРОННЫЙ ЗАЛ'), ('ambient', 'dust'), ('exitLeft', False), ('exitRight', False)])
     return m, level
 
@@ -1349,6 +1721,7 @@ def preview(m, tiles, backdrop, hero, fx, path):
 
     draw('Back')
     draw('Main')
+    draw('Deco')
     coin = fx.crop((0, FX, FX, 2 * FX))
     for r, c in m.coins:
         img.alpha_composite(coin, (c * T, r * T))
@@ -1356,6 +1729,10 @@ def preview(m, tiles, backdrop, hero, fx, path):
     draw('Front')
     from PIL import ImageDraw
     d = ImageDraw.Draw(img)
+    # where Dizzy's feet can be: shows what reach.py thinks is reachable
+    for x, y in getattr(m, 'seen', ()):
+        fx_, fy_ = (x + 12) * S, (y + 22) * S
+        d.point((fx_, fy_), fill=(255, 0, 255, 255))
     for x, y, w, h, *_ in m.doors:
         d.rectangle((x * S, y * S, (x + w) * S - 1, (y + h) * S - 1), outline=(255, 255, 0, 255), width=2)
     img.save(path)
@@ -1370,17 +1747,18 @@ def main():
     fx, fx_cells = build_fx()
     fx.save(OUT / 'fx.png')
 
-    packer, oak, gate = build_tileset(fx_cells)
+    packer, oak, gate, critters = build_tileset(fx_cells)
+    critters.save(OUT / 'critters.png')
     tiles = packer.image()
     tiles.save(OUT / 'tiles.png')
     json.dump(packer.tileset_json(tiles.height // T), open(OUT / 'tiles.json', 'w', encoding='utf-8'), indent=1)
 
     backdrops = {
-        'meadow': build_backdrop('forest_bg_raw.jpg', 0.8),
-        'darkforest': build_backdrop('bg_darkforest_raw.jpg', 0.6),
-        'mountains': build_backdrop('bg_mountains_raw.jpg', 0.5),
-        'castle': build_backdrop('bg_castle_raw.jpg', 0.5),
-        'hall': build_backdrop('bg_hall_raw.jpg', 0.4),
+        'meadow': build_backdrop('meadow', 'forest_bg_raw.jpg', 0.8),
+        'darkforest': build_backdrop('darkforest', 'bg_darkforest_raw.jpg', 0.6),
+        'mountains': build_backdrop('mountains', 'bg_mountains_raw.jpg', 0.5),
+        'castle': build_backdrop('castle', 'bg_castle_raw.jpg', 0.5),
+        'hall': build_backdrop('hall', 'bg_hall_raw.jpg', 0.4),
     }
     m_castle, l_castle, gate_x = castle(packer, gate)
     screens = {

@@ -6,11 +6,23 @@
 
 #include "Texture.h"
 #include "Tile.h"
+#include <optional>
 #include <vector>
 #include <nlohmann/json.hpp>
 
+// A glow around a lamp or a flame drawn by the map; the point is relative to the tile, in world pixels
+struct TileLight {
+    SDL_FPoint pos;
+    float radius;
+    SDL_Color color;
+    bool flicker;
+    // height of a live flame the map draws standing on pos, 0: none (the picture has its own fire)
+    float flame{0};
+};
+
 class TileSet {
     Texture::Ptr _texture;
+    std::vector<std::optional<TileLight>> _lights;
     std::vector<Tile> _tiles;
     std::vector<bool> _desync;
     // animations that cross-fade between frames; the value is the opacity of the tile's pixels, 0 = no fade
@@ -36,6 +48,10 @@ public:
 
     const Tile& getTile(size_t tileId) {
         return _tiles[tileId];
+    }
+
+    [[nodiscard]] const std::optional<TileLight> &light(size_t tileId) const {
+        return _lights[tileId];
     }
 
     bool collision(GameContext& ctx, SDL_Rect obj, int tileId, int x, int y);

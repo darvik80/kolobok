@@ -58,6 +58,10 @@ struct GameContext {
     // Animated effects sheet (assets/hd/fx.png): rows of 8 square frames, each covers 16x16 world pixels
     std::shared_ptr<Texture> fx;
     int fxFrame{32};
+    // a soft round spot for lights, glows and motes
+    std::shared_ptr<Texture> glow;
+    // a soft teardrop for live flames
+    std::shared_ptr<Texture> flame;
 
     [[nodiscard]] SDL_Rect fxRect(int row, int frame) const {
         return SDL_Rect{(frame % 8) * fxFrame, row * fxFrame, fxFrame, fxFrame};
@@ -80,6 +84,9 @@ enum FxRow {
 
 // A row of the effects sheet played with cross-fades between its frames
 void drawFx(GameContext &ctx, FxRow row, uint32_t millis, uint32_t frameMs, SDL_FRect dst);
+
+// A live flame standing on base (world pixels), height tall; seed keeps neighbours out of step
+void drawFlame(GameContext &ctx, SDL_FPoint base, float height, float seed);
 
 // A coin turning around its vertical axis; turns counts full turns, the fraction is the angle
 void drawCoin(GameContext &ctx, SDL_FRect dst, float turns);

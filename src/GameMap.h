@@ -11,6 +11,8 @@
 #include "TileSet.h"
 #include "GameObject.h"
 #include "Npc.h"
+#include "Ambience.h"
+#include "Critter.h"
 
 class GameMap : public GameObject {
     using Layer = std::vector<std::vector<int>>;
@@ -42,9 +44,11 @@ private:
     std::string _path;
     std::string _title;
     std::unique_ptr<TileSet> _tileSet;
-    // Back: decoration only; Main: decoration that also collides; Front: drawn over Dizzy
+    // Back: decoration only; Main: decoration that also collides; Deco: decoration over Main;
+    // Front: drawn over Dizzy
     Layer _back;
     Layer _main;
+    Layer _deco;
     Layer _front;
     std::shared_ptr<Texture> _backdrop;
     int _width{0};
@@ -58,13 +62,21 @@ private:
     std::vector<Sparkle> _sparkles;
     std::vector<Door> _doors;
     std::vector<Glow> _glows;
-    std::shared_ptr<Texture> _glow;
+    // lamps and flames of the tiles, world position
+    std::vector<std::pair<SDL_FPoint, TileLight>> _lights;
+    Ambience _ambience;
+    std::vector<Critter> _critters;
+    std::shared_ptr<Texture> _critterSheet;
 
     void drawLayer(GameContext &ctx, const Layer &layer);
 
-    void findHazards(GameContext &ctx);
+    void findHazards();
+
+    void findLights();
 
     void drawGlows(GameContext &ctx);
+
+    void drawLights(GameContext &ctx);
 
     void loadObjects(GameContext &ctx, const nlohmann::json &layer);
 

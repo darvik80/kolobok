@@ -5,11 +5,11 @@
  "name": "hd_world",
  "image": "hd/tiles.png",
  "imagewidth": 1536,
- "imageheight": 3408,
+ "imageheight": 3792,
  "tilewidth": 48,
  "tileheight": 48,
  "columns": 32,
- "tilecount": 2272,
+ "tilecount": 2528,
  "margin": 0,
  "spacing": 0,
  "properties": [
@@ -3750,6 +3750,11 @@
    "id": 330,
    "properties": [
     {
+     "name": "blend",
+     "type": "float",
+     "value": 1
+    },
+    {
      "name": "lightX",
      "type": "float",
      "value": 23.6
@@ -3774,179 +3779,169 @@
      "type": "bool",
      "value": true
     }
-   ]
-  },
-  {
-   "id": 331,
-   "objectgroup": {
-    "draworder": "index",
-    "name": "",
-    "opacity": 1,
-    "type": "objectgroup",
-    "visible": true,
-    "x": 0,
-    "y": 0,
-    "objects": [
-     {
-      "id": 1,
-      "name": "",
-      "type": "",
-      "rotation": 0,
-      "visible": true,
-      "x": 0,
-      "y": 3,
-      "width": 48,
-      "height": 21
-     }
-    ]
-   }
-  },
-  {
-   "id": 332,
-   "objectgroup": {
-    "draworder": "index",
-    "name": "",
-    "opacity": 1,
-    "type": "objectgroup",
-    "visible": true,
-    "x": 0,
-    "y": 0,
-    "objects": [
-     {
-      "id": 1,
-      "name": "",
-      "type": "",
-      "rotation": 0,
-      "visible": true,
-      "x": 0,
-      "y": 3,
-      "width": 48,
-      "height": 21
-     }
-    ]
-   }
-  },
-  {
-   "id": 333,
-   "objectgroup": {
-    "draworder": "index",
-    "name": "",
-    "opacity": 1,
-    "type": "objectgroup",
-    "visible": true,
-    "x": 0,
-    "y": 0,
-    "objects": [
-     {
-      "id": 1,
-      "name": "",
-      "type": "",
-      "rotation": 0,
-      "visible": true,
-      "x": 0,
-      "y": 3,
-      "width": 48,
-      "height": 21
-     }
-    ]
-   }
-  },
-  {
-   "id": 334,
-   "objectgroup": {
-    "draworder": "index",
-    "name": "",
-    "opacity": 1,
-    "type": "objectgroup",
-    "visible": true,
-    "x": 0,
-    "y": 0,
-    "objects": [
-     {
-      "id": 1,
-      "name": "",
-      "type": "",
-      "rotation": 0,
-      "visible": true,
-      "x": 0,
-      "y": 3,
-      "width": 48,
-      "height": 21
-     }
-    ]
-   }
-  },
-  {
-   "id": 335,
-   "objectgroup": {
-    "draworder": "index",
-    "name": "",
-    "opacity": 1,
-    "type": "objectgroup",
-    "visible": true,
-    "x": 0,
-    "y": 0,
-    "objects": [
-     {
-      "id": 1,
-      "name": "",
-      "type": "",
-      "rotation": 0,
-      "visible": true,
-      "x": 0,
-      "y": 3,
-      "width": 48,
-      "height": 21
-     }
-    ]
-   }
-  },
-  {
-   "id": 336,
-   "properties": [
-    {
-     "name": "blend",
-     "type": "float",
-     "value": 1
-    }
    ],
    "animation": [
     {
+     "tileid": 330,
+     "duration": 90
+    },
+    {
+     "tileid": 331,
+     "duration": 90
+    },
+    {
+     "tileid": 332,
+     "duration": 90
+    },
+    {
+     "tileid": 333,
+     "duration": 90
+    },
+    {
+     "tileid": 334,
+     "duration": 90
+    },
+    {
+     "tileid": 335,
+     "duration": 90
+    },
+    {
      "tileid": 336,
-     "duration": 120
+     "duration": 90
     },
     {
      "tileid": 337,
-     "duration": 120
-    },
-    {
-     "tileid": 338,
-     "duration": 120
-    },
-    {
-     "tileid": 339,
-     "duration": 120
-    },
-    {
-     "tileid": 340,
-     "duration": 120
-    },
-    {
-     "tileid": 341,
-     "duration": 120
-    },
-    {
-     "tileid": 342,
-     "duration": 120
-    },
-    {
-     "tileid": 343,
-     "duration": 120
+     "duration": 90
     }
    ]
   },
   {
-   "id": 344,
+   "id": 338,
+   "objectgroup": {
+    "draworder": "index",
+    "name": "",
+    "opacity": 1,
+    "type": "objectgroup",
+    "visible": true,
+    "x": 0,
+    "y": 0,
+    "objects": [
+     {
+      "id": 1,
+      "name": "",
+      "type": "",
+      "rotation": 0,
+      "visible": true,
+      "x": 0,
+      "y": 3,
+      "width": 48,
+      "height": 21
+     }
+    ]
+   }
+  },
+  {
+   "id": 339,
+   "objectgroup": {
+    "draworder": "index",
+    "name": "",
+    "opacity": 1,
+    "type": "objectgroup",
+    "visible": true,
+    "x": 0,
+    "y": 0,
+    "objects": [
+     {
+      "id": 1,
+      "name": "",
+      "type": "",
+      "rotation": 0,
+      "visible": true,
+      "x": 0,
+      "y": 3,
+      "width": 48,
+      "height": 21
+     }
+    ]
+   }
+  },
+  {
+   "id": 340,
+   "objectgroup": {
+    "draworder": "index",
+    "name": "",
+    "opacity": 1,
+    "type": "objectgroup",
+    "visible": true,
+    "x": 0,
+    "y": 0,
+    "objects": [
+     {
+      "id": 1,
+      "name": "",
+      "type": "",
+      "rotation": 0,
+      "visible": true,
+      "x": 0,
+      "y": 3,
+      "width": 48,
+      "height": 21
+     }
+    ]
+   }
+  },
+  {
+   "id": 341,
+   "objectgroup": {
+    "draworder": "index",
+    "name": "",
+    "opacity": 1,
+    "type": "objectgroup",
+    "visible": true,
+    "x": 0,
+    "y": 0,
+    "objects": [
+     {
+      "id": 1,
+      "name": "",
+      "type": "",
+      "rotation": 0,
+      "visible": true,
+      "x": 0,
+      "y": 3,
+      "width": 48,
+      "height": 21
+     }
+    ]
+   }
+  },
+  {
+   "id": 342,
+   "objectgroup": {
+    "draworder": "index",
+    "name": "",
+    "opacity": 1,
+    "type": "objectgroup",
+    "visible": true,
+    "x": 0,
+    "y": 0,
+    "objects": [
+     {
+      "id": 1,
+      "name": "",
+      "type": "",
+      "rotation": 0,
+      "visible": true,
+      "x": 0,
+      "y": 3,
+      "width": 48,
+      "height": 21
+     }
+    ]
+   }
+  },
+  {
+   "id": 343,
    "properties": [
     {
      "name": "blend",
@@ -3955,6 +3950,10 @@
     }
    ],
    "animation": [
+    {
+     "tileid": 343,
+     "duration": 120
+    },
     {
      "tileid": 344,
      "duration": 120
@@ -3982,9 +3981,49 @@
     {
      "tileid": 350,
      "duration": 120
-    },
+    }
+   ]
+  },
+  {
+   "id": 351,
+   "properties": [
+    {
+     "name": "blend",
+     "type": "float",
+     "value": 1
+    }
+   ],
+   "animation": [
     {
      "tileid": 351,
+     "duration": 120
+    },
+    {
+     "tileid": 384,
+     "duration": 120
+    },
+    {
+     "tileid": 385,
+     "duration": 120
+    },
+    {
+     "tileid": 386,
+     "duration": 120
+    },
+    {
+     "tileid": 387,
+     "duration": 120
+    },
+    {
+     "tileid": 388,
+     "duration": 120
+    },
+    {
+     "tileid": 389,
+     "duration": 120
+    },
+    {
+     "tileid": 390,
      "duration": 120
     }
    ]
@@ -4040,7 +4079,7 @@
    }
   },
   {
-   "id": 363,
+   "id": 370,
    "objectgroup": {
     "draworder": "index",
     "name": "",
@@ -4065,7 +4104,7 @@
    }
   },
   {
-   "id": 364,
+   "id": 371,
    "objectgroup": {
     "draworder": "index",
     "name": "",
@@ -4090,7 +4129,7 @@
    }
   },
   {
-   "id": 384,
+   "id": 391,
    "properties": [
     {
      "name": "blend",
@@ -4099,50 +4138,10 @@
     }
    ],
    "animation": [
-    {
-     "tileid": 384,
-     "duration": 120
-    },
-    {
-     "tileid": 385,
-     "duration": 120
-    },
-    {
-     "tileid": 386,
-     "duration": 120
-    },
-    {
-     "tileid": 387,
-     "duration": 120
-    },
-    {
-     "tileid": 388,
-     "duration": 120
-    },
-    {
-     "tileid": 389,
-     "duration": 120
-    },
-    {
-     "tileid": 390,
-     "duration": 120
-    },
     {
      "tileid": 391,
      "duration": 120
-    }
-   ]
-  },
-  {
-   "id": 392,
-   "properties": [
-    {
-     "name": "blend",
-     "type": "float",
-     "value": 0.588
-    }
-   ],
-   "animation": [
+    },
     {
      "tileid": 392,
      "duration": 120
@@ -4170,15 +4169,55 @@
     {
      "tileid": 398,
      "duration": 120
-    },
+    }
+   ]
+  },
+  {
+   "id": 399,
+   "properties": [
+    {
+     "name": "blend",
+     "type": "float",
+     "value": 0.588
+    }
+   ],
+   "animation": [
     {
      "tileid": 399,
+     "duration": 120
+    },
+    {
+     "tileid": 400,
+     "duration": 120
+    },
+    {
+     "tileid": 401,
+     "duration": 120
+    },
+    {
+     "tileid": 402,
+     "duration": 120
+    },
+    {
+     "tileid": 403,
+     "duration": 120
+    },
+    {
+     "tileid": 404,
+     "duration": 120
+    },
+    {
+     "tileid": 405,
+     "duration": 120
+    },
+    {
+     "tileid": 406,
      "duration": 120
     }
    ]
   },
   {
-   "id": 400,
+   "id": 407,
    "objectgroup": {
     "draworder": "index",
     "name": "",
@@ -4215,7 +4254,7 @@
    ]
   },
   {
-   "id": 401,
+   "id": 408,
    "objectgroup": {
     "draworder": "index",
     "name": "",
@@ -4252,183 +4291,7 @@
    ]
   },
   {
-   "id": 409,
-   "properties": [
-    {
-     "name": "blend",
-     "type": "float",
-     "value": 1
-    }
-   ],
-   "animation": [
-    {
-     "tileid": 409,
-     "duration": 130
-    },
-    {
-     "tileid": 411,
-     "duration": 130
-    },
-    {
-     "tileid": 413,
-     "duration": 130
-    },
-    {
-     "tileid": 411,
-     "duration": 130
-    },
-    {
-     "tileid": 409,
-     "duration": 130
-    },
-    {
-     "tileid": 800,
-     "duration": 130
-    },
-    {
-     "tileid": 802,
-     "duration": 130
-    },
-    {
-     "tileid": 800,
-     "duration": 130
-    }
-   ]
-  },
-  {
-   "id": 410,
-   "properties": [
-    {
-     "name": "blend",
-     "type": "float",
-     "value": 1
-    }
-   ],
-   "animation": [
-    {
-     "tileid": 410,
-     "duration": 130
-    },
-    {
-     "tileid": 412,
-     "duration": 130
-    },
-    {
-     "tileid": 414,
-     "duration": 130
-    },
-    {
-     "tileid": 412,
-     "duration": 130
-    },
-    {
-     "tileid": 410,
-     "duration": 130
-    },
-    {
-     "tileid": 801,
-     "duration": 130
-    },
-    {
-     "tileid": 803,
-     "duration": 130
-    },
-    {
-     "tileid": 801,
-     "duration": 130
-    }
-   ]
-  },
-  {
-   "id": 441,
-   "properties": [
-    {
-     "name": "blend",
-     "type": "float",
-     "value": 1
-    }
-   ],
-   "animation": [
-    {
-     "tileid": 441,
-     "duration": 130
-    },
-    {
-     "tileid": 443,
-     "duration": 130
-    },
-    {
-     "tileid": 445,
-     "duration": 130
-    },
-    {
-     "tileid": 443,
-     "duration": 130
-    },
-    {
-     "tileid": 441,
-     "duration": 130
-    },
-    {
-     "tileid": 832,
-     "duration": 130
-    },
-    {
-     "tileid": 834,
-     "duration": 130
-    },
-    {
-     "tileid": 832,
-     "duration": 130
-    }
-   ]
-  },
-  {
-   "id": 442,
-   "properties": [
-    {
-     "name": "blend",
-     "type": "float",
-     "value": 1
-    }
-   ],
-   "animation": [
-    {
-     "tileid": 442,
-     "duration": 130
-    },
-    {
-     "tileid": 444,
-     "duration": 130
-    },
-    {
-     "tileid": 446,
-     "duration": 130
-    },
-    {
-     "tileid": 444,
-     "duration": 130
-    },
-    {
-     "tileid": 442,
-     "duration": 130
-    },
-    {
-     "tileid": 833,
-     "duration": 130
-    },
-    {
-     "tileid": 835,
-     "duration": 130
-    },
-    {
-     "tileid": 833,
-     "duration": 130
-    }
-   ]
-  },
-  {
-   "id": 691,
+   "id": 698,
    "objectgroup": {
     "draworder": "index",
     "name": "",
@@ -4453,7 +4316,7 @@
    }
   },
   {
-   "id": 692,
+   "id": 699,
    "objectgroup": {
     "draworder": "index",
     "name": "",
@@ -4478,7 +4341,7 @@
    }
   },
   {
-   "id": 693,
+   "id": 700,
    "objectgroup": {
     "draworder": "index",
     "name": "",
@@ -4503,7 +4366,7 @@
    }
   },
   {
-   "id": 694,
+   "id": 701,
    "objectgroup": {
     "draworder": "index",
     "name": "",
@@ -4528,7 +4391,7 @@
    }
   },
   {
-   "id": 695,
+   "id": 702,
    "objectgroup": {
     "draworder": "index",
     "name": "",
@@ -4553,7 +4416,7 @@
    }
   },
   {
-   "id": 804,
+   "id": 800,
    "properties": [
     {
      "name": "blend",
@@ -4563,7 +4426,23 @@
    ],
    "animation": [
     {
+     "tileid": 800,
+     "duration": 130
+    },
+    {
+     "tileid": 802,
+     "duration": 130
+    },
+    {
      "tileid": 804,
+     "duration": 130
+    },
+    {
+     "tileid": 802,
+     "duration": 130
+    },
+    {
+     "tileid": 800,
      "duration": 130
     },
     {
@@ -4577,27 +4456,11 @@
     {
      "tileid": 806,
      "duration": 130
-    },
-    {
-     "tileid": 804,
-     "duration": 130
-    },
-    {
-     "tileid": 810,
-     "duration": 130
-    },
-    {
-     "tileid": 812,
-     "duration": 130
-    },
-    {
-     "tileid": 810,
-     "duration": 130
     }
    ]
   },
   {
-   "id": 805,
+   "id": 801,
    "properties": [
     {
      "name": "blend",
@@ -4607,7 +4470,23 @@
    ],
    "animation": [
     {
+     "tileid": 801,
+     "duration": 130
+    },
+    {
+     "tileid": 803,
+     "duration": 130
+    },
+    {
      "tileid": 805,
+     "duration": 130
+    },
+    {
+     "tileid": 803,
+     "duration": 130
+    },
+    {
+     "tileid": 801,
      "duration": 130
     },
     {
@@ -4621,27 +4500,11 @@
     {
      "tileid": 807,
      "duration": 130
-    },
-    {
-     "tileid": 805,
-     "duration": 130
-    },
-    {
-     "tileid": 811,
-     "duration": 130
-    },
-    {
-     "tileid": 813,
-     "duration": 130
-    },
-    {
-     "tileid": 811,
-     "duration": 130
     }
    ]
   },
   {
-   "id": 814,
+   "id": 810,
    "properties": [
     {
      "name": "blend",
@@ -4651,7 +4514,23 @@
    ],
    "animation": [
     {
+     "tileid": 810,
+     "duration": 130
+    },
+    {
+     "tileid": 812,
+     "duration": 130
+    },
+    {
      "tileid": 814,
+     "duration": 130
+    },
+    {
+     "tileid": 812,
+     "duration": 130
+    },
+    {
+     "tileid": 810,
      "duration": 130
     },
     {
@@ -4665,27 +4544,11 @@
     {
      "tileid": 816,
      "duration": 130
-    },
-    {
-     "tileid": 814,
-     "duration": 130
-    },
-    {
-     "tileid": 820,
-     "duration": 130
-    },
-    {
-     "tileid": 822,
-     "duration": 130
-    },
-    {
-     "tileid": 820,
-     "duration": 130
     }
    ]
   },
   {
-   "id": 815,
+   "id": 811,
    "properties": [
     {
      "name": "blend",
@@ -4695,7 +4558,23 @@
    ],
    "animation": [
     {
+     "tileid": 811,
+     "duration": 130
+    },
+    {
+     "tileid": 813,
+     "duration": 130
+    },
+    {
      "tileid": 815,
+     "duration": 130
+    },
+    {
+     "tileid": 813,
+     "duration": 130
+    },
+    {
+     "tileid": 811,
      "duration": 130
     },
     {
@@ -4709,27 +4588,11 @@
     {
      "tileid": 817,
      "duration": 130
-    },
-    {
-     "tileid": 815,
-     "duration": 130
-    },
-    {
-     "tileid": 821,
-     "duration": 130
-    },
-    {
-     "tileid": 823,
-     "duration": 130
-    },
-    {
-     "tileid": 821,
-     "duration": 130
     }
    ]
   },
   {
-   "id": 824,
+   "id": 820,
    "properties": [
     {
      "name": "blend",
@@ -4739,7 +4602,23 @@
    ],
    "animation": [
     {
+     "tileid": 820,
+     "duration": 130
+    },
+    {
+     "tileid": 822,
+     "duration": 130
+    },
+    {
      "tileid": 824,
+     "duration": 130
+    },
+    {
+     "tileid": 822,
+     "duration": 130
+    },
+    {
+     "tileid": 820,
      "duration": 130
     },
     {
@@ -4753,27 +4632,11 @@
     {
      "tileid": 826,
      "duration": 130
-    },
-    {
-     "tileid": 824,
-     "duration": 130
-    },
-    {
-     "tileid": 830,
-     "duration": 130
-    },
-    {
-     "tileid": 864,
-     "duration": 130
-    },
-    {
-     "tileid": 830,
-     "duration": 130
     }
    ]
   },
   {
-   "id": 825,
+   "id": 821,
    "properties": [
     {
      "name": "blend",
@@ -4783,7 +4646,23 @@
    ],
    "animation": [
     {
+     "tileid": 821,
+     "duration": 130
+    },
+    {
+     "tileid": 823,
+     "duration": 130
+    },
+    {
      "tileid": 825,
+     "duration": 130
+    },
+    {
+     "tileid": 823,
+     "duration": 130
+    },
+    {
+     "tileid": 821,
      "duration": 130
     },
     {
@@ -4797,27 +4676,11 @@
     {
      "tileid": 827,
      "duration": 130
-    },
-    {
-     "tileid": 825,
-     "duration": 130
-    },
-    {
-     "tileid": 831,
-     "duration": 130
-    },
-    {
-     "tileid": 865,
-     "duration": 130
-    },
-    {
-     "tileid": 831,
-     "duration": 130
     }
    ]
   },
   {
-   "id": 836,
+   "id": 830,
    "properties": [
     {
      "name": "blend",
@@ -4827,271 +4690,23 @@
    ],
    "animation": [
     {
-     "tileid": 836,
+     "tileid": 830,
      "duration": 130
     },
     {
-     "tileid": 838,
+     "tileid": 864,
      "duration": 130
     },
-    {
-     "tileid": 840,
-     "duration": 130
-    },
-    {
-     "tileid": 838,
-     "duration": 130
-    },
-    {
-     "tileid": 836,
-     "duration": 130
-    },
-    {
-     "tileid": 842,
-     "duration": 130
-    },
-    {
-     "tileid": 844,
-     "duration": 130
-    },
-    {
-     "tileid": 842,
-     "duration": 130
-    }
-   ]
-  },
-  {
-   "id": 837,
-   "properties": [
-    {
-     "name": "blend",
-     "type": "float",
-     "value": 1
-    }
-   ],
-   "animation": [
-    {
-     "tileid": 837,
-     "duration": 130
-    },
-    {
-     "tileid": 839,
-     "duration": 130
-    },
-    {
-     "tileid": 841,
-     "duration": 130
-    },
-    {
-     "tileid": 839,
-     "duration": 130
-    },
-    {
-     "tileid": 837,
-     "duration": 130
-    },
-    {
-     "tileid": 843,
-     "duration": 130
-    },
-    {
-     "tileid": 845,
-     "duration": 130
-    },
-    {
-     "tileid": 843,
-     "duration": 130
-    }
-   ]
-  },
-  {
-   "id": 846,
-   "properties": [
-    {
-     "name": "blend",
-     "type": "float",
-     "value": 1
-    }
-   ],
-   "animation": [
-    {
-     "tileid": 846,
-     "duration": 130
-    },
-    {
-     "tileid": 848,
-     "duration": 130
-    },
-    {
-     "tileid": 850,
-     "duration": 130
-    },
-    {
-     "tileid": 848,
-     "duration": 130
-    },
-    {
-     "tileid": 846,
-     "duration": 130
-    },
-    {
-     "tileid": 852,
-     "duration": 130
-    },
-    {
-     "tileid": 854,
-     "duration": 130
-    },
-    {
-     "tileid": 852,
-     "duration": 130
-    }
-   ]
-  },
-  {
-   "id": 847,
-   "properties": [
-    {
-     "name": "blend",
-     "type": "float",
-     "value": 1
-    }
-   ],
-   "animation": [
-    {
-     "tileid": 847,
-     "duration": 130
-    },
-    {
-     "tileid": 849,
-     "duration": 130
-    },
-    {
-     "tileid": 851,
-     "duration": 130
-    },
-    {
-     "tileid": 849,
-     "duration": 130
-    },
-    {
-     "tileid": 847,
-     "duration": 130
-    },
-    {
-     "tileid": 853,
-     "duration": 130
-    },
-    {
-     "tileid": 855,
-     "duration": 130
-    },
-    {
-     "tileid": 853,
-     "duration": 130
-    }
-   ]
-  },
-  {
-   "id": 856,
-   "properties": [
-    {
-     "name": "blend",
-     "type": "float",
-     "value": 1
-    }
-   ],
-   "animation": [
-    {
-     "tileid": 856,
-     "duration": 130
-    },
-    {
-     "tileid": 858,
-     "duration": 130
-    },
-    {
-     "tileid": 860,
-     "duration": 130
-    },
-    {
-     "tileid": 858,
-     "duration": 130
-    },
-    {
-     "tileid": 856,
-     "duration": 130
-    },
-    {
-     "tileid": 862,
-     "duration": 130
-    },
-    {
-     "tileid": 896,
-     "duration": 130
-    },
-    {
-     "tileid": 862,
-     "duration": 130
-    }
-   ]
-  },
-  {
-   "id": 857,
-   "properties": [
-    {
-     "name": "blend",
-     "type": "float",
-     "value": 1
-    }
-   ],
-   "animation": [
-    {
-     "tileid": 857,
-     "duration": 130
-    },
-    {
-     "tileid": 859,
-     "duration": 130
-    },
-    {
-     "tileid": 861,
-     "duration": 130
-    },
-    {
-     "tileid": 859,
-     "duration": 130
-    },
-    {
-     "tileid": 857,
-     "duration": 130
-    },
-    {
-     "tileid": 863,
-     "duration": 130
-    },
-    {
-     "tileid": 897,
-     "duration": 130
-    },
-    {
-     "tileid": 863,
-     "duration": 130
-    }
-   ]
-  },
-  {
-   "id": 866,
-   "properties": [
-    {
-     "name": "blend",
-     "type": "float",
-     "value": 1
-    }
-   ],
-   "animation": [
     {
      "tileid": 866,
+     "duration": 130
+    },
+    {
+     "tileid": 864,
+     "duration": 130
+    },
+    {
+     "tileid": 830,
      "duration": 130
     },
     {
@@ -5105,27 +4720,11 @@
     {
      "tileid": 868,
      "duration": 130
-    },
-    {
-     "tileid": 866,
-     "duration": 130
-    },
-    {
-     "tileid": 872,
-     "duration": 130
-    },
-    {
-     "tileid": 874,
-     "duration": 130
-    },
-    {
-     "tileid": 872,
-     "duration": 130
     }
    ]
   },
   {
-   "id": 867,
+   "id": 831,
    "properties": [
     {
      "name": "blend",
@@ -5135,7 +4734,23 @@
    ],
    "animation": [
     {
+     "tileid": 831,
+     "duration": 130
+    },
+    {
+     "tileid": 865,
+     "duration": 130
+    },
+    {
      "tileid": 867,
+     "duration": 130
+    },
+    {
+     "tileid": 865,
+     "duration": 130
+    },
+    {
+     "tileid": 831,
      "duration": 130
     },
     {
@@ -5149,27 +4764,11 @@
     {
      "tileid": 869,
      "duration": 130
-    },
-    {
-     "tileid": 867,
-     "duration": 130
-    },
-    {
-     "tileid": 873,
-     "duration": 130
-    },
-    {
-     "tileid": 875,
-     "duration": 130
-    },
-    {
-     "tileid": 873,
-     "duration": 130
     }
    ]
   },
   {
-   "id": 876,
+   "id": 832,
    "properties": [
     {
      "name": "blend",
@@ -5179,41 +4778,41 @@
    ],
    "animation": [
     {
-     "tileid": 876,
+     "tileid": 832,
      "duration": 130
     },
     {
-     "tileid": 878,
+     "tileid": 834,
      "duration": 130
     },
     {
-     "tileid": 880,
+     "tileid": 836,
      "duration": 130
     },
     {
-     "tileid": 878,
+     "tileid": 834,
      "duration": 130
     },
     {
-     "tileid": 876,
+     "tileid": 832,
      "duration": 130
     },
     {
-     "tileid": 882,
+     "tileid": 838,
      "duration": 130
     },
     {
-     "tileid": 884,
+     "tileid": 840,
      "duration": 130
     },
     {
-     "tileid": 882,
+     "tileid": 838,
      "duration": 130
     }
    ]
   },
   {
-   "id": 877,
+   "id": 833,
    "properties": [
     {
      "name": "blend",
@@ -5223,41 +4822,41 @@
    ],
    "animation": [
     {
-     "tileid": 877,
+     "tileid": 833,
      "duration": 130
     },
     {
-     "tileid": 879,
+     "tileid": 835,
      "duration": 130
     },
     {
-     "tileid": 881,
+     "tileid": 837,
      "duration": 130
     },
     {
-     "tileid": 879,
+     "tileid": 835,
      "duration": 130
     },
     {
-     "tileid": 877,
+     "tileid": 833,
      "duration": 130
     },
     {
-     "tileid": 883,
+     "tileid": 839,
      "duration": 130
     },
     {
-     "tileid": 885,
+     "tileid": 841,
      "duration": 130
     },
     {
-     "tileid": 883,
+     "tileid": 839,
      "duration": 130
     }
    ]
   },
   {
-   "id": 886,
+   "id": 842,
    "properties": [
     {
      "name": "blend",
@@ -5267,41 +4866,41 @@
    ],
    "animation": [
     {
-     "tileid": 886,
+     "tileid": 842,
      "duration": 130
     },
     {
-     "tileid": 888,
+     "tileid": 844,
      "duration": 130
     },
     {
-     "tileid": 890,
+     "tileid": 846,
      "duration": 130
     },
     {
-     "tileid": 888,
+     "tileid": 844,
      "duration": 130
     },
     {
-     "tileid": 886,
+     "tileid": 842,
      "duration": 130
     },
     {
-     "tileid": 892,
+     "tileid": 848,
      "duration": 130
     },
     {
-     "tileid": 894,
+     "tileid": 850,
      "duration": 130
     },
     {
-     "tileid": 892,
+     "tileid": 848,
      "duration": 130
     }
    ]
   },
   {
-   "id": 887,
+   "id": 843,
    "properties": [
     {
      "name": "blend",
@@ -5311,41 +4910,41 @@
    ],
    "animation": [
     {
-     "tileid": 887,
+     "tileid": 843,
      "duration": 130
     },
     {
-     "tileid": 889,
+     "tileid": 845,
      "duration": 130
     },
     {
-     "tileid": 891,
+     "tileid": 847,
      "duration": 130
     },
     {
-     "tileid": 889,
+     "tileid": 845,
      "duration": 130
     },
     {
-     "tileid": 887,
+     "tileid": 843,
      "duration": 130
     },
     {
-     "tileid": 893,
+     "tileid": 849,
      "duration": 130
     },
     {
-     "tileid": 895,
+     "tileid": 851,
      "duration": 130
     },
     {
-     "tileid": 893,
+     "tileid": 849,
      "duration": 130
     }
    ]
   },
   {
-   "id": 898,
+   "id": 852,
    "properties": [
     {
      "name": "blend",
@@ -5354,8 +4953,112 @@
     }
    ],
    "animation": [
+    {
+     "tileid": 852,
+     "duration": 130
+    },
+    {
+     "tileid": 854,
+     "duration": 130
+    },
+    {
+     "tileid": 856,
+     "duration": 130
+    },
+    {
+     "tileid": 854,
+     "duration": 130
+    },
+    {
+     "tileid": 852,
+     "duration": 130
+    },
+    {
+     "tileid": 858,
+     "duration": 130
+    },
+    {
+     "tileid": 860,
+     "duration": 130
+    },
+    {
+     "tileid": 858,
+     "duration": 130
+    }
+   ]
+  },
+  {
+   "id": 853,
+   "properties": [
+    {
+     "name": "blend",
+     "type": "float",
+     "value": 1
+    }
+   ],
+   "animation": [
+    {
+     "tileid": 853,
+     "duration": 130
+    },
+    {
+     "tileid": 855,
+     "duration": 130
+    },
+    {
+     "tileid": 857,
+     "duration": 130
+    },
+    {
+     "tileid": 855,
+     "duration": 130
+    },
+    {
+     "tileid": 853,
+     "duration": 130
+    },
+    {
+     "tileid": 859,
+     "duration": 130
+    },
+    {
+     "tileid": 861,
+     "duration": 130
+    },
+    {
+     "tileid": 859,
+     "duration": 130
+    }
+   ]
+  },
+  {
+   "id": 862,
+   "properties": [
+    {
+     "name": "blend",
+     "type": "float",
+     "value": 1
+    }
+   ],
+   "animation": [
+    {
+     "tileid": 862,
+     "duration": 130
+    },
+    {
+     "tileid": 896,
+     "duration": 130
+    },
     {
      "tileid": 898,
+     "duration": 130
+    },
+    {
+     "tileid": 896,
+     "duration": 130
+    },
+    {
+     "tileid": 862,
      "duration": 130
     },
     {
@@ -5369,27 +5072,11 @@
     {
      "tileid": 900,
      "duration": 130
-    },
-    {
-     "tileid": 898,
-     "duration": 130
-    },
-    {
-     "tileid": 904,
-     "duration": 130
-    },
-    {
-     "tileid": 906,
-     "duration": 130
-    },
-    {
-     "tileid": 904,
-     "duration": 130
     }
    ]
   },
   {
-   "id": 899,
+   "id": 863,
    "properties": [
     {
      "name": "blend",
@@ -5399,7 +5086,23 @@
    ],
    "animation": [
     {
+     "tileid": 863,
+     "duration": 130
+    },
+    {
+     "tileid": 897,
+     "duration": 130
+    },
+    {
      "tileid": 899,
+     "duration": 130
+    },
+    {
+     "tileid": 897,
+     "duration": 130
+    },
+    {
+     "tileid": 863,
      "duration": 130
     },
     {
@@ -5413,27 +5116,11 @@
     {
      "tileid": 901,
      "duration": 130
-    },
-    {
-     "tileid": 899,
-     "duration": 130
-    },
-    {
-     "tileid": 905,
-     "duration": 130
-    },
-    {
-     "tileid": 907,
-     "duration": 130
-    },
-    {
-     "tileid": 905,
-     "duration": 130
     }
    ]
   },
   {
-   "id": 928,
+   "id": 872,
    "properties": [
     {
      "name": "blend",
@@ -5443,7 +5130,199 @@
    ],
    "animation": [
     {
+     "tileid": 872,
+     "duration": 130
+    },
+    {
+     "tileid": 874,
+     "duration": 130
+    },
+    {
+     "tileid": 876,
+     "duration": 130
+    },
+    {
+     "tileid": 874,
+     "duration": 130
+    },
+    {
+     "tileid": 872,
+     "duration": 130
+    },
+    {
+     "tileid": 878,
+     "duration": 130
+    },
+    {
+     "tileid": 880,
+     "duration": 130
+    },
+    {
+     "tileid": 878,
+     "duration": 130
+    }
+   ]
+  },
+  {
+   "id": 873,
+   "properties": [
+    {
+     "name": "blend",
+     "type": "float",
+     "value": 1
+    }
+   ],
+   "animation": [
+    {
+     "tileid": 873,
+     "duration": 130
+    },
+    {
+     "tileid": 875,
+     "duration": 130
+    },
+    {
+     "tileid": 877,
+     "duration": 130
+    },
+    {
+     "tileid": 875,
+     "duration": 130
+    },
+    {
+     "tileid": 873,
+     "duration": 130
+    },
+    {
+     "tileid": 879,
+     "duration": 130
+    },
+    {
+     "tileid": 881,
+     "duration": 130
+    },
+    {
+     "tileid": 879,
+     "duration": 130
+    }
+   ]
+  },
+  {
+   "id": 882,
+   "properties": [
+    {
+     "name": "blend",
+     "type": "float",
+     "value": 1
+    }
+   ],
+   "animation": [
+    {
+     "tileid": 882,
+     "duration": 130
+    },
+    {
+     "tileid": 884,
+     "duration": 130
+    },
+    {
+     "tileid": 886,
+     "duration": 130
+    },
+    {
+     "tileid": 884,
+     "duration": 130
+    },
+    {
+     "tileid": 882,
+     "duration": 130
+    },
+    {
+     "tileid": 888,
+     "duration": 130
+    },
+    {
+     "tileid": 890,
+     "duration": 130
+    },
+    {
+     "tileid": 888,
+     "duration": 130
+    }
+   ]
+  },
+  {
+   "id": 883,
+   "properties": [
+    {
+     "name": "blend",
+     "type": "float",
+     "value": 1
+    }
+   ],
+   "animation": [
+    {
+     "tileid": 883,
+     "duration": 130
+    },
+    {
+     "tileid": 885,
+     "duration": 130
+    },
+    {
+     "tileid": 887,
+     "duration": 130
+    },
+    {
+     "tileid": 885,
+     "duration": 130
+    },
+    {
+     "tileid": 883,
+     "duration": 130
+    },
+    {
+     "tileid": 889,
+     "duration": 130
+    },
+    {
+     "tileid": 891,
+     "duration": 130
+    },
+    {
+     "tileid": 889,
+     "duration": 130
+    }
+   ]
+  },
+  {
+   "id": 892,
+   "properties": [
+    {
+     "name": "blend",
+     "type": "float",
+     "value": 1
+    }
+   ],
+   "animation": [
+    {
+     "tileid": 892,
+     "duration": 130
+    },
+    {
+     "tileid": 894,
+     "duration": 130
+    },
+    {
      "tileid": 928,
+     "duration": 130
+    },
+    {
+     "tileid": 894,
+     "duration": 130
+    },
+    {
+     "tileid": 892,
      "duration": 130
     },
     {
@@ -5457,27 +5336,11 @@
     {
      "tileid": 930,
      "duration": 130
-    },
-    {
-     "tileid": 928,
-     "duration": 130
-    },
-    {
-     "tileid": 934,
-     "duration": 130
-    },
-    {
-     "tileid": 936,
-     "duration": 130
-    },
-    {
-     "tileid": 934,
-     "duration": 130
     }
    ]
   },
   {
-   "id": 929,
+   "id": 893,
    "properties": [
     {
      "name": "blend",
@@ -5487,7 +5350,23 @@
    ],
    "animation": [
     {
+     "tileid": 893,
+     "duration": 130
+    },
+    {
+     "tileid": 895,
+     "duration": 130
+    },
+    {
      "tileid": 929,
+     "duration": 130
+    },
+    {
+     "tileid": 895,
+     "duration": 130
+    },
+    {
+     "tileid": 893,
      "duration": 130
     },
     {
@@ -5501,11 +5380,151 @@
     {
      "tileid": 931,
      "duration": 130
-    },
+    }
+   ]
+  },
+  {
+   "id": 904,
+   "properties": [
     {
-     "tileid": 929,
+     "name": "blend",
+     "type": "float",
+     "value": 1
+    }
+   ],
+   "animation": [
+    {
+     "tileid": 904,
      "duration": 130
     },
+    {
+     "tileid": 906,
+     "duration": 130
+    },
+    {
+     "tileid": 908,
+     "duration": 130
+    },
+    {
+     "tileid": 906,
+     "duration": 130
+    },
+    {
+     "tileid": 904,
+     "duration": 130
+    },
+    {
+     "tileid": 910,
+     "duration": 130
+    },
+    {
+     "tileid": 912,
+     "duration": 130
+    },
+    {
+     "tileid": 910,
+     "duration": 130
+    }
+   ]
+  },
+  {
+   "id": 905,
+   "properties": [
+    {
+     "name": "blend",
+     "type": "float",
+     "value": 1
+    }
+   ],
+   "animation": [
+    {
+     "tileid": 905,
+     "duration": 130
+    },
+    {
+     "tileid": 907,
+     "duration": 130
+    },
+    {
+     "tileid": 909,
+     "duration": 130
+    },
+    {
+     "tileid": 907,
+     "duration": 130
+    },
+    {
+     "tileid": 905,
+     "duration": 130
+    },
+    {
+     "tileid": 911,
+     "duration": 130
+    },
+    {
+     "tileid": 913,
+     "duration": 130
+    },
+    {
+     "tileid": 911,
+     "duration": 130
+    }
+   ]
+  },
+  {
+   "id": 934,
+   "properties": [
+    {
+     "name": "blend",
+     "type": "float",
+     "value": 1
+    }
+   ],
+   "animation": [
+    {
+     "tileid": 934,
+     "duration": 130
+    },
+    {
+     "tileid": 936,
+     "duration": 130
+    },
+    {
+     "tileid": 938,
+     "duration": 130
+    },
+    {
+     "tileid": 936,
+     "duration": 130
+    },
+    {
+     "tileid": 934,
+     "duration": 130
+    },
+    {
+     "tileid": 940,
+     "duration": 130
+    },
+    {
+     "tileid": 942,
+     "duration": 130
+    },
+    {
+     "tileid": 940,
+     "duration": 130
+    }
+   ]
+  },
+  {
+   "id": 935,
+   "properties": [
+    {
+     "name": "blend",
+     "type": "float",
+     "value": 1
+    }
+   ],
+   "animation": [
     {
      "tileid": 935,
      "duration": 130
@@ -5515,13 +5534,33 @@
      "duration": 130
     },
     {
+     "tileid": 939,
+     "duration": 130
+    },
+    {
+     "tileid": 937,
+     "duration": 130
+    },
+    {
      "tileid": 935,
+     "duration": 130
+    },
+    {
+     "tileid": 941,
+     "duration": 130
+    },
+    {
+     "tileid": 943,
+     "duration": 130
+    },
+    {
+     "tileid": 941,
      "duration": 130
     }
    ]
   },
   {
-   "id": 938,
+   "id": 944,
    "properties": [
     {
      "name": "blend",
@@ -5530,26 +5569,6 @@
     }
    ],
    "animation": [
-    {
-     "tileid": 938,
-     "duration": 160
-    },
-    {
-     "tileid": 940,
-     "duration": 160
-    },
-    {
-     "tileid": 942,
-     "duration": 160
-    },
-    {
-     "tileid": 940,
-     "duration": 160
-    },
-    {
-     "tileid": 938,
-     "duration": 160
-    },
     {
      "tileid": 944,
      "duration": 160
@@ -5559,13 +5578,33 @@
      "duration": 160
     },
     {
+     "tileid": 948,
+     "duration": 160
+    },
+    {
+     "tileid": 946,
+     "duration": 160
+    },
+    {
      "tileid": 944,
+     "duration": 160
+    },
+    {
+     "tileid": 950,
+     "duration": 160
+    },
+    {
+     "tileid": 952,
+     "duration": 160
+    },
+    {
+     "tileid": 950,
      "duration": 160
     }
    ]
   },
   {
-   "id": 939,
+   "id": 945,
    "properties": [
     {
      "name": "blend",
@@ -5574,26 +5613,6 @@
     }
    ],
    "animation": [
-    {
-     "tileid": 939,
-     "duration": 160
-    },
-    {
-     "tileid": 941,
-     "duration": 160
-    },
-    {
-     "tileid": 943,
-     "duration": 160
-    },
-    {
-     "tileid": 941,
-     "duration": 160
-    },
-    {
-     "tileid": 939,
-     "duration": 160
-    },
     {
      "tileid": 945,
      "duration": 160
@@ -5603,13 +5622,33 @@
      "duration": 160
     },
     {
+     "tileid": 949,
+     "duration": 160
+    },
+    {
+     "tileid": 947,
+     "duration": 160
+    },
+    {
      "tileid": 945,
+     "duration": 160
+    },
+    {
+     "tileid": 951,
+     "duration": 160
+    },
+    {
+     "tileid": 953,
+     "duration": 160
+    },
+    {
+     "tileid": 951,
      "duration": 160
     }
    ]
   },
   {
-   "id": 948,
+   "id": 954,
    "properties": [
     {
      "name": "blend",
@@ -5618,26 +5657,6 @@
     }
    ],
    "animation": [
-    {
-     "tileid": 948,
-     "duration": 170
-    },
-    {
-     "tileid": 950,
-     "duration": 170
-    },
-    {
-     "tileid": 952,
-     "duration": 170
-    },
-    {
-     "tileid": 950,
-     "duration": 170
-    },
-    {
-     "tileid": 948,
-     "duration": 170
-    },
     {
      "tileid": 954,
      "duration": 170
@@ -5647,67 +5666,15 @@
      "duration": 170
     },
     {
-     "tileid": 954,
-     "duration": 170
-    }
-   ]
-  },
-  {
-   "id": 949,
-   "properties": [
-    {
-     "name": "blend",
-     "type": "float",
-     "value": 1
-    }
-   ],
-   "animation": [
-    {
-     "tileid": 949,
-     "duration": 170
-    },
-    {
-     "tileid": 951,
-     "duration": 170
-    },
-    {
-     "tileid": 953,
-     "duration": 170
-    },
-    {
-     "tileid": 951,
-     "duration": 170
-    },
-    {
-     "tileid": 949,
-     "duration": 170
-    },
-    {
-     "tileid": 955,
-     "duration": 170
-    },
-    {
-     "tileid": 957,
-     "duration": 170
-    },
-    {
-     "tileid": 955,
-     "duration": 170
-    }
-   ]
-  },
-  {
-   "id": 958,
-   "properties": [
-    {
-     "name": "blend",
-     "type": "float",
-     "value": 1
-    }
-   ],
-   "animation": [
-    {
      "tileid": 958,
+     "duration": 170
+    },
+    {
+     "tileid": 956,
+     "duration": 170
+    },
+    {
+     "tileid": 954,
      "duration": 170
     },
     {
@@ -5721,27 +5688,11 @@
     {
      "tileid": 992,
      "duration": 170
-    },
-    {
-     "tileid": 958,
-     "duration": 170
-    },
-    {
-     "tileid": 996,
-     "duration": 170
-    },
-    {
-     "tileid": 998,
-     "duration": 170
-    },
-    {
-     "tileid": 996,
-     "duration": 170
     }
    ]
   },
   {
-   "id": 959,
+   "id": 955,
    "properties": [
     {
      "name": "blend",
@@ -5751,7 +5702,23 @@
    ],
    "animation": [
     {
+     "tileid": 955,
+     "duration": 170
+    },
+    {
+     "tileid": 957,
+     "duration": 170
+    },
+    {
      "tileid": 959,
+     "duration": 170
+    },
+    {
+     "tileid": 957,
+     "duration": 170
+    },
+    {
+     "tileid": 955,
      "duration": 170
     },
     {
@@ -5765,27 +5732,11 @@
     {
      "tileid": 993,
      "duration": 170
-    },
-    {
-     "tileid": 959,
-     "duration": 170
-    },
-    {
-     "tileid": 997,
-     "duration": 170
-    },
-    {
-     "tileid": 999,
-     "duration": 170
-    },
-    {
-     "tileid": 997,
-     "duration": 170
     }
    ]
   },
   {
-   "id": 960,
+   "id": 966,
    "properties": [
     {
      "name": "blend",
@@ -5794,26 +5745,6 @@
     }
    ],
    "animation": [
-    {
-     "tileid": 960,
-     "duration": 130
-    },
-    {
-     "tileid": 962,
-     "duration": 130
-    },
-    {
-     "tileid": 964,
-     "duration": 130
-    },
-    {
-     "tileid": 962,
-     "duration": 130
-    },
-    {
-     "tileid": 960,
-     "duration": 130
-    },
     {
      "tileid": 966,
      "duration": 130
@@ -5823,13 +5754,33 @@
      "duration": 130
     },
     {
+     "tileid": 970,
+     "duration": 130
+    },
+    {
+     "tileid": 968,
+     "duration": 130
+    },
+    {
      "tileid": 966,
+     "duration": 130
+    },
+    {
+     "tileid": 972,
+     "duration": 130
+    },
+    {
+     "tileid": 974,
+     "duration": 130
+    },
+    {
+     "tileid": 972,
      "duration": 130
     }
    ]
   },
   {
-   "id": 961,
+   "id": 967,
    "properties": [
     {
      "name": "blend",
@@ -5838,26 +5789,6 @@
     }
    ],
    "animation": [
-    {
-     "tileid": 961,
-     "duration": 130
-    },
-    {
-     "tileid": 963,
-     "duration": 130
-    },
-    {
-     "tileid": 965,
-     "duration": 130
-    },
-    {
-     "tileid": 963,
-     "duration": 130
-    },
-    {
-     "tileid": 961,
-     "duration": 130
-    },
     {
      "tileid": 967,
      "duration": 130
@@ -5867,13 +5798,33 @@
      "duration": 130
     },
     {
+     "tileid": 971,
+     "duration": 130
+    },
+    {
+     "tileid": 969,
+     "duration": 130
+    },
+    {
      "tileid": 967,
+     "duration": 130
+    },
+    {
+     "tileid": 973,
+     "duration": 130
+    },
+    {
+     "tileid": 975,
+     "duration": 130
+    },
+    {
+     "tileid": 973,
      "duration": 130
     }
    ]
   },
   {
-   "id": 970,
+   "id": 976,
    "properties": [
     {
      "name": "blend",
@@ -5882,26 +5833,6 @@
     }
    ],
    "animation": [
-    {
-     "tileid": 970,
-     "duration": 160
-    },
-    {
-     "tileid": 972,
-     "duration": 160
-    },
-    {
-     "tileid": 974,
-     "duration": 160
-    },
-    {
-     "tileid": 972,
-     "duration": 160
-    },
-    {
-     "tileid": 970,
-     "duration": 160
-    },
     {
      "tileid": 976,
      "duration": 160
@@ -5911,13 +5842,33 @@
      "duration": 160
     },
     {
+     "tileid": 980,
+     "duration": 160
+    },
+    {
+     "tileid": 978,
+     "duration": 160
+    },
+    {
      "tileid": 976,
+     "duration": 160
+    },
+    {
+     "tileid": 982,
+     "duration": 160
+    },
+    {
+     "tileid": 984,
+     "duration": 160
+    },
+    {
+     "tileid": 982,
      "duration": 160
     }
    ]
   },
   {
-   "id": 971,
+   "id": 977,
    "properties": [
     {
      "name": "blend",
@@ -5926,26 +5877,6 @@
     }
    ],
    "animation": [
-    {
-     "tileid": 971,
-     "duration": 160
-    },
-    {
-     "tileid": 973,
-     "duration": 160
-    },
-    {
-     "tileid": 975,
-     "duration": 160
-    },
-    {
-     "tileid": 973,
-     "duration": 160
-    },
-    {
-     "tileid": 971,
-     "duration": 160
-    },
     {
      "tileid": 977,
      "duration": 160
@@ -5955,13 +5886,33 @@
      "duration": 160
     },
     {
+     "tileid": 981,
+     "duration": 160
+    },
+    {
+     "tileid": 979,
+     "duration": 160
+    },
+    {
      "tileid": 977,
+     "duration": 160
+    },
+    {
+     "tileid": 983,
+     "duration": 160
+    },
+    {
+     "tileid": 985,
+     "duration": 160
+    },
+    {
+     "tileid": 983,
      "duration": 160
     }
    ]
   },
   {
-   "id": 980,
+   "id": 986,
    "properties": [
     {
      "name": "blend",
@@ -5970,26 +5921,6 @@
     }
    ],
    "animation": [
-    {
-     "tileid": 980,
-     "duration": 170
-    },
-    {
-     "tileid": 982,
-     "duration": 170
-    },
-    {
-     "tileid": 984,
-     "duration": 170
-    },
-    {
-     "tileid": 982,
-     "duration": 170
-    },
-    {
-     "tileid": 980,
-     "duration": 170
-    },
     {
      "tileid": 986,
      "duration": 170
@@ -5999,13 +5930,33 @@
      "duration": 170
     },
     {
+     "tileid": 990,
+     "duration": 170
+    },
+    {
+     "tileid": 988,
+     "duration": 170
+    },
+    {
      "tileid": 986,
+     "duration": 170
+    },
+    {
+     "tileid": 1024,
+     "duration": 170
+    },
+    {
+     "tileid": 1026,
+     "duration": 170
+    },
+    {
+     "tileid": 1024,
      "duration": 170
     }
    ]
   },
   {
-   "id": 981,
+   "id": 987,
    "properties": [
     {
      "name": "blend",
@@ -6015,27 +5966,15 @@
    ],
    "animation": [
     {
-     "tileid": 981,
-     "duration": 170
-    },
-    {
-     "tileid": 983,
-     "duration": 170
-    },
-    {
-     "tileid": 985,
-     "duration": 170
-    },
-    {
-     "tileid": 983,
-     "duration": 170
-    },
-    {
-     "tileid": 981,
-     "duration": 170
-    },
-    {
      "tileid": 987,
+     "duration": 170
+    },
+    {
+     "tileid": 989,
+     "duration": 170
+    },
+    {
+     "tileid": 991,
      "duration": 170
     },
     {
@@ -6045,11 +5984,249 @@
     {
      "tileid": 987,
      "duration": 170
+    },
+    {
+     "tileid": 1025,
+     "duration": 170
+    },
+    {
+     "tileid": 1027,
+     "duration": 170
+    },
+    {
+     "tileid": 1025,
+     "duration": 170
     }
    ]
   },
   {
-   "id": 990,
+   "id": 996,
+   "properties": [
+    {
+     "name": "blend",
+     "type": "float",
+     "value": 1
+    }
+   ],
+   "animation": [
+    {
+     "tileid": 996,
+     "duration": 170
+    },
+    {
+     "tileid": 998,
+     "duration": 170
+    },
+    {
+     "tileid": 1000,
+     "duration": 170
+    },
+    {
+     "tileid": 998,
+     "duration": 170
+    },
+    {
+     "tileid": 996,
+     "duration": 170
+    },
+    {
+     "tileid": 1002,
+     "duration": 170
+    },
+    {
+     "tileid": 1004,
+     "duration": 170
+    },
+    {
+     "tileid": 1002,
+     "duration": 170
+    }
+   ]
+  },
+  {
+   "id": 997,
+   "properties": [
+    {
+     "name": "blend",
+     "type": "float",
+     "value": 1
+    }
+   ],
+   "animation": [
+    {
+     "tileid": 997,
+     "duration": 170
+    },
+    {
+     "tileid": 999,
+     "duration": 170
+    },
+    {
+     "tileid": 1001,
+     "duration": 170
+    },
+    {
+     "tileid": 999,
+     "duration": 170
+    },
+    {
+     "tileid": 997,
+     "duration": 170
+    },
+    {
+     "tileid": 1003,
+     "duration": 170
+    },
+    {
+     "tileid": 1005,
+     "duration": 170
+    },
+    {
+     "tileid": 1003,
+     "duration": 170
+    }
+   ]
+  },
+  {
+   "id": 1006,
+   "properties": [
+    {
+     "name": "blend",
+     "type": "float",
+     "value": 1
+    }
+   ],
+   "animation": [
+    {
+     "tileid": 1006,
+     "duration": 150
+    },
+    {
+     "tileid": 1008,
+     "duration": 150
+    },
+    {
+     "tileid": 1010,
+     "duration": 150
+    },
+    {
+     "tileid": 1008,
+     "duration": 150
+    },
+    {
+     "tileid": 1006,
+     "duration": 150
+    },
+    {
+     "tileid": 1012,
+     "duration": 150
+    },
+    {
+     "tileid": 1014,
+     "duration": 150
+    },
+    {
+     "tileid": 1012,
+     "duration": 150
+    }
+   ]
+  },
+  {
+   "id": 1007,
+   "properties": [
+    {
+     "name": "blend",
+     "type": "float",
+     "value": 1
+    }
+   ],
+   "animation": [
+    {
+     "tileid": 1007,
+     "duration": 150
+    },
+    {
+     "tileid": 1009,
+     "duration": 150
+    },
+    {
+     "tileid": 1011,
+     "duration": 150
+    },
+    {
+     "tileid": 1009,
+     "duration": 150
+    },
+    {
+     "tileid": 1007,
+     "duration": 150
+    },
+    {
+     "tileid": 1013,
+     "duration": 150
+    },
+    {
+     "tileid": 1015,
+     "duration": 150
+    },
+    {
+     "tileid": 1013,
+     "duration": 150
+    }
+   ]
+  },
+  {
+   "id": 1018,
+   "objectgroup": {
+    "draworder": "index",
+    "name": "",
+    "opacity": 1,
+    "type": "objectgroup",
+    "visible": true,
+    "x": 0,
+    "y": 0,
+    "objects": [
+     {
+      "id": 1,
+      "name": "",
+      "type": "",
+      "rotation": 0,
+      "visible": true,
+      "x": 8,
+      "y": 30,
+      "width": 40,
+      "height": 18
+     }
+    ]
+   }
+  },
+  {
+   "id": 1019,
+   "objectgroup": {
+    "draworder": "index",
+    "name": "",
+    "opacity": 1,
+    "type": "objectgroup",
+    "visible": true,
+    "x": 0,
+    "y": 0,
+    "objects": [
+     {
+      "id": 1,
+      "name": "",
+      "type": "",
+      "rotation": 0,
+      "visible": true,
+      "x": 0,
+      "y": 21,
+      "width": 46,
+      "height": 27
+     }
+    ]
+   }
+  },
+  {
+   "id": 1028,
    "properties": [
     {
      "name": "blend",
@@ -6084,27 +6261,15 @@
    ],
    "animation": [
     {
-     "tileid": 990,
-     "duration": 170
-    },
-    {
-     "tileid": 1024,
-     "duration": 170
-    },
-    {
-     "tileid": 1026,
-     "duration": 170
-    },
-    {
-     "tileid": 1024,
-     "duration": 170
-    },
-    {
-     "tileid": 990,
-     "duration": 170
-    },
-    {
      "tileid": 1028,
+     "duration": 170
+    },
+    {
+     "tileid": 1030,
+     "duration": 170
+    },
+    {
+     "tileid": 1032,
      "duration": 170
     },
     {
@@ -6114,11 +6279,23 @@
     {
      "tileid": 1028,
      "duration": 170
+    },
+    {
+     "tileid": 1034,
+     "duration": 170
+    },
+    {
+     "tileid": 1036,
+     "duration": 170
+    },
+    {
+     "tileid": 1034,
+     "duration": 170
     }
    ]
   },
   {
-   "id": 991,
+   "id": 1029,
    "properties": [
     {
      "name": "blend",
@@ -6127,26 +6304,6 @@
     }
    ],
    "animation": [
-    {
-     "tileid": 991,
-     "duration": 170
-    },
-    {
-     "tileid": 1025,
-     "duration": 170
-    },
-    {
-     "tileid": 1027,
-     "duration": 170
-    },
-    {
-     "tileid": 1025,
-     "duration": 170
-    },
-    {
-     "tileid": 991,
-     "duration": 170
-    },
     {
      "tileid": 1029,
      "duration": 170
@@ -6156,13 +6313,33 @@
      "duration": 170
     },
     {
+     "tileid": 1033,
+     "duration": 170
+    },
+    {
+     "tileid": 1031,
+     "duration": 170
+    },
+    {
      "tileid": 1029,
+     "duration": 170
+    },
+    {
+     "tileid": 1035,
+     "duration": 170
+    },
+    {
+     "tileid": 1037,
+     "duration": 170
+    },
+    {
+     "tileid": 1035,
      "duration": 170
     }
    ]
   },
   {
-   "id": 1000,
+   "id": 1038,
    "properties": [
     {
      "name": "blend",
@@ -6171,364 +6348,6 @@
     }
    ],
    "animation": [
-    {
-     "tileid": 1000,
-     "duration": 150
-    },
-    {
-     "tileid": 1002,
-     "duration": 150
-    },
-    {
-     "tileid": 1004,
-     "duration": 150
-    },
-    {
-     "tileid": 1002,
-     "duration": 150
-    },
-    {
-     "tileid": 1000,
-     "duration": 150
-    },
-    {
-     "tileid": 1006,
-     "duration": 150
-    },
-    {
-     "tileid": 1008,
-     "duration": 150
-    },
-    {
-     "tileid": 1006,
-     "duration": 150
-    }
-   ]
-  },
-  {
-   "id": 1001,
-   "properties": [
-    {
-     "name": "blend",
-     "type": "float",
-     "value": 1
-    }
-   ],
-   "animation": [
-    {
-     "tileid": 1001,
-     "duration": 150
-    },
-    {
-     "tileid": 1003,
-     "duration": 150
-    },
-    {
-     "tileid": 1005,
-     "duration": 150
-    },
-    {
-     "tileid": 1003,
-     "duration": 150
-    },
-    {
-     "tileid": 1001,
-     "duration": 150
-    },
-    {
-     "tileid": 1007,
-     "duration": 150
-    },
-    {
-     "tileid": 1009,
-     "duration": 150
-    },
-    {
-     "tileid": 1007,
-     "duration": 150
-    }
-   ]
-  },
-  {
-   "id": 1012,
-   "objectgroup": {
-    "draworder": "index",
-    "name": "",
-    "opacity": 1,
-    "type": "objectgroup",
-    "visible": true,
-    "x": 0,
-    "y": 0,
-    "objects": [
-     {
-      "id": 1,
-      "name": "",
-      "type": "",
-      "rotation": 0,
-      "visible": true,
-      "x": 8,
-      "y": 30,
-      "width": 40,
-      "height": 18
-     }
-    ]
-   }
-  },
-  {
-   "id": 1013,
-   "objectgroup": {
-    "draworder": "index",
-    "name": "",
-    "opacity": 1,
-    "type": "objectgroup",
-    "visible": true,
-    "x": 0,
-    "y": 0,
-    "objects": [
-     {
-      "id": 1,
-      "name": "",
-      "type": "",
-      "rotation": 0,
-      "visible": true,
-      "x": 0,
-      "y": 21,
-      "width": 46,
-      "height": 27
-     }
-    ]
-   }
-  },
-  {
-   "id": 1018,
-   "properties": [
-    {
-     "name": "blend",
-     "type": "float",
-     "value": 1
-    }
-   ],
-   "animation": [
-    {
-     "tileid": 1018,
-     "duration": 160
-    },
-    {
-     "tileid": 1018,
-     "duration": 160
-    },
-    {
-     "tileid": 1018,
-     "duration": 160
-    },
-    {
-     "tileid": 1018,
-     "duration": 160
-    },
-    {
-     "tileid": 1018,
-     "duration": 160
-    },
-    {
-     "tileid": 1018,
-     "duration": 160
-    },
-    {
-     "tileid": 1020,
-     "duration": 160
-    },
-    {
-     "tileid": 1018,
-     "duration": 160
-    },
-    {
-     "tileid": 1018,
-     "duration": 160
-    },
-    {
-     "tileid": 1018,
-     "duration": 160
-    },
-    {
-     "tileid": 1022,
-     "duration": 160
-    },
-    {
-     "tileid": 1022,
-     "duration": 160
-    },
-    {
-     "tileid": 1022,
-     "duration": 160
-    },
-    {
-     "tileid": 1022,
-     "duration": 160
-    },
-    {
-     "tileid": 1018,
-     "duration": 160
-    },
-    {
-     "tileid": 1056,
-     "duration": 160
-    },
-    {
-     "tileid": 1056,
-     "duration": 160
-    },
-    {
-     "tileid": 1056,
-     "duration": 160
-    },
-    {
-     "tileid": 1056,
-     "duration": 160
-    },
-    {
-     "tileid": 1018,
-     "duration": 160
-    },
-    {
-     "tileid": 1018,
-     "duration": 160
-    },
-    {
-     "tileid": 1020,
-     "duration": 160
-    }
-   ]
-  },
-  {
-   "id": 1019,
-   "properties": [
-    {
-     "name": "blend",
-     "type": "float",
-     "value": 1
-    }
-   ],
-   "animation": [
-    {
-     "tileid": 1019,
-     "duration": 160
-    },
-    {
-     "tileid": 1019,
-     "duration": 160
-    },
-    {
-     "tileid": 1019,
-     "duration": 160
-    },
-    {
-     "tileid": 1019,
-     "duration": 160
-    },
-    {
-     "tileid": 1019,
-     "duration": 160
-    },
-    {
-     "tileid": 1019,
-     "duration": 160
-    },
-    {
-     "tileid": 1021,
-     "duration": 160
-    },
-    {
-     "tileid": 1019,
-     "duration": 160
-    },
-    {
-     "tileid": 1019,
-     "duration": 160
-    },
-    {
-     "tileid": 1019,
-     "duration": 160
-    },
-    {
-     "tileid": 1023,
-     "duration": 160
-    },
-    {
-     "tileid": 1023,
-     "duration": 160
-    },
-    {
-     "tileid": 1023,
-     "duration": 160
-    },
-    {
-     "tileid": 1023,
-     "duration": 160
-    },
-    {
-     "tileid": 1019,
-     "duration": 160
-    },
-    {
-     "tileid": 1057,
-     "duration": 160
-    },
-    {
-     "tileid": 1057,
-     "duration": 160
-    },
-    {
-     "tileid": 1057,
-     "duration": 160
-    },
-    {
-     "tileid": 1057,
-     "duration": 160
-    },
-    {
-     "tileid": 1019,
-     "duration": 160
-    },
-    {
-     "tileid": 1019,
-     "duration": 160
-    },
-    {
-     "tileid": 1021,
-     "duration": 160
-    }
-   ]
-  },
-  {
-   "id": 1032,
-   "properties": [
-    {
-     "name": "blend",
-     "type": "float",
-     "value": 1
-    }
-   ],
-   "animation": [
-    {
-     "tileid": 1032,
-     "duration": 150
-    },
-    {
-     "tileid": 1034,
-     "duration": 150
-    },
-    {
-     "tileid": 1036,
-     "duration": 150
-    },
-    {
-     "tileid": 1034,
-     "duration": 150
-    },
-    {
-     "tileid": 1032,
-     "duration": 150
-    },
     {
      "tileid": 1038,
      "duration": 150
@@ -6538,13 +6357,33 @@
      "duration": 150
     },
     {
+     "tileid": 1042,
+     "duration": 150
+    },
+    {
+     "tileid": 1040,
+     "duration": 150
+    },
+    {
      "tileid": 1038,
+     "duration": 150
+    },
+    {
+     "tileid": 1044,
+     "duration": 150
+    },
+    {
+     "tileid": 1046,
+     "duration": 150
+    },
+    {
+     "tileid": 1044,
      "duration": 150
     }
    ]
   },
   {
-   "id": 1033,
+   "id": 1039,
    "properties": [
     {
      "name": "blend",
@@ -6554,27 +6393,15 @@
    ],
    "animation": [
     {
-     "tileid": 1033,
-     "duration": 150
-    },
-    {
-     "tileid": 1035,
-     "duration": 150
-    },
-    {
-     "tileid": 1037,
-     "duration": 150
-    },
-    {
-     "tileid": 1035,
-     "duration": 150
-    },
-    {
-     "tileid": 1033,
-     "duration": 150
-    },
-    {
      "tileid": 1039,
+     "duration": 150
+    },
+    {
+     "tileid": 1041,
+     "duration": 150
+    },
+    {
+     "tileid": 1043,
      "duration": 150
     },
     {
@@ -6584,11 +6411,23 @@
     {
      "tileid": 1039,
      "duration": 150
+    },
+    {
+     "tileid": 1045,
+     "duration": 150
+    },
+    {
+     "tileid": 1047,
+     "duration": 150
+    },
+    {
+     "tileid": 1045,
+     "duration": 150
     }
    ]
   },
   {
-   "id": 1044,
+   "id": 1050,
    "objectgroup": {
     "draworder": "index",
     "name": "",
@@ -6613,7 +6452,7 @@
    }
   },
   {
-   "id": 1045,
+   "id": 1051,
    "objectgroup": {
     "draworder": "index",
     "name": "",
@@ -6638,7 +6477,7 @@
    }
   },
   {
-   "id": 1050,
+   "id": 1056,
    "properties": [
     {
      "name": "blend",
@@ -6648,97 +6487,97 @@
    ],
    "animation": [
     {
-     "tileid": 1050,
+     "tileid": 1056,
      "duration": 160
     },
     {
-     "tileid": 1050,
+     "tileid": 1056,
      "duration": 160
     },
     {
-     "tileid": 1050,
+     "tileid": 1056,
      "duration": 160
     },
     {
-     "tileid": 1050,
+     "tileid": 1056,
      "duration": 160
     },
     {
-     "tileid": 1050,
+     "tileid": 1056,
      "duration": 160
     },
     {
-     "tileid": 1050,
+     "tileid": 1056,
      "duration": 160
     },
     {
-     "tileid": 1052,
+     "tileid": 1058,
      "duration": 160
     },
     {
-     "tileid": 1050,
+     "tileid": 1056,
      "duration": 160
     },
     {
-     "tileid": 1050,
+     "tileid": 1056,
      "duration": 160
     },
     {
-     "tileid": 1050,
+     "tileid": 1056,
      "duration": 160
     },
     {
-     "tileid": 1054,
+     "tileid": 1060,
      "duration": 160
     },
     {
-     "tileid": 1054,
+     "tileid": 1060,
      "duration": 160
     },
     {
-     "tileid": 1054,
+     "tileid": 1060,
      "duration": 160
     },
     {
-     "tileid": 1054,
+     "tileid": 1060,
      "duration": 160
     },
     {
-     "tileid": 1050,
+     "tileid": 1056,
      "duration": 160
     },
     {
-     "tileid": 1088,
+     "tileid": 1062,
      "duration": 160
     },
     {
-     "tileid": 1088,
+     "tileid": 1062,
      "duration": 160
     },
     {
-     "tileid": 1088,
+     "tileid": 1062,
      "duration": 160
     },
     {
-     "tileid": 1088,
+     "tileid": 1062,
      "duration": 160
     },
     {
-     "tileid": 1050,
+     "tileid": 1056,
      "duration": 160
     },
     {
-     "tileid": 1050,
+     "tileid": 1056,
      "duration": 160
     },
     {
-     "tileid": 1052,
+     "tileid": 1058,
      "duration": 160
     }
    ]
   },
   {
-   "id": 1051,
+   "id": 1057,
    "properties": [
     {
      "name": "blend",
@@ -6748,98 +6587,103 @@
    ],
    "animation": [
     {
-     "tileid": 1051,
+     "tileid": 1057,
      "duration": 160
     },
     {
-     "tileid": 1051,
+     "tileid": 1057,
      "duration": 160
     },
     {
-     "tileid": 1051,
+     "tileid": 1057,
      "duration": 160
     },
     {
-     "tileid": 1051,
+     "tileid": 1057,
      "duration": 160
     },
     {
-     "tileid": 1051,
+     "tileid": 1057,
      "duration": 160
     },
     {
-     "tileid": 1051,
+     "tileid": 1057,
      "duration": 160
     },
     {
-     "tileid": 1053,
+     "tileid": 1059,
      "duration": 160
     },
     {
-     "tileid": 1051,
+     "tileid": 1057,
      "duration": 160
     },
     {
-     "tileid": 1051,
+     "tileid": 1057,
      "duration": 160
     },
     {
-     "tileid": 1051,
+     "tileid": 1057,
      "duration": 160
     },
     {
-     "tileid": 1055,
+     "tileid": 1061,
      "duration": 160
     },
     {
-     "tileid": 1055,
+     "tileid": 1061,
      "duration": 160
     },
     {
-     "tileid": 1055,
+     "tileid": 1061,
      "duration": 160
     },
     {
-     "tileid": 1055,
+     "tileid": 1061,
      "duration": 160
     },
     {
-     "tileid": 1051,
+     "tileid": 1057,
      "duration": 160
     },
     {
-     "tileid": 1089,
+     "tileid": 1063,
      "duration": 160
     },
     {
-     "tileid": 1089,
+     "tileid": 1063,
      "duration": 160
     },
     {
-     "tileid": 1089,
+     "tileid": 1063,
      "duration": 160
     },
     {
-     "tileid": 1089,
+     "tileid": 1063,
      "duration": 160
     },
     {
-     "tileid": 1051,
+     "tileid": 1057,
      "duration": 160
     },
     {
-     "tileid": 1051,
+     "tileid": 1057,
      "duration": 160
     },
     {
-     "tileid": 1053,
+     "tileid": 1059,
      "duration": 160
     }
    ]
   },
   {
-   "id": 1058,
+   "id": 1064,
    "properties": [
+    {
+     "name": "blend",
+     "type": "float",
+     "value": 1
+    },
     {
      "name": "lightX",
      "type": "float",
@@ -6865,98 +6709,1098 @@
      "type": "bool",
      "value": true
     }
-   ]
-  },
-  {
-   "id": 1061,
-   "properties": [
-    {
-     "name": "blend",
-     "type": "float",
-     "value": 1
-    }
-   ],
-   "animation": [
-    {
-     "tileid": 1061,
-     "duration": 120
-    },
-    {
-     "tileid": 1062,
-     "duration": 120
-    },
-    {
-     "tileid": 1062,
-     "duration": 120
-    },
-    {
-     "tileid": 1062,
-     "duration": 120
-    },
-    {
-     "tileid": 1061,
-     "duration": 120
-    },
-    {
-     "tileid": 1063,
-     "duration": 120
-    },
-    {
-     "tileid": 1063,
-     "duration": 120
-    },
-    {
-     "tileid": 1063,
-     "duration": 120
-    }
-   ]
-  },
-  {
-   "id": 1064,
-   "properties": [
-    {
-     "name": "blend",
-     "type": "float",
-     "value": 1
-    }
    ],
    "animation": [
     {
      "tileid": 1064,
-     "duration": 160
+     "duration": 90
+    },
+    {
+     "tileid": 1065,
+     "duration": 90
     },
     {
      "tileid": 1066,
-     "duration": 160
+     "duration": 90
+    },
+    {
+     "tileid": 1067,
+     "duration": 90
     },
     {
      "tileid": 1068,
-     "duration": 160
+     "duration": 90
     },
     {
-     "tileid": 1066,
-     "duration": 160
-    },
-    {
-     "tileid": 1064,
-     "duration": 160
+     "tileid": 1069,
+     "duration": 90
     },
     {
      "tileid": 1070,
-     "duration": 160
+     "duration": 90
     },
+    {
+     "tileid": 1071,
+     "duration": 90
+    }
+   ]
+  },
+  {
+   "id": 1072,
+   "properties": [
+    {
+     "name": "blend",
+     "type": "float",
+     "value": 1
+    }
+   ],
+   "animation": [
     {
      "tileid": 1072,
+     "duration": 260
+    },
+    {
+     "tileid": 1075,
+     "duration": 260
+    },
+    {
+     "tileid": 1078,
+     "duration": 260
+    },
+    {
+     "tileid": 1081,
+     "duration": 260
+    },
+    {
+     "tileid": 1084,
+     "duration": 260
+    },
+    {
+     "tileid": 1152,
+     "duration": 260
+    },
+    {
+     "tileid": 1155,
+     "duration": 260
+    },
+    {
+     "tileid": 1158,
+     "duration": 260
+    },
+    {
+     "tileid": 1161,
+     "duration": 260
+    },
+    {
+     "tileid": 1164,
+     "duration": 260
+    },
+    {
+     "tileid": 1167,
+     "duration": 260
+    },
+    {
+     "tileid": 1170,
+     "duration": 260
+    }
+   ]
+  },
+  {
+   "id": 1073,
+   "properties": [
+    {
+     "name": "blend",
+     "type": "float",
+     "value": 1
+    }
+   ],
+   "animation": [
+    {
+     "tileid": 1073,
+     "duration": 260
+    },
+    {
+     "tileid": 1076,
+     "duration": 260
+    },
+    {
+     "tileid": 1079,
+     "duration": 260
+    },
+    {
+     "tileid": 1082,
+     "duration": 260
+    },
+    {
+     "tileid": 1085,
+     "duration": 260
+    },
+    {
+     "tileid": 1153,
+     "duration": 260
+    },
+    {
+     "tileid": 1156,
+     "duration": 260
+    },
+    {
+     "tileid": 1159,
+     "duration": 260
+    },
+    {
+     "tileid": 1162,
+     "duration": 260
+    },
+    {
+     "tileid": 1165,
+     "duration": 260
+    },
+    {
+     "tileid": 1168,
+     "duration": 260
+    },
+    {
+     "tileid": 1171,
+     "duration": 260
+    }
+   ]
+  },
+  {
+   "id": 1074,
+   "properties": [
+    {
+     "name": "blend",
+     "type": "float",
+     "value": 1
+    }
+   ],
+   "animation": [
+    {
+     "tileid": 1074,
+     "duration": 260
+    },
+    {
+     "tileid": 1077,
+     "duration": 260
+    },
+    {
+     "tileid": 1080,
+     "duration": 260
+    },
+    {
+     "tileid": 1083,
+     "duration": 260
+    },
+    {
+     "tileid": 1086,
+     "duration": 260
+    },
+    {
+     "tileid": 1154,
+     "duration": 260
+    },
+    {
+     "tileid": 1157,
+     "duration": 260
+    },
+    {
+     "tileid": 1160,
+     "duration": 260
+    },
+    {
+     "tileid": 1163,
+     "duration": 260
+    },
+    {
+     "tileid": 1166,
+     "duration": 260
+    },
+    {
+     "tileid": 1169,
+     "duration": 260
+    },
+    {
+     "tileid": 1172,
+     "duration": 260
+    }
+   ]
+  },
+  {
+   "id": 1088,
+   "properties": [
+    {
+     "name": "blend",
+     "type": "float",
+     "value": 1
+    }
+   ],
+   "animation": [
+    {
+     "tileid": 1088,
      "duration": 160
     },
     {
-     "tileid": 1070,
+     "tileid": 1088,
+     "duration": 160
+    },
+    {
+     "tileid": 1088,
+     "duration": 160
+    },
+    {
+     "tileid": 1088,
+     "duration": 160
+    },
+    {
+     "tileid": 1088,
+     "duration": 160
+    },
+    {
+     "tileid": 1088,
+     "duration": 160
+    },
+    {
+     "tileid": 1090,
+     "duration": 160
+    },
+    {
+     "tileid": 1088,
+     "duration": 160
+    },
+    {
+     "tileid": 1088,
+     "duration": 160
+    },
+    {
+     "tileid": 1088,
+     "duration": 160
+    },
+    {
+     "tileid": 1092,
+     "duration": 160
+    },
+    {
+     "tileid": 1092,
+     "duration": 160
+    },
+    {
+     "tileid": 1092,
+     "duration": 160
+    },
+    {
+     "tileid": 1092,
+     "duration": 160
+    },
+    {
+     "tileid": 1088,
+     "duration": 160
+    },
+    {
+     "tileid": 1094,
+     "duration": 160
+    },
+    {
+     "tileid": 1094,
+     "duration": 160
+    },
+    {
+     "tileid": 1094,
+     "duration": 160
+    },
+    {
+     "tileid": 1094,
+     "duration": 160
+    },
+    {
+     "tileid": 1088,
+     "duration": 160
+    },
+    {
+     "tileid": 1088,
+     "duration": 160
+    },
+    {
+     "tileid": 1090,
      "duration": 160
     }
    ]
   },
   {
-   "id": 1065,
+   "id": 1089,
+   "properties": [
+    {
+     "name": "blend",
+     "type": "float",
+     "value": 1
+    }
+   ],
+   "animation": [
+    {
+     "tileid": 1089,
+     "duration": 160
+    },
+    {
+     "tileid": 1089,
+     "duration": 160
+    },
+    {
+     "tileid": 1089,
+     "duration": 160
+    },
+    {
+     "tileid": 1089,
+     "duration": 160
+    },
+    {
+     "tileid": 1089,
+     "duration": 160
+    },
+    {
+     "tileid": 1089,
+     "duration": 160
+    },
+    {
+     "tileid": 1091,
+     "duration": 160
+    },
+    {
+     "tileid": 1089,
+     "duration": 160
+    },
+    {
+     "tileid": 1089,
+     "duration": 160
+    },
+    {
+     "tileid": 1089,
+     "duration": 160
+    },
+    {
+     "tileid": 1093,
+     "duration": 160
+    },
+    {
+     "tileid": 1093,
+     "duration": 160
+    },
+    {
+     "tileid": 1093,
+     "duration": 160
+    },
+    {
+     "tileid": 1093,
+     "duration": 160
+    },
+    {
+     "tileid": 1089,
+     "duration": 160
+    },
+    {
+     "tileid": 1095,
+     "duration": 160
+    },
+    {
+     "tileid": 1095,
+     "duration": 160
+    },
+    {
+     "tileid": 1095,
+     "duration": 160
+    },
+    {
+     "tileid": 1095,
+     "duration": 160
+    },
+    {
+     "tileid": 1089,
+     "duration": 160
+    },
+    {
+     "tileid": 1089,
+     "duration": 160
+    },
+    {
+     "tileid": 1091,
+     "duration": 160
+    }
+   ]
+  },
+  {
+   "id": 1096,
+   "properties": [
+    {
+     "name": "blend",
+     "type": "float",
+     "value": 1
+    }
+   ],
+   "animation": [
+    {
+     "tileid": 1096,
+     "duration": 90
+    },
+    {
+     "tileid": 1097,
+     "duration": 90
+    },
+    {
+     "tileid": 1098,
+     "duration": 90
+    },
+    {
+     "tileid": 1099,
+     "duration": 90
+    },
+    {
+     "tileid": 1100,
+     "duration": 90
+    },
+    {
+     "tileid": 1101,
+     "duration": 90
+    },
+    {
+     "tileid": 1102,
+     "duration": 90
+    },
+    {
+     "tileid": 1103,
+     "duration": 90
+    }
+   ]
+  },
+  {
+   "id": 1104,
+   "properties": [
+    {
+     "name": "blend",
+     "type": "float",
+     "value": 1
+    }
+   ],
+   "animation": [
+    {
+     "tileid": 1104,
+     "duration": 260
+    },
+    {
+     "tileid": 1107,
+     "duration": 260
+    },
+    {
+     "tileid": 1110,
+     "duration": 260
+    },
+    {
+     "tileid": 1113,
+     "duration": 260
+    },
+    {
+     "tileid": 1116,
+     "duration": 260
+    },
+    {
+     "tileid": 1184,
+     "duration": 260
+    },
+    {
+     "tileid": 1187,
+     "duration": 260
+    },
+    {
+     "tileid": 1190,
+     "duration": 260
+    },
+    {
+     "tileid": 1193,
+     "duration": 260
+    },
+    {
+     "tileid": 1196,
+     "duration": 260
+    },
+    {
+     "tileid": 1199,
+     "duration": 260
+    },
+    {
+     "tileid": 1202,
+     "duration": 260
+    }
+   ]
+  },
+  {
+   "id": 1105,
+   "properties": [
+    {
+     "name": "blend",
+     "type": "float",
+     "value": 1
+    },
+    {
+     "name": "lightX",
+     "type": "float",
+     "value": 12.6
+    },
+    {
+     "name": "lightY",
+     "type": "float",
+     "value": 38.3
+    },
+    {
+     "name": "lightRadius",
+     "type": "float",
+     "value": 90
+    },
+    {
+     "name": "lightColor",
+     "type": "color",
+     "value": "#c890ff"
+    },
+    {
+     "name": "lightFlicker",
+     "type": "bool",
+     "value": false
+    }
+   ],
+   "animation": [
+    {
+     "tileid": 1105,
+     "duration": 260
+    },
+    {
+     "tileid": 1108,
+     "duration": 260
+    },
+    {
+     "tileid": 1111,
+     "duration": 260
+    },
+    {
+     "tileid": 1114,
+     "duration": 260
+    },
+    {
+     "tileid": 1117,
+     "duration": 260
+    },
+    {
+     "tileid": 1185,
+     "duration": 260
+    },
+    {
+     "tileid": 1188,
+     "duration": 260
+    },
+    {
+     "tileid": 1191,
+     "duration": 260
+    },
+    {
+     "tileid": 1194,
+     "duration": 260
+    },
+    {
+     "tileid": 1197,
+     "duration": 260
+    },
+    {
+     "tileid": 1200,
+     "duration": 260
+    },
+    {
+     "tileid": 1203,
+     "duration": 260
+    }
+   ]
+  },
+  {
+   "id": 1106,
+   "properties": [
+    {
+     "name": "blend",
+     "type": "float",
+     "value": 1
+    }
+   ],
+   "animation": [
+    {
+     "tileid": 1106,
+     "duration": 260
+    },
+    {
+     "tileid": 1109,
+     "duration": 260
+    },
+    {
+     "tileid": 1112,
+     "duration": 260
+    },
+    {
+     "tileid": 1115,
+     "duration": 260
+    },
+    {
+     "tileid": 1118,
+     "duration": 260
+    },
+    {
+     "tileid": 1186,
+     "duration": 260
+    },
+    {
+     "tileid": 1189,
+     "duration": 260
+    },
+    {
+     "tileid": 1192,
+     "duration": 260
+    },
+    {
+     "tileid": 1195,
+     "duration": 260
+    },
+    {
+     "tileid": 1198,
+     "duration": 260
+    },
+    {
+     "tileid": 1201,
+     "duration": 260
+    },
+    {
+     "tileid": 1204,
+     "duration": 260
+    }
+   ]
+  },
+  {
+   "id": 1136,
+   "properties": [
+    {
+     "name": "blend",
+     "type": "float",
+     "value": 1
+    }
+   ],
+   "animation": [
+    {
+     "tileid": 1136,
+     "duration": 260
+    },
+    {
+     "tileid": 1139,
+     "duration": 260
+    },
+    {
+     "tileid": 1142,
+     "duration": 260
+    },
+    {
+     "tileid": 1145,
+     "duration": 260
+    },
+    {
+     "tileid": 1148,
+     "duration": 260
+    },
+    {
+     "tileid": 1216,
+     "duration": 260
+    },
+    {
+     "tileid": 1219,
+     "duration": 260
+    },
+    {
+     "tileid": 1222,
+     "duration": 260
+    },
+    {
+     "tileid": 1225,
+     "duration": 260
+    },
+    {
+     "tileid": 1228,
+     "duration": 260
+    },
+    {
+     "tileid": 1231,
+     "duration": 260
+    },
+    {
+     "tileid": 1234,
+     "duration": 260
+    }
+   ]
+  },
+  {
+   "id": 1137,
+   "properties": [
+    {
+     "name": "blend",
+     "type": "float",
+     "value": 1
+    }
+   ],
+   "animation": [
+    {
+     "tileid": 1137,
+     "duration": 260
+    },
+    {
+     "tileid": 1140,
+     "duration": 260
+    },
+    {
+     "tileid": 1143,
+     "duration": 260
+    },
+    {
+     "tileid": 1146,
+     "duration": 260
+    },
+    {
+     "tileid": 1149,
+     "duration": 260
+    },
+    {
+     "tileid": 1217,
+     "duration": 260
+    },
+    {
+     "tileid": 1220,
+     "duration": 260
+    },
+    {
+     "tileid": 1223,
+     "duration": 260
+    },
+    {
+     "tileid": 1226,
+     "duration": 260
+    },
+    {
+     "tileid": 1229,
+     "duration": 260
+    },
+    {
+     "tileid": 1232,
+     "duration": 260
+    },
+    {
+     "tileid": 1235,
+     "duration": 260
+    }
+   ]
+  },
+  {
+   "id": 1138,
+   "properties": [
+    {
+     "name": "blend",
+     "type": "float",
+     "value": 1
+    }
+   ],
+   "animation": [
+    {
+     "tileid": 1138,
+     "duration": 260
+    },
+    {
+     "tileid": 1141,
+     "duration": 260
+    },
+    {
+     "tileid": 1144,
+     "duration": 260
+    },
+    {
+     "tileid": 1147,
+     "duration": 260
+    },
+    {
+     "tileid": 1150,
+     "duration": 260
+    },
+    {
+     "tileid": 1218,
+     "duration": 260
+    },
+    {
+     "tileid": 1221,
+     "duration": 260
+    },
+    {
+     "tileid": 1224,
+     "duration": 260
+    },
+    {
+     "tileid": 1227,
+     "duration": 260
+    },
+    {
+     "tileid": 1230,
+     "duration": 260
+    },
+    {
+     "tileid": 1233,
+     "duration": 260
+    },
+    {
+     "tileid": 1236,
+     "duration": 260
+    }
+   ]
+  },
+  {
+   "id": 1173,
+   "properties": [
+    {
+     "name": "blend",
+     "type": "float",
+     "value": 1
+    },
+    {
+     "name": "lightX",
+     "type": "float",
+     "value": 47.2
+    },
+    {
+     "name": "lightY",
+     "type": "float",
+     "value": 35
+    },
+    {
+     "name": "lightRadius",
+     "type": "float",
+     "value": 72
+    },
+    {
+     "name": "lightColor",
+     "type": "color",
+     "value": "#90ff60"
+    },
+    {
+     "name": "lightFlicker",
+     "type": "bool",
+     "value": false
+    }
+   ],
+   "animation": [
+    {
+     "tileid": 1173,
+     "duration": 110
+    },
+    {
+     "tileid": 1175,
+     "duration": 110
+    },
+    {
+     "tileid": 1177,
+     "duration": 110
+    },
+    {
+     "tileid": 1179,
+     "duration": 110
+    },
+    {
+     "tileid": 1181,
+     "duration": 110
+    },
+    {
+     "tileid": 1248,
+     "duration": 110
+    },
+    {
+     "tileid": 1250,
+     "duration": 110
+    },
+    {
+     "tileid": 1252,
+     "duration": 110
+    }
+   ]
+  },
+  {
+   "id": 1174,
+   "properties": [
+    {
+     "name": "blend",
+     "type": "float",
+     "value": 1
+    }
+   ],
+   "animation": [
+    {
+     "tileid": 1174,
+     "duration": 110
+    },
+    {
+     "tileid": 1176,
+     "duration": 110
+    },
+    {
+     "tileid": 1178,
+     "duration": 110
+    },
+    {
+     "tileid": 1180,
+     "duration": 110
+    },
+    {
+     "tileid": 1182,
+     "duration": 110
+    },
+    {
+     "tileid": 1249,
+     "duration": 110
+    },
+    {
+     "tileid": 1251,
+     "duration": 110
+    },
+    {
+     "tileid": 1253,
+     "duration": 110
+    }
+   ]
+  },
+  {
+   "id": 1205,
+   "properties": [
+    {
+     "name": "blend",
+     "type": "float",
+     "value": 1
+    }
+   ],
+   "animation": [
+    {
+     "tileid": 1205,
+     "duration": 110
+    },
+    {
+     "tileid": 1207,
+     "duration": 110
+    },
+    {
+     "tileid": 1209,
+     "duration": 110
+    },
+    {
+     "tileid": 1211,
+     "duration": 110
+    },
+    {
+     "tileid": 1213,
+     "duration": 110
+    },
+    {
+     "tileid": 1280,
+     "duration": 110
+    },
+    {
+     "tileid": 1282,
+     "duration": 110
+    },
+    {
+     "tileid": 1284,
+     "duration": 110
+    }
+   ]
+  },
+  {
+   "id": 1206,
+   "properties": [
+    {
+     "name": "blend",
+     "type": "float",
+     "value": 1
+    }
+   ],
+   "animation": [
+    {
+     "tileid": 1206,
+     "duration": 110
+    },
+    {
+     "tileid": 1208,
+     "duration": 110
+    },
+    {
+     "tileid": 1210,
+     "duration": 110
+    },
+    {
+     "tileid": 1212,
+     "duration": 110
+    },
+    {
+     "tileid": 1214,
+     "duration": 110
+    },
+    {
+     "tileid": 1281,
+     "duration": 110
+    },
+    {
+     "tileid": 1283,
+     "duration": 110
+    },
+    {
+     "tileid": 1285,
+     "duration": 110
+    }
+   ]
+  },
+  {
+   "id": 1254,
+   "properties": [
+    {
+     "name": "blend",
+     "type": "float",
+     "value": 1
+    }
+   ],
+   "animation": [
+    {
+     "tileid": 1254,
+     "duration": 160
+    },
+    {
+     "tileid": 1256,
+     "duration": 160
+    },
+    {
+     "tileid": 1258,
+     "duration": 160
+    },
+    {
+     "tileid": 1256,
+     "duration": 160
+    },
+    {
+     "tileid": 1254,
+     "duration": 160
+    },
+    {
+     "tileid": 1260,
+     "duration": 160
+    },
+    {
+     "tileid": 1262,
+     "duration": 160
+    },
+    {
+     "tileid": 1260,
+     "duration": 160
+    }
+   ]
+  },
+  {
+   "id": 1255,
    "properties": [
     {
      "name": "blend",
@@ -6991,41 +7835,41 @@
    ],
    "animation": [
     {
-     "tileid": 1065,
+     "tileid": 1255,
      "duration": 160
     },
     {
-     "tileid": 1067,
+     "tileid": 1257,
      "duration": 160
     },
     {
-     "tileid": 1069,
+     "tileid": 1259,
      "duration": 160
     },
     {
-     "tileid": 1067,
+     "tileid": 1257,
      "duration": 160
     },
     {
-     "tileid": 1065,
+     "tileid": 1255,
      "duration": 160
     },
     {
-     "tileid": 1071,
+     "tileid": 1261,
      "duration": 160
     },
     {
-     "tileid": 1073,
+     "tileid": 1263,
      "duration": 160
     },
     {
-     "tileid": 1071,
+     "tileid": 1261,
      "duration": 160
     }
    ]
   },
   {
-   "id": 1074,
+   "id": 1264,
    "objectgroup": {
     "draworder": "index",
     "name": "",
@@ -7050,7 +7894,7 @@
    }
   },
   {
-   "id": 1075,
+   "id": 1265,
    "objectgroup": {
     "draworder": "index",
     "name": "",
@@ -7075,7 +7919,7 @@
    }
   },
   {
-   "id": 1076,
+   "id": 1266,
    "objectgroup": {
     "draworder": "index",
     "name": "",
@@ -7100,7 +7944,7 @@
    }
   },
   {
-   "id": 1077,
+   "id": 1267,
    "properties": [
     {
      "name": "blend",
@@ -7110,41 +7954,41 @@
    ],
    "animation": [
     {
-     "tileid": 1077,
+     "tileid": 1267,
      "duration": 120
     },
     {
-     "tileid": 1078,
+     "tileid": 1268,
      "duration": 120
     },
     {
-     "tileid": 1079,
+     "tileid": 1269,
      "duration": 120
     },
     {
-     "tileid": 1080,
+     "tileid": 1270,
      "duration": 120
     },
     {
-     "tileid": 1081,
+     "tileid": 1271,
      "duration": 120
     },
     {
-     "tileid": 1082,
+     "tileid": 1272,
      "duration": 120
     },
     {
-     "tileid": 1083,
+     "tileid": 1273,
      "duration": 120
     },
     {
-     "tileid": 1084,
+     "tileid": 1274,
      "duration": 120
     }
    ]
   },
   {
-   "id": 1085,
+   "id": 1275,
    "properties": [
     {
      "name": "blend",
@@ -7154,41 +7998,41 @@
    ],
    "animation": [
     {
-     "tileid": 1085,
+     "tileid": 1275,
      "duration": 120
     },
     {
-     "tileid": 1086,
+     "tileid": 1276,
      "duration": 120
     },
     {
-     "tileid": 1087,
+     "tileid": 1277,
      "duration": 120
     },
     {
-     "tileid": 1152,
+     "tileid": 1278,
      "duration": 120
     },
     {
-     "tileid": 1153,
+     "tileid": 1279,
      "duration": 120
     },
     {
-     "tileid": 1154,
+     "tileid": 1312,
      "duration": 120
     },
     {
-     "tileid": 1155,
+     "tileid": 1313,
      "duration": 120
     },
     {
-     "tileid": 1156,
+     "tileid": 1314,
      "duration": 120
     }
    ]
   },
   {
-   "id": 1157,
+   "id": 1315,
    "properties": [
     {
      "name": "blend",
@@ -7198,41 +8042,41 @@
    ],
    "animation": [
     {
-     "tileid": 1157,
+     "tileid": 1315,
      "duration": 120
     },
     {
-     "tileid": 1158,
+     "tileid": 1316,
      "duration": 120
     },
     {
-     "tileid": 1159,
+     "tileid": 1317,
      "duration": 120
     },
     {
-     "tileid": 1160,
+     "tileid": 1318,
      "duration": 120
     },
     {
-     "tileid": 1161,
+     "tileid": 1319,
      "duration": 120
     },
     {
-     "tileid": 1162,
+     "tileid": 1320,
      "duration": 120
     },
     {
-     "tileid": 1163,
+     "tileid": 1321,
      "duration": 120
     },
     {
-     "tileid": 1164,
+     "tileid": 1322,
      "duration": 120
     }
    ]
   },
   {
-   "id": 1165,
+   "id": 1323,
    "properties": [
     {
      "name": "blend",
@@ -7242,41 +8086,41 @@
    ],
    "animation": [
     {
-     "tileid": 1165,
+     "tileid": 1323,
      "duration": 120
     },
     {
-     "tileid": 1166,
+     "tileid": 1324,
      "duration": 120
     },
     {
-     "tileid": 1167,
+     "tileid": 1325,
      "duration": 120
     },
     {
-     "tileid": 1168,
+     "tileid": 1326,
      "duration": 120
     },
     {
-     "tileid": 1169,
+     "tileid": 1327,
      "duration": 120
     },
     {
-     "tileid": 1170,
+     "tileid": 1328,
      "duration": 120
     },
     {
-     "tileid": 1171,
+     "tileid": 1329,
      "duration": 120
     },
     {
-     "tileid": 1172,
+     "tileid": 1330,
      "duration": 120
     }
    ]
   },
   {
-   "id": 1173,
+   "id": 1331,
    "objectgroup": {
     "draworder": "index",
     "name": "",
@@ -7313,7 +8157,7 @@
    ]
   },
   {
-   "id": 1174,
+   "id": 1332,
    "objectgroup": {
     "draworder": "index",
     "name": "",
@@ -7350,7 +8194,7 @@
    ]
   },
   {
-   "id": 1175,
+   "id": 1333,
    "objectgroup": {
     "draworder": "index",
     "name": "",
@@ -7375,7 +8219,7 @@
    }
   },
   {
-   "id": 1213,
+   "id": 1373,
    "properties": [
     {
      "name": "blend",
@@ -7385,41 +8229,41 @@
    ],
    "animation": [
     {
-     "tileid": 1213,
+     "tileid": 1373,
      "duration": 130
     },
     {
-     "tileid": 1214,
+     "tileid": 1374,
      "duration": 130
     },
     {
-     "tileid": 1215,
+     "tileid": 1375,
      "duration": 130
     },
     {
-     "tileid": 1214,
+     "tileid": 1374,
      "duration": 130
     },
     {
-     "tileid": 1213,
+     "tileid": 1373,
      "duration": 130
     },
     {
-     "tileid": 1568,
+     "tileid": 1728,
      "duration": 130
     },
     {
-     "tileid": 1569,
+     "tileid": 1729,
      "duration": 130
     },
     {
-     "tileid": 1568,
+     "tileid": 1728,
      "duration": 130
     }
    ]
   },
   {
-   "id": 1245,
+   "id": 1405,
    "properties": [
     {
      "name": "blend",
@@ -7429,41 +8273,41 @@
    ],
    "animation": [
     {
-     "tileid": 1245,
+     "tileid": 1405,
      "duration": 130
     },
     {
-     "tileid": 1246,
+     "tileid": 1406,
      "duration": 130
     },
     {
-     "tileid": 1247,
+     "tileid": 1407,
      "duration": 130
     },
     {
-     "tileid": 1246,
+     "tileid": 1406,
      "duration": 130
     },
     {
-     "tileid": 1245,
+     "tileid": 1405,
      "duration": 130
     },
     {
-     "tileid": 1600,
+     "tileid": 1760,
      "duration": 130
     },
     {
-     "tileid": 1601,
+     "tileid": 1761,
      "duration": 130
     },
     {
-     "tileid": 1600,
+     "tileid": 1760,
      "duration": 130
     }
    ]
   },
   {
-   "id": 1570,
+   "id": 1730,
    "properties": [
     {
      "name": "blend",
@@ -7473,41 +8317,41 @@
    ],
    "animation": [
     {
-     "tileid": 1570,
+     "tileid": 1730,
      "duration": 130
     },
     {
-     "tileid": 1572,
+     "tileid": 1732,
      "duration": 130
     },
     {
-     "tileid": 1574,
+     "tileid": 1734,
      "duration": 130
     },
     {
-     "tileid": 1572,
+     "tileid": 1732,
      "duration": 130
     },
     {
-     "tileid": 1570,
+     "tileid": 1730,
      "duration": 130
     },
     {
-     "tileid": 1576,
+     "tileid": 1736,
      "duration": 130
     },
     {
-     "tileid": 1578,
+     "tileid": 1738,
      "duration": 130
     },
     {
-     "tileid": 1576,
+     "tileid": 1736,
      "duration": 130
     }
    ]
   },
   {
-   "id": 1571,
+   "id": 1731,
    "properties": [
     {
      "name": "blend",
@@ -7517,41 +8361,41 @@
    ],
    "animation": [
     {
-     "tileid": 1571,
+     "tileid": 1731,
      "duration": 130
     },
     {
-     "tileid": 1573,
+     "tileid": 1733,
      "duration": 130
     },
     {
-     "tileid": 1575,
+     "tileid": 1735,
      "duration": 130
     },
     {
-     "tileid": 1573,
+     "tileid": 1733,
      "duration": 130
     },
     {
-     "tileid": 1571,
+     "tileid": 1731,
      "duration": 130
     },
     {
-     "tileid": 1577,
+     "tileid": 1737,
      "duration": 130
     },
     {
-     "tileid": 1579,
+     "tileid": 1739,
      "duration": 130
     },
     {
-     "tileid": 1577,
+     "tileid": 1737,
      "duration": 130
     }
    ]
   },
   {
-   "id": 1580,
+   "id": 1740,
    "properties": [
     {
      "name": "blend",
@@ -7561,41 +8405,41 @@
    ],
    "animation": [
     {
-     "tileid": 1580,
+     "tileid": 1740,
      "duration": 130
     },
     {
-     "tileid": 1581,
+     "tileid": 1741,
      "duration": 130
     },
     {
-     "tileid": 1582,
+     "tileid": 1742,
      "duration": 130
     },
     {
-     "tileid": 1581,
+     "tileid": 1741,
      "duration": 130
     },
     {
-     "tileid": 1580,
+     "tileid": 1740,
      "duration": 130
     },
     {
-     "tileid": 1583,
+     "tileid": 1743,
      "duration": 130
     },
     {
-     "tileid": 1584,
+     "tileid": 1744,
      "duration": 130
     },
     {
-     "tileid": 1583,
+     "tileid": 1743,
      "duration": 130
     }
    ]
   },
   {
-   "id": 1585,
+   "id": 1745,
    "properties": [
     {
      "name": "desync",
@@ -7610,41 +8454,41 @@
    ],
    "animation": [
     {
-     "tileid": 1585,
+     "tileid": 1745,
      "duration": 130
     },
     {
-     "tileid": 1586,
+     "tileid": 1746,
      "duration": 130
     },
     {
-     "tileid": 1587,
+     "tileid": 1747,
      "duration": 130
     },
     {
-     "tileid": 1586,
+     "tileid": 1746,
      "duration": 130
     },
     {
-     "tileid": 1585,
+     "tileid": 1745,
      "duration": 130
     },
     {
-     "tileid": 1588,
+     "tileid": 1748,
      "duration": 130
     },
     {
-     "tileid": 1589,
+     "tileid": 1749,
      "duration": 130
     },
     {
-     "tileid": 1588,
+     "tileid": 1748,
      "duration": 130
     }
    ]
   },
   {
-   "id": 1590,
+   "id": 1750,
    "properties": [
     {
      "name": "blend",
@@ -7654,41 +8498,41 @@
    ],
    "animation": [
     {
-     "tileid": 1590,
+     "tileid": 1750,
      "duration": 100
     },
     {
-     "tileid": 1592,
+     "tileid": 1752,
      "duration": 100
     },
     {
-     "tileid": 1594,
+     "tileid": 1754,
      "duration": 100
     },
     {
-     "tileid": 1592,
+     "tileid": 1752,
      "duration": 100
     },
     {
-     "tileid": 1590,
+     "tileid": 1750,
      "duration": 100
     },
     {
-     "tileid": 1596,
+     "tileid": 1756,
      "duration": 100
     },
     {
-     "tileid": 1598,
+     "tileid": 1758,
      "duration": 100
     },
     {
-     "tileid": 1596,
+     "tileid": 1756,
      "duration": 100
     }
    ]
   },
   {
-   "id": 1591,
+   "id": 1751,
    "properties": [
     {
      "name": "blend",
@@ -7698,41 +8542,41 @@
    ],
    "animation": [
     {
-     "tileid": 1591,
+     "tileid": 1751,
      "duration": 100
     },
     {
-     "tileid": 1593,
+     "tileid": 1753,
      "duration": 100
     },
     {
-     "tileid": 1595,
+     "tileid": 1755,
      "duration": 100
     },
     {
-     "tileid": 1593,
+     "tileid": 1753,
      "duration": 100
     },
     {
-     "tileid": 1591,
+     "tileid": 1751,
      "duration": 100
     },
     {
-     "tileid": 1597,
+     "tileid": 1757,
      "duration": 100
     },
     {
-     "tileid": 1599,
+     "tileid": 1759,
      "duration": 100
     },
     {
-     "tileid": 1597,
+     "tileid": 1757,
      "duration": 100
     }
    ]
   },
   {
-   "id": 1602,
+   "id": 1762,
    "properties": [
     {
      "name": "blend",
@@ -7742,41 +8586,41 @@
    ],
    "animation": [
     {
-     "tileid": 1602,
+     "tileid": 1762,
      "duration": 130
     },
     {
-     "tileid": 1604,
+     "tileid": 1764,
      "duration": 130
     },
     {
-     "tileid": 1606,
+     "tileid": 1766,
      "duration": 130
     },
     {
-     "tileid": 1604,
+     "tileid": 1764,
      "duration": 130
     },
     {
-     "tileid": 1602,
+     "tileid": 1762,
      "duration": 130
     },
     {
-     "tileid": 1608,
+     "tileid": 1768,
      "duration": 130
     },
     {
-     "tileid": 1610,
+     "tileid": 1770,
      "duration": 130
     },
     {
-     "tileid": 1608,
+     "tileid": 1768,
      "duration": 130
     }
    ]
   },
   {
-   "id": 1603,
+   "id": 1763,
    "properties": [
     {
      "name": "blend",
@@ -7786,41 +8630,41 @@
    ],
    "animation": [
     {
-     "tileid": 1603,
+     "tileid": 1763,
      "duration": 130
     },
     {
-     "tileid": 1605,
+     "tileid": 1765,
      "duration": 130
     },
     {
-     "tileid": 1607,
+     "tileid": 1767,
      "duration": 130
     },
     {
-     "tileid": 1605,
+     "tileid": 1765,
      "duration": 130
     },
     {
-     "tileid": 1603,
+     "tileid": 1763,
      "duration": 130
     },
     {
-     "tileid": 1609,
+     "tileid": 1769,
      "duration": 130
     },
     {
-     "tileid": 1611,
+     "tileid": 1771,
      "duration": 130
     },
     {
-     "tileid": 1609,
+     "tileid": 1769,
      "duration": 130
     }
    ]
   },
   {
-   "id": 1612,
+   "id": 1772,
    "properties": [
     {
      "name": "blend",
@@ -7830,41 +8674,41 @@
    ],
    "animation": [
     {
-     "tileid": 1612,
+     "tileid": 1772,
      "duration": 130
     },
     {
-     "tileid": 1613,
+     "tileid": 1773,
      "duration": 130
     },
     {
-     "tileid": 1614,
+     "tileid": 1774,
      "duration": 130
     },
     {
-     "tileid": 1613,
+     "tileid": 1773,
      "duration": 130
     },
     {
-     "tileid": 1612,
+     "tileid": 1772,
      "duration": 130
     },
     {
-     "tileid": 1615,
+     "tileid": 1775,
      "duration": 130
     },
     {
-     "tileid": 1616,
+     "tileid": 1776,
      "duration": 130
     },
     {
-     "tileid": 1615,
+     "tileid": 1775,
      "duration": 130
     }
    ]
   },
   {
-   "id": 1622,
+   "id": 1782,
    "properties": [
     {
      "name": "blend",
@@ -7874,41 +8718,41 @@
    ],
    "animation": [
     {
-     "tileid": 1622,
+     "tileid": 1782,
      "duration": 100
     },
     {
-     "tileid": 1624,
+     "tileid": 1784,
      "duration": 100
     },
     {
-     "tileid": 1626,
+     "tileid": 1786,
      "duration": 100
     },
     {
-     "tileid": 1624,
+     "tileid": 1784,
      "duration": 100
     },
     {
-     "tileid": 1622,
+     "tileid": 1782,
      "duration": 100
     },
     {
-     "tileid": 1628,
+     "tileid": 1788,
      "duration": 100
     },
     {
-     "tileid": 1630,
+     "tileid": 1790,
      "duration": 100
     },
     {
-     "tileid": 1628,
+     "tileid": 1788,
      "duration": 100
     }
    ]
   },
   {
-   "id": 1623,
+   "id": 1783,
    "properties": [
     {
      "name": "blend",
@@ -7918,41 +8762,41 @@
    ],
    "animation": [
     {
-     "tileid": 1623,
+     "tileid": 1783,
      "duration": 100
     },
     {
-     "tileid": 1625,
+     "tileid": 1785,
      "duration": 100
     },
     {
-     "tileid": 1627,
+     "tileid": 1787,
      "duration": 100
     },
     {
-     "tileid": 1625,
+     "tileid": 1785,
      "duration": 100
     },
     {
-     "tileid": 1623,
+     "tileid": 1783,
      "duration": 100
     },
     {
-     "tileid": 1629,
+     "tileid": 1789,
      "duration": 100
     },
     {
-     "tileid": 1631,
+     "tileid": 1791,
      "duration": 100
     },
     {
-     "tileid": 1629,
+     "tileid": 1789,
      "duration": 100
     }
    ]
   },
   {
-   "id": 1632,
+   "id": 1792,
    "objectgroup": {
     "draworder": "index",
     "name": "",
@@ -7977,7 +8821,7 @@
    }
   },
   {
-   "id": 1633,
+   "id": 1793,
    "objectgroup": {
     "draworder": "index",
     "name": "",
@@ -8002,7 +8846,7 @@
    }
   },
   {
-   "id": 1634,
+   "id": 1794,
    "objectgroup": {
     "draworder": "index",
     "name": "",
@@ -8027,7 +8871,7 @@
    }
   },
   {
-   "id": 1635,
+   "id": 1795,
    "objectgroup": {
     "draworder": "index",
     "name": "",
@@ -8052,7 +8896,7 @@
    }
   },
   {
-   "id": 1642,
+   "id": 1798,
    "properties": [
     {
      "name": "blend",
@@ -8062,89 +8906,41 @@
    ],
    "animation": [
     {
-     "tileid": 1642,
-     "duration": 150
+     "tileid": 1798,
+     "duration": 200
     },
     {
-     "tileid": 1642,
-     "duration": 150
+     "tileid": 1806,
+     "duration": 200
     },
     {
-     "tileid": 1642,
-     "duration": 150
+     "tileid": 1814,
+     "duration": 200
     },
     {
-     "tileid": 1642,
-     "duration": 150
+     "tileid": 1806,
+     "duration": 200
     },
     {
-     "tileid": 1642,
-     "duration": 150
+     "tileid": 1798,
+     "duration": 200
     },
     {
-     "tileid": 1642,
-     "duration": 150
+     "tileid": 1856,
+     "duration": 200
     },
     {
-     "tileid": 1642,
-     "duration": 150
+     "tileid": 1864,
+     "duration": 200
     },
     {
-     "tileid": 1642,
-     "duration": 150
-    },
-    {
-     "tileid": 1644,
-     "duration": 150
-    },
-    {
-     "tileid": 1646,
-     "duration": 150
-    },
-    {
-     "tileid": 1646,
-     "duration": 150
-    },
-    {
-     "tileid": 1646,
-     "duration": 150
-    },
-    {
-     "tileid": 1646,
-     "duration": 150
-    },
-    {
-     "tileid": 1646,
-     "duration": 150
-    },
-    {
-     "tileid": 1646,
-     "duration": 150
-    },
-    {
-     "tileid": 1644,
-     "duration": 150
-    },
-    {
-     "tileid": 1642,
-     "duration": 150
-    },
-    {
-     "tileid": 1642,
-     "duration": 150
-    },
-    {
-     "tileid": 1642,
-     "duration": 150
-    },
-    {
-     "tileid": 1642,
-     "duration": 150
+     "tileid": 1856,
+     "duration": 200
     }
    ]
   },
   {
-   "id": 1643,
+   "id": 1799,
    "properties": [
     {
      "name": "blend",
@@ -8154,89 +8950,841 @@
    ],
    "animation": [
     {
-     "tileid": 1643,
+     "tileid": 1799,
+     "duration": 200
+    },
+    {
+     "tileid": 1807,
+     "duration": 200
+    },
+    {
+     "tileid": 1815,
+     "duration": 200
+    },
+    {
+     "tileid": 1807,
+     "duration": 200
+    },
+    {
+     "tileid": 1799,
+     "duration": 200
+    },
+    {
+     "tileid": 1857,
+     "duration": 200
+    },
+    {
+     "tileid": 1865,
+     "duration": 200
+    },
+    {
+     "tileid": 1857,
+     "duration": 200
+    }
+   ]
+  },
+  {
+   "id": 1800,
+   "properties": [
+    {
+     "name": "blend",
+     "type": "float",
+     "value": 1
+    }
+   ],
+   "animation": [
+    {
+     "tileid": 1800,
+     "duration": 200
+    },
+    {
+     "tileid": 1808,
+     "duration": 200
+    },
+    {
+     "tileid": 1816,
+     "duration": 200
+    },
+    {
+     "tileid": 1808,
+     "duration": 200
+    },
+    {
+     "tileid": 1800,
+     "duration": 200
+    },
+    {
+     "tileid": 1858,
+     "duration": 200
+    },
+    {
+     "tileid": 1866,
+     "duration": 200
+    },
+    {
+     "tileid": 1858,
+     "duration": 200
+    }
+   ]
+  },
+  {
+   "id": 1801,
+   "properties": [
+    {
+     "name": "blend",
+     "type": "float",
+     "value": 1
+    }
+   ],
+   "animation": [
+    {
+     "tileid": 1801,
+     "duration": 200
+    },
+    {
+     "tileid": 1809,
+     "duration": 200
+    },
+    {
+     "tileid": 1817,
+     "duration": 200
+    },
+    {
+     "tileid": 1809,
+     "duration": 200
+    },
+    {
+     "tileid": 1801,
+     "duration": 200
+    },
+    {
+     "tileid": 1859,
+     "duration": 200
+    },
+    {
+     "tileid": 1867,
+     "duration": 200
+    },
+    {
+     "tileid": 1859,
+     "duration": 200
+    }
+   ]
+  },
+  {
+   "id": 1802,
+   "properties": [
+    {
+     "name": "blend",
+     "type": "float",
+     "value": 1
+    }
+   ],
+   "animation": [
+    {
+     "tileid": 1802,
+     "duration": 200
+    },
+    {
+     "tileid": 1810,
+     "duration": 200
+    },
+    {
+     "tileid": 1818,
+     "duration": 200
+    },
+    {
+     "tileid": 1810,
+     "duration": 200
+    },
+    {
+     "tileid": 1802,
+     "duration": 200
+    },
+    {
+     "tileid": 1860,
+     "duration": 200
+    },
+    {
+     "tileid": 1868,
+     "duration": 200
+    },
+    {
+     "tileid": 1860,
+     "duration": 200
+    }
+   ]
+  },
+  {
+   "id": 1803,
+   "properties": [
+    {
+     "name": "blend",
+     "type": "float",
+     "value": 1
+    }
+   ],
+   "animation": [
+    {
+     "tileid": 1803,
+     "duration": 200
+    },
+    {
+     "tileid": 1811,
+     "duration": 200
+    },
+    {
+     "tileid": 1819,
+     "duration": 200
+    },
+    {
+     "tileid": 1811,
+     "duration": 200
+    },
+    {
+     "tileid": 1803,
+     "duration": 200
+    },
+    {
+     "tileid": 1861,
+     "duration": 200
+    },
+    {
+     "tileid": 1869,
+     "duration": 200
+    },
+    {
+     "tileid": 1861,
+     "duration": 200
+    }
+   ]
+  },
+  {
+   "id": 1804,
+   "properties": [
+    {
+     "name": "blend",
+     "type": "float",
+     "value": 1
+    }
+   ],
+   "animation": [
+    {
+     "tileid": 1804,
+     "duration": 200
+    },
+    {
+     "tileid": 1812,
+     "duration": 200
+    },
+    {
+     "tileid": 1820,
+     "duration": 200
+    },
+    {
+     "tileid": 1812,
+     "duration": 200
+    },
+    {
+     "tileid": 1804,
+     "duration": 200
+    },
+    {
+     "tileid": 1862,
+     "duration": 200
+    },
+    {
+     "tileid": 1870,
+     "duration": 200
+    },
+    {
+     "tileid": 1862,
+     "duration": 200
+    }
+   ]
+  },
+  {
+   "id": 1805,
+   "properties": [
+    {
+     "name": "blend",
+     "type": "float",
+     "value": 1
+    }
+   ],
+   "animation": [
+    {
+     "tileid": 1805,
+     "duration": 200
+    },
+    {
+     "tileid": 1813,
+     "duration": 200
+    },
+    {
+     "tileid": 1821,
+     "duration": 200
+    },
+    {
+     "tileid": 1813,
+     "duration": 200
+    },
+    {
+     "tileid": 1805,
+     "duration": 200
+    },
+    {
+     "tileid": 1863,
+     "duration": 200
+    },
+    {
+     "tileid": 1871,
+     "duration": 200
+    },
+    {
+     "tileid": 1863,
+     "duration": 200
+    }
+   ]
+  },
+  {
+   "id": 1830,
+   "properties": [
+    {
+     "name": "blend",
+     "type": "float",
+     "value": 1
+    }
+   ],
+   "animation": [
+    {
+     "tileid": 1830,
+     "duration": 200
+    },
+    {
+     "tileid": 1838,
+     "duration": 200
+    },
+    {
+     "tileid": 1846,
+     "duration": 200
+    },
+    {
+     "tileid": 1838,
+     "duration": 200
+    },
+    {
+     "tileid": 1830,
+     "duration": 200
+    },
+    {
+     "tileid": 1888,
+     "duration": 200
+    },
+    {
+     "tileid": 1896,
+     "duration": 200
+    },
+    {
+     "tileid": 1888,
+     "duration": 200
+    }
+   ]
+  },
+  {
+   "id": 1831,
+   "properties": [
+    {
+     "name": "blend",
+     "type": "float",
+     "value": 1
+    }
+   ],
+   "animation": [
+    {
+     "tileid": 1831,
+     "duration": 200
+    },
+    {
+     "tileid": 1839,
+     "duration": 200
+    },
+    {
+     "tileid": 1847,
+     "duration": 200
+    },
+    {
+     "tileid": 1839,
+     "duration": 200
+    },
+    {
+     "tileid": 1831,
+     "duration": 200
+    },
+    {
+     "tileid": 1889,
+     "duration": 200
+    },
+    {
+     "tileid": 1897,
+     "duration": 200
+    },
+    {
+     "tileid": 1889,
+     "duration": 200
+    }
+   ]
+  },
+  {
+   "id": 1832,
+   "properties": [
+    {
+     "name": "blend",
+     "type": "float",
+     "value": 1
+    }
+   ],
+   "animation": [
+    {
+     "tileid": 1832,
+     "duration": 200
+    },
+    {
+     "tileid": 1840,
+     "duration": 200
+    },
+    {
+     "tileid": 1848,
+     "duration": 200
+    },
+    {
+     "tileid": 1840,
+     "duration": 200
+    },
+    {
+     "tileid": 1832,
+     "duration": 200
+    },
+    {
+     "tileid": 1890,
+     "duration": 200
+    },
+    {
+     "tileid": 1898,
+     "duration": 200
+    },
+    {
+     "tileid": 1890,
+     "duration": 200
+    }
+   ]
+  },
+  {
+   "id": 1833,
+   "properties": [
+    {
+     "name": "blend",
+     "type": "float",
+     "value": 1
+    }
+   ],
+   "animation": [
+    {
+     "tileid": 1833,
+     "duration": 200
+    },
+    {
+     "tileid": 1841,
+     "duration": 200
+    },
+    {
+     "tileid": 1849,
+     "duration": 200
+    },
+    {
+     "tileid": 1841,
+     "duration": 200
+    },
+    {
+     "tileid": 1833,
+     "duration": 200
+    },
+    {
+     "tileid": 1891,
+     "duration": 200
+    },
+    {
+     "tileid": 1899,
+     "duration": 200
+    },
+    {
+     "tileid": 1891,
+     "duration": 200
+    }
+   ]
+  },
+  {
+   "id": 1834,
+   "properties": [
+    {
+     "name": "blend",
+     "type": "float",
+     "value": 1
+    }
+   ],
+   "animation": [
+    {
+     "tileid": 1834,
+     "duration": 200
+    },
+    {
+     "tileid": 1842,
+     "duration": 200
+    },
+    {
+     "tileid": 1850,
+     "duration": 200
+    },
+    {
+     "tileid": 1842,
+     "duration": 200
+    },
+    {
+     "tileid": 1834,
+     "duration": 200
+    },
+    {
+     "tileid": 1892,
+     "duration": 200
+    },
+    {
+     "tileid": 1900,
+     "duration": 200
+    },
+    {
+     "tileid": 1892,
+     "duration": 200
+    }
+   ]
+  },
+  {
+   "id": 1835,
+   "properties": [
+    {
+     "name": "blend",
+     "type": "float",
+     "value": 1
+    }
+   ],
+   "animation": [
+    {
+     "tileid": 1835,
+     "duration": 200
+    },
+    {
+     "tileid": 1843,
+     "duration": 200
+    },
+    {
+     "tileid": 1851,
+     "duration": 200
+    },
+    {
+     "tileid": 1843,
+     "duration": 200
+    },
+    {
+     "tileid": 1835,
+     "duration": 200
+    },
+    {
+     "tileid": 1893,
+     "duration": 200
+    },
+    {
+     "tileid": 1901,
+     "duration": 200
+    },
+    {
+     "tileid": 1893,
+     "duration": 200
+    }
+   ]
+  },
+  {
+   "id": 1836,
+   "properties": [
+    {
+     "name": "blend",
+     "type": "float",
+     "value": 1
+    }
+   ],
+   "animation": [
+    {
+     "tileid": 1836,
+     "duration": 200
+    },
+    {
+     "tileid": 1844,
+     "duration": 200
+    },
+    {
+     "tileid": 1852,
+     "duration": 200
+    },
+    {
+     "tileid": 1844,
+     "duration": 200
+    },
+    {
+     "tileid": 1836,
+     "duration": 200
+    },
+    {
+     "tileid": 1894,
+     "duration": 200
+    },
+    {
+     "tileid": 1902,
+     "duration": 200
+    },
+    {
+     "tileid": 1894,
+     "duration": 200
+    }
+   ]
+  },
+  {
+   "id": 1837,
+   "properties": [
+    {
+     "name": "blend",
+     "type": "float",
+     "value": 1
+    }
+   ],
+   "animation": [
+    {
+     "tileid": 1837,
+     "duration": 200
+    },
+    {
+     "tileid": 1845,
+     "duration": 200
+    },
+    {
+     "tileid": 1853,
+     "duration": 200
+    },
+    {
+     "tileid": 1845,
+     "duration": 200
+    },
+    {
+     "tileid": 1837,
+     "duration": 200
+    },
+    {
+     "tileid": 1895,
+     "duration": 200
+    },
+    {
+     "tileid": 1903,
+     "duration": 200
+    },
+    {
+     "tileid": 1895,
+     "duration": 200
+    }
+   ]
+  },
+  {
+   "id": 1876,
+   "properties": [
+    {
+     "name": "blend",
+     "type": "float",
+     "value": 1
+    }
+   ],
+   "animation": [
+    {
+     "tileid": 1876,
      "duration": 150
     },
     {
-     "tileid": 1643,
+     "tileid": 1876,
      "duration": 150
     },
     {
-     "tileid": 1643,
+     "tileid": 1876,
      "duration": 150
     },
     {
-     "tileid": 1643,
+     "tileid": 1876,
      "duration": 150
     },
     {
-     "tileid": 1643,
+     "tileid": 1876,
      "duration": 150
     },
     {
-     "tileid": 1643,
+     "tileid": 1876,
      "duration": 150
     },
     {
-     "tileid": 1643,
+     "tileid": 1876,
      "duration": 150
     },
     {
-     "tileid": 1643,
+     "tileid": 1876,
      "duration": 150
     },
     {
-     "tileid": 1645,
+     "tileid": 1878,
      "duration": 150
     },
     {
-     "tileid": 1647,
+     "tileid": 1880,
      "duration": 150
     },
     {
-     "tileid": 1647,
+     "tileid": 1880,
      "duration": 150
     },
     {
-     "tileid": 1647,
+     "tileid": 1880,
      "duration": 150
     },
     {
-     "tileid": 1647,
+     "tileid": 1880,
      "duration": 150
     },
     {
-     "tileid": 1647,
+     "tileid": 1880,
      "duration": 150
     },
     {
-     "tileid": 1647,
+     "tileid": 1880,
      "duration": 150
     },
     {
-     "tileid": 1645,
+     "tileid": 1878,
      "duration": 150
     },
     {
-     "tileid": 1643,
+     "tileid": 1876,
      "duration": 150
     },
     {
-     "tileid": 1643,
+     "tileid": 1876,
      "duration": 150
     },
     {
-     "tileid": 1643,
+     "tileid": 1876,
      "duration": 150
     },
     {
-     "tileid": 1643,
+     "tileid": 1876,
      "duration": 150
     }
    ]
   },
   {
-   "id": 1652,
+   "id": 1877,
+   "properties": [
+    {
+     "name": "blend",
+     "type": "float",
+     "value": 1
+    }
+   ],
+   "animation": [
+    {
+     "tileid": 1877,
+     "duration": 150
+    },
+    {
+     "tileid": 1877,
+     "duration": 150
+    },
+    {
+     "tileid": 1877,
+     "duration": 150
+    },
+    {
+     "tileid": 1877,
+     "duration": 150
+    },
+    {
+     "tileid": 1877,
+     "duration": 150
+    },
+    {
+     "tileid": 1877,
+     "duration": 150
+    },
+    {
+     "tileid": 1877,
+     "duration": 150
+    },
+    {
+     "tileid": 1877,
+     "duration": 150
+    },
+    {
+     "tileid": 1879,
+     "duration": 150
+    },
+    {
+     "tileid": 1881,
+     "duration": 150
+    },
+    {
+     "tileid": 1881,
+     "duration": 150
+    },
+    {
+     "tileid": 1881,
+     "duration": 150
+    },
+    {
+     "tileid": 1881,
+     "duration": 150
+    },
+    {
+     "tileid": 1881,
+     "duration": 150
+    },
+    {
+     "tileid": 1881,
+     "duration": 150
+    },
+    {
+     "tileid": 1879,
+     "duration": 150
+    },
+    {
+     "tileid": 1877,
+     "duration": 150
+    },
+    {
+     "tileid": 1877,
+     "duration": 150
+    },
+    {
+     "tileid": 1877,
+     "duration": 150
+    },
+    {
+     "tileid": 1877,
+     "duration": 150
+    }
+   ]
+  },
+  {
+   "id": 1886,
    "properties": [
     {
      "name": "lightX",
@@ -8266,7 +9814,191 @@
    ]
   },
   {
-   "id": 1657,
+   "id": 1908,
+   "properties": [
+    {
+     "name": "blend",
+     "type": "float",
+     "value": 1
+    }
+   ],
+   "animation": [
+    {
+     "tileid": 1908,
+     "duration": 150
+    },
+    {
+     "tileid": 1908,
+     "duration": 150
+    },
+    {
+     "tileid": 1908,
+     "duration": 150
+    },
+    {
+     "tileid": 1908,
+     "duration": 150
+    },
+    {
+     "tileid": 1908,
+     "duration": 150
+    },
+    {
+     "tileid": 1908,
+     "duration": 150
+    },
+    {
+     "tileid": 1908,
+     "duration": 150
+    },
+    {
+     "tileid": 1908,
+     "duration": 150
+    },
+    {
+     "tileid": 1910,
+     "duration": 150
+    },
+    {
+     "tileid": 1912,
+     "duration": 150
+    },
+    {
+     "tileid": 1912,
+     "duration": 150
+    },
+    {
+     "tileid": 1912,
+     "duration": 150
+    },
+    {
+     "tileid": 1912,
+     "duration": 150
+    },
+    {
+     "tileid": 1912,
+     "duration": 150
+    },
+    {
+     "tileid": 1912,
+     "duration": 150
+    },
+    {
+     "tileid": 1910,
+     "duration": 150
+    },
+    {
+     "tileid": 1908,
+     "duration": 150
+    },
+    {
+     "tileid": 1908,
+     "duration": 150
+    },
+    {
+     "tileid": 1908,
+     "duration": 150
+    },
+    {
+     "tileid": 1908,
+     "duration": 150
+    }
+   ]
+  },
+  {
+   "id": 1909,
+   "properties": [
+    {
+     "name": "blend",
+     "type": "float",
+     "value": 1
+    }
+   ],
+   "animation": [
+    {
+     "tileid": 1909,
+     "duration": 150
+    },
+    {
+     "tileid": 1909,
+     "duration": 150
+    },
+    {
+     "tileid": 1909,
+     "duration": 150
+    },
+    {
+     "tileid": 1909,
+     "duration": 150
+    },
+    {
+     "tileid": 1909,
+     "duration": 150
+    },
+    {
+     "tileid": 1909,
+     "duration": 150
+    },
+    {
+     "tileid": 1909,
+     "duration": 150
+    },
+    {
+     "tileid": 1909,
+     "duration": 150
+    },
+    {
+     "tileid": 1911,
+     "duration": 150
+    },
+    {
+     "tileid": 1913,
+     "duration": 150
+    },
+    {
+     "tileid": 1913,
+     "duration": 150
+    },
+    {
+     "tileid": 1913,
+     "duration": 150
+    },
+    {
+     "tileid": 1913,
+     "duration": 150
+    },
+    {
+     "tileid": 1913,
+     "duration": 150
+    },
+    {
+     "tileid": 1913,
+     "duration": 150
+    },
+    {
+     "tileid": 1911,
+     "duration": 150
+    },
+    {
+     "tileid": 1909,
+     "duration": 150
+    },
+    {
+     "tileid": 1909,
+     "duration": 150
+    },
+    {
+     "tileid": 1909,
+     "duration": 150
+    },
+    {
+     "tileid": 1909,
+     "duration": 150
+    }
+   ]
+  },
+  {
+   "id": 1923,
    "objectgroup": {
     "draworder": "index",
     "name": "",
@@ -8303,7 +10035,7 @@
    ]
   },
   {
-   "id": 1658,
+   "id": 1924,
    "objectgroup": {
     "draworder": "index",
     "name": "",
@@ -8340,7 +10072,7 @@
    ]
   },
   {
-   "id": 1659,
+   "id": 1925,
    "properties": [
     {
      "name": "blend",
@@ -8350,41 +10082,41 @@
    ],
    "animation": [
     {
-     "tileid": 1659,
+     "tileid": 1925,
      "duration": 90
     },
     {
-     "tileid": 1661,
+     "tileid": 1927,
      "duration": 90
     },
     {
-     "tileid": 1696,
+     "tileid": 1929,
      "duration": 90
     },
     {
-     "tileid": 1661,
+     "tileid": 1927,
      "duration": 90
     },
     {
-     "tileid": 1659,
+     "tileid": 1925,
      "duration": 90
     },
     {
-     "tileid": 1698,
+     "tileid": 1931,
      "duration": 90
     },
     {
-     "tileid": 1700,
+     "tileid": 1933,
      "duration": 90
     },
     {
-     "tileid": 1698,
+     "tileid": 1931,
      "duration": 90
     }
    ]
   },
   {
-   "id": 1660,
+   "id": 1926,
    "properties": [
     {
      "name": "blend",
@@ -8394,41 +10126,41 @@
    ],
    "animation": [
     {
-     "tileid": 1660,
+     "tileid": 1926,
      "duration": 90
     },
     {
-     "tileid": 1662,
+     "tileid": 1928,
      "duration": 90
     },
     {
-     "tileid": 1697,
+     "tileid": 1930,
      "duration": 90
     },
     {
-     "tileid": 1662,
+     "tileid": 1928,
      "duration": 90
     },
     {
-     "tileid": 1660,
+     "tileid": 1926,
      "duration": 90
     },
     {
-     "tileid": 1699,
+     "tileid": 1932,
      "duration": 90
     },
     {
-     "tileid": 1701,
+     "tileid": 1934,
      "duration": 90
     },
     {
-     "tileid": 1699,
+     "tileid": 1932,
      "duration": 90
     }
    ]
   },
   {
-   "id": 1674,
+   "id": 1935,
    "properties": [
     {
      "name": "blend",
@@ -8438,89 +10170,41 @@
    ],
    "animation": [
     {
-     "tileid": 1674,
-     "duration": 150
+     "tileid": 1935,
+     "duration": 180
     },
     {
-     "tileid": 1674,
-     "duration": 150
+     "tileid": 1937,
+     "duration": 180
     },
     {
-     "tileid": 1674,
-     "duration": 150
+     "tileid": 1939,
+     "duration": 180
     },
     {
-     "tileid": 1674,
-     "duration": 150
+     "tileid": 1937,
+     "duration": 180
     },
     {
-     "tileid": 1674,
-     "duration": 150
+     "tileid": 1935,
+     "duration": 180
     },
     {
-     "tileid": 1674,
-     "duration": 150
+     "tileid": 1941,
+     "duration": 180
     },
     {
-     "tileid": 1674,
-     "duration": 150
+     "tileid": 1943,
+     "duration": 180
     },
     {
-     "tileid": 1674,
-     "duration": 150
-    },
-    {
-     "tileid": 1676,
-     "duration": 150
-    },
-    {
-     "tileid": 1678,
-     "duration": 150
-    },
-    {
-     "tileid": 1678,
-     "duration": 150
-    },
-    {
-     "tileid": 1678,
-     "duration": 150
-    },
-    {
-     "tileid": 1678,
-     "duration": 150
-    },
-    {
-     "tileid": 1678,
-     "duration": 150
-    },
-    {
-     "tileid": 1678,
-     "duration": 150
-    },
-    {
-     "tileid": 1676,
-     "duration": 150
-    },
-    {
-     "tileid": 1674,
-     "duration": 150
-    },
-    {
-     "tileid": 1674,
-     "duration": 150
-    },
-    {
-     "tileid": 1674,
-     "duration": 150
-    },
-    {
-     "tileid": 1674,
-     "duration": 150
+     "tileid": 1941,
+     "duration": 180
     }
    ]
   },
   {
-   "id": 1675,
+   "id": 1936,
    "properties": [
     {
      "name": "blend",
@@ -8530,89 +10214,41 @@
    ],
    "animation": [
     {
-     "tileid": 1675,
-     "duration": 150
+     "tileid": 1936,
+     "duration": 180
     },
     {
-     "tileid": 1675,
-     "duration": 150
+     "tileid": 1938,
+     "duration": 180
     },
     {
-     "tileid": 1675,
-     "duration": 150
+     "tileid": 1940,
+     "duration": 180
     },
     {
-     "tileid": 1675,
-     "duration": 150
+     "tileid": 1938,
+     "duration": 180
     },
     {
-     "tileid": 1675,
-     "duration": 150
+     "tileid": 1936,
+     "duration": 180
     },
     {
-     "tileid": 1675,
-     "duration": 150
+     "tileid": 1942,
+     "duration": 180
     },
     {
-     "tileid": 1675,
-     "duration": 150
+     "tileid": 1944,
+     "duration": 180
     },
     {
-     "tileid": 1675,
-     "duration": 150
-    },
-    {
-     "tileid": 1677,
-     "duration": 150
-    },
-    {
-     "tileid": 1679,
-     "duration": 150
-    },
-    {
-     "tileid": 1679,
-     "duration": 150
-    },
-    {
-     "tileid": 1679,
-     "duration": 150
-    },
-    {
-     "tileid": 1679,
-     "duration": 150
-    },
-    {
-     "tileid": 1679,
-     "duration": 150
-    },
-    {
-     "tileid": 1679,
-     "duration": 150
-    },
-    {
-     "tileid": 1677,
-     "duration": 150
-    },
-    {
-     "tileid": 1675,
-     "duration": 150
-    },
-    {
-     "tileid": 1675,
-     "duration": 150
-    },
-    {
-     "tileid": 1675,
-     "duration": 150
-    },
-    {
-     "tileid": 1675,
-     "duration": 150
+     "tileid": 1942,
+     "duration": 180
     }
    ]
   },
   {
-   "id": 1691,
+   "id": 1945,
    "properties": [
     {
      "name": "blend",
@@ -8622,41 +10258,41 @@
    ],
    "animation": [
     {
-     "tileid": 1691,
-     "duration": 90
+     "tileid": 1945,
+     "duration": 190
     },
     {
-     "tileid": 1693,
-     "duration": 90
+     "tileid": 1947,
+     "duration": 190
     },
     {
-     "tileid": 1728,
-     "duration": 90
+     "tileid": 1949,
+     "duration": 190
     },
     {
-     "tileid": 1693,
-     "duration": 90
+     "tileid": 1947,
+     "duration": 190
     },
     {
-     "tileid": 1691,
-     "duration": 90
+     "tileid": 1945,
+     "duration": 190
     },
     {
-     "tileid": 1730,
-     "duration": 90
+     "tileid": 1984,
+     "duration": 190
     },
     {
-     "tileid": 1732,
-     "duration": 90
+     "tileid": 1986,
+     "duration": 190
     },
     {
-     "tileid": 1730,
-     "duration": 90
+     "tileid": 1984,
+     "duration": 190
     }
    ]
   },
   {
-   "id": 1692,
+   "id": 1946,
    "properties": [
     {
      "name": "blend",
@@ -8666,41 +10302,85 @@
    ],
    "animation": [
     {
-     "tileid": 1692,
+     "tileid": 1946,
+     "duration": 190
+    },
+    {
+     "tileid": 1948,
+     "duration": 190
+    },
+    {
+     "tileid": 1950,
+     "duration": 190
+    },
+    {
+     "tileid": 1948,
+     "duration": 190
+    },
+    {
+     "tileid": 1946,
+     "duration": 190
+    },
+    {
+     "tileid": 1985,
+     "duration": 190
+    },
+    {
+     "tileid": 1987,
+     "duration": 190
+    },
+    {
+     "tileid": 1985,
+     "duration": 190
+    }
+   ]
+  },
+  {
+   "id": 1957,
+   "properties": [
+    {
+     "name": "blend",
+     "type": "float",
+     "value": 1
+    }
+   ],
+   "animation": [
+    {
+     "tileid": 1957,
      "duration": 90
     },
     {
-     "tileid": 1694,
+     "tileid": 1959,
      "duration": 90
     },
     {
-     "tileid": 1729,
+     "tileid": 1961,
      "duration": 90
     },
     {
-     "tileid": 1694,
+     "tileid": 1959,
      "duration": 90
     },
     {
-     "tileid": 1692,
+     "tileid": 1957,
      "duration": 90
     },
     {
-     "tileid": 1731,
+     "tileid": 1963,
      "duration": 90
     },
     {
-     "tileid": 1733,
+     "tileid": 1965,
      "duration": 90
     },
     {
-     "tileid": 1731,
+     "tileid": 1963,
      "duration": 90
     }
    ]
   },
   {
-   "id": 1702,
+   "id": 1958,
    "properties": [
     {
      "name": "blend",
@@ -8710,41 +10390,41 @@
    ],
    "animation": [
     {
-     "tileid": 1702,
-     "duration": 180
+     "tileid": 1958,
+     "duration": 90
     },
     {
-     "tileid": 1704,
-     "duration": 180
+     "tileid": 1960,
+     "duration": 90
     },
     {
-     "tileid": 1706,
-     "duration": 180
+     "tileid": 1962,
+     "duration": 90
     },
     {
-     "tileid": 1704,
-     "duration": 180
+     "tileid": 1960,
+     "duration": 90
     },
     {
-     "tileid": 1702,
-     "duration": 180
+     "tileid": 1958,
+     "duration": 90
     },
     {
-     "tileid": 1708,
-     "duration": 180
+     "tileid": 1964,
+     "duration": 90
     },
     {
-     "tileid": 1710,
-     "duration": 180
+     "tileid": 1966,
+     "duration": 90
     },
     {
-     "tileid": 1708,
-     "duration": 180
+     "tileid": 1964,
+     "duration": 90
     }
    ]
   },
   {
-   "id": 1703,
+   "id": 1967,
    "properties": [
     {
      "name": "blend",
@@ -8754,41 +10434,41 @@
    ],
    "animation": [
     {
-     "tileid": 1703,
+     "tileid": 1967,
      "duration": 180
     },
     {
-     "tileid": 1705,
+     "tileid": 1969,
      "duration": 180
     },
     {
-     "tileid": 1707,
+     "tileid": 1971,
      "duration": 180
     },
     {
-     "tileid": 1705,
+     "tileid": 1969,
      "duration": 180
     },
     {
-     "tileid": 1703,
+     "tileid": 1967,
      "duration": 180
     },
     {
-     "tileid": 1709,
+     "tileid": 1973,
      "duration": 180
     },
     {
-     "tileid": 1711,
+     "tileid": 1975,
      "duration": 180
     },
     {
-     "tileid": 1709,
+     "tileid": 1973,
      "duration": 180
     }
    ]
   },
   {
-   "id": 1712,
+   "id": 1968,
    "properties": [
     {
      "name": "blend",
@@ -8798,41 +10478,41 @@
    ],
    "animation": [
     {
-     "tileid": 1712,
-     "duration": 190
+     "tileid": 1968,
+     "duration": 180
     },
     {
-     "tileid": 1714,
-     "duration": 190
+     "tileid": 1970,
+     "duration": 180
     },
     {
-     "tileid": 1716,
-     "duration": 190
+     "tileid": 1972,
+     "duration": 180
     },
     {
-     "tileid": 1714,
-     "duration": 190
+     "tileid": 1970,
+     "duration": 180
     },
     {
-     "tileid": 1712,
-     "duration": 190
+     "tileid": 1968,
+     "duration": 180
     },
     {
-     "tileid": 1718,
-     "duration": 190
+     "tileid": 1974,
+     "duration": 180
     },
     {
-     "tileid": 1720,
-     "duration": 190
+     "tileid": 1976,
+     "duration": 180
     },
     {
-     "tileid": 1718,
-     "duration": 190
+     "tileid": 1974,
+     "duration": 180
     }
    ]
   },
   {
-   "id": 1713,
+   "id": 1977,
    "properties": [
     {
      "name": "blend",
@@ -8842,41 +10522,41 @@
    ],
    "animation": [
     {
-     "tileid": 1713,
+     "tileid": 1977,
      "duration": 190
     },
     {
-     "tileid": 1715,
+     "tileid": 1979,
      "duration": 190
     },
     {
-     "tileid": 1717,
+     "tileid": 1981,
      "duration": 190
     },
     {
-     "tileid": 1715,
+     "tileid": 1979,
      "duration": 190
     },
     {
-     "tileid": 1713,
+     "tileid": 1977,
      "duration": 190
     },
     {
-     "tileid": 1719,
+     "tileid": 2016,
      "duration": 190
     },
     {
-     "tileid": 1721,
+     "tileid": 2018,
      "duration": 190
     },
     {
-     "tileid": 1719,
+     "tileid": 2016,
      "duration": 190
     }
    ]
   },
   {
-   "id": 1722,
+   "id": 1978,
    "properties": [
     {
      "name": "blend",
@@ -8886,41 +10566,41 @@
    ],
    "animation": [
     {
-     "tileid": 1722,
-     "duration": 165
+     "tileid": 1978,
+     "duration": 190
     },
     {
-     "tileid": 1724,
-     "duration": 165
+     "tileid": 1980,
+     "duration": 190
     },
     {
-     "tileid": 1726,
-     "duration": 165
+     "tileid": 1982,
+     "duration": 190
     },
     {
-     "tileid": 1724,
-     "duration": 165
+     "tileid": 1980,
+     "duration": 190
     },
     {
-     "tileid": 1722,
-     "duration": 165
+     "tileid": 1978,
+     "duration": 190
     },
     {
-     "tileid": 1760,
-     "duration": 165
+     "tileid": 2017,
+     "duration": 190
     },
     {
-     "tileid": 1762,
-     "duration": 165
+     "tileid": 2019,
+     "duration": 190
     },
     {
-     "tileid": 1760,
-     "duration": 165
+     "tileid": 2017,
+     "duration": 190
     }
    ]
   },
   {
-   "id": 1723,
+   "id": 1988,
    "properties": [
     {
      "name": "blend",
@@ -8930,41 +10610,41 @@
    ],
    "animation": [
     {
-     "tileid": 1723,
+     "tileid": 1988,
      "duration": 165
     },
     {
-     "tileid": 1725,
+     "tileid": 1990,
      "duration": 165
     },
     {
-     "tileid": 1727,
+     "tileid": 1992,
      "duration": 165
     },
     {
-     "tileid": 1725,
+     "tileid": 1990,
      "duration": 165
     },
     {
-     "tileid": 1723,
+     "tileid": 1988,
      "duration": 165
     },
     {
-     "tileid": 1761,
+     "tileid": 1994,
      "duration": 165
     },
     {
-     "tileid": 1763,
+     "tileid": 1996,
      "duration": 165
     },
     {
-     "tileid": 1761,
+     "tileid": 1994,
      "duration": 165
     }
    ]
   },
   {
-   "id": 1734,
+   "id": 1989,
    "properties": [
     {
      "name": "blend",
@@ -8974,261 +10654,41 @@
    ],
    "animation": [
     {
-     "tileid": 1734,
-     "duration": 180
-    },
-    {
-     "tileid": 1736,
-     "duration": 180
-    },
-    {
-     "tileid": 1738,
-     "duration": 180
-    },
-    {
-     "tileid": 1736,
-     "duration": 180
-    },
-    {
-     "tileid": 1734,
-     "duration": 180
-    },
-    {
-     "tileid": 1740,
-     "duration": 180
-    },
-    {
-     "tileid": 1742,
-     "duration": 180
-    },
-    {
-     "tileid": 1740,
-     "duration": 180
-    }
-   ]
-  },
-  {
-   "id": 1735,
-   "properties": [
-    {
-     "name": "blend",
-     "type": "float",
-     "value": 1
-    }
-   ],
-   "animation": [
-    {
-     "tileid": 1735,
-     "duration": 180
-    },
-    {
-     "tileid": 1737,
-     "duration": 180
-    },
-    {
-     "tileid": 1739,
-     "duration": 180
-    },
-    {
-     "tileid": 1737,
-     "duration": 180
-    },
-    {
-     "tileid": 1735,
-     "duration": 180
-    },
-    {
-     "tileid": 1741,
-     "duration": 180
-    },
-    {
-     "tileid": 1743,
-     "duration": 180
-    },
-    {
-     "tileid": 1741,
-     "duration": 180
-    }
-   ]
-  },
-  {
-   "id": 1744,
-   "properties": [
-    {
-     "name": "blend",
-     "type": "float",
-     "value": 1
-    }
-   ],
-   "animation": [
-    {
-     "tileid": 1744,
-     "duration": 190
-    },
-    {
-     "tileid": 1746,
-     "duration": 190
-    },
-    {
-     "tileid": 1748,
-     "duration": 190
-    },
-    {
-     "tileid": 1746,
-     "duration": 190
-    },
-    {
-     "tileid": 1744,
-     "duration": 190
-    },
-    {
-     "tileid": 1750,
-     "duration": 190
-    },
-    {
-     "tileid": 1752,
-     "duration": 190
-    },
-    {
-     "tileid": 1750,
-     "duration": 190
-    }
-   ]
-  },
-  {
-   "id": 1745,
-   "properties": [
-    {
-     "name": "blend",
-     "type": "float",
-     "value": 1
-    }
-   ],
-   "animation": [
-    {
-     "tileid": 1745,
-     "duration": 190
-    },
-    {
-     "tileid": 1747,
-     "duration": 190
-    },
-    {
-     "tileid": 1749,
-     "duration": 190
-    },
-    {
-     "tileid": 1747,
-     "duration": 190
-    },
-    {
-     "tileid": 1745,
-     "duration": 190
-    },
-    {
-     "tileid": 1751,
-     "duration": 190
-    },
-    {
-     "tileid": 1753,
-     "duration": 190
-    },
-    {
-     "tileid": 1751,
-     "duration": 190
-    }
-   ]
-  },
-  {
-   "id": 1754,
-   "properties": [
-    {
-     "name": "blend",
-     "type": "float",
-     "value": 1
-    }
-   ],
-   "animation": [
-    {
-     "tileid": 1754,
+     "tileid": 1989,
      "duration": 165
     },
     {
-     "tileid": 1756,
+     "tileid": 1991,
      "duration": 165
     },
     {
-     "tileid": 1758,
+     "tileid": 1993,
      "duration": 165
     },
     {
-     "tileid": 1756,
+     "tileid": 1991,
      "duration": 165
     },
     {
-     "tileid": 1754,
+     "tileid": 1989,
      "duration": 165
     },
     {
-     "tileid": 1792,
+     "tileid": 1995,
      "duration": 165
     },
     {
-     "tileid": 1794,
+     "tileid": 1997,
      "duration": 165
     },
     {
-     "tileid": 1792,
+     "tileid": 1995,
      "duration": 165
     }
    ]
   },
   {
-   "id": 1755,
-   "properties": [
-    {
-     "name": "blend",
-     "type": "float",
-     "value": 1
-    }
-   ],
-   "animation": [
-    {
-     "tileid": 1755,
-     "duration": 165
-    },
-    {
-     "tileid": 1757,
-     "duration": 165
-    },
-    {
-     "tileid": 1759,
-     "duration": 165
-    },
-    {
-     "tileid": 1757,
-     "duration": 165
-    },
-    {
-     "tileid": 1755,
-     "duration": 165
-    },
-    {
-     "tileid": 1793,
-     "duration": 165
-    },
-    {
-     "tileid": 1795,
-     "duration": 165
-    },
-    {
-     "tileid": 1793,
-     "duration": 165
-    }
-   ]
-  },
-  {
-   "id": 1764,
+   "id": 1998,
    "objectgroup": {
     "draworder": "index",
     "name": "",
@@ -9253,7 +10713,7 @@
    }
   },
   {
-   "id": 1765,
+   "id": 1999,
    "objectgroup": {
     "draworder": "index",
     "name": "",
@@ -9278,7 +10738,7 @@
    }
   },
   {
-   "id": 1766,
+   "id": 2000,
    "objectgroup": {
     "draworder": "index",
     "name": "",
@@ -9303,7 +10763,7 @@
    }
   },
   {
-   "id": 1767,
+   "id": 2001,
    "objectgroup": {
     "draworder": "index",
     "name": "",
@@ -9328,8 +10788,13 @@
    }
   },
   {
-   "id": 1774,
+   "id": 2008,
    "properties": [
+    {
+     "name": "blend",
+     "type": "float",
+     "value": 1
+    },
     {
      "name": "lightX",
      "type": "float",
@@ -9355,11 +10820,270 @@
      "type": "bool",
      "value": true
     }
+   ],
+   "animation": [
+    {
+     "tileid": 2008,
+     "duration": 90
+    },
+    {
+     "tileid": 2010,
+     "duration": 90
+    },
+    {
+     "tileid": 2012,
+     "duration": 90
+    },
+    {
+     "tileid": 2014,
+     "duration": 90
+    },
+    {
+     "tileid": 2080,
+     "duration": 90
+    },
+    {
+     "tileid": 2082,
+     "duration": 90
+    },
+    {
+     "tileid": 2084,
+     "duration": 90
+    },
+    {
+     "tileid": 2086,
+     "duration": 90
+    }
    ]
   },
   {
-   "id": 1776,
+   "id": 2009,
    "properties": [
+    {
+     "name": "blend",
+     "type": "float",
+     "value": 1
+    }
+   ],
+   "animation": [
+    {
+     "tileid": 2009,
+     "duration": 90
+    },
+    {
+     "tileid": 2011,
+     "duration": 90
+    },
+    {
+     "tileid": 2013,
+     "duration": 90
+    },
+    {
+     "tileid": 2015,
+     "duration": 90
+    },
+    {
+     "tileid": 2081,
+     "duration": 90
+    },
+    {
+     "tileid": 2083,
+     "duration": 90
+    },
+    {
+     "tileid": 2085,
+     "duration": 90
+    },
+    {
+     "tileid": 2087,
+     "duration": 90
+    }
+   ]
+  },
+  {
+   "id": 2020,
+   "properties": [
+    {
+     "name": "blend",
+     "type": "float",
+     "value": 1
+    }
+   ],
+   "animation": [
+    {
+     "tileid": 2020,
+     "duration": 165
+    },
+    {
+     "tileid": 2022,
+     "duration": 165
+    },
+    {
+     "tileid": 2024,
+     "duration": 165
+    },
+    {
+     "tileid": 2022,
+     "duration": 165
+    },
+    {
+     "tileid": 2020,
+     "duration": 165
+    },
+    {
+     "tileid": 2026,
+     "duration": 165
+    },
+    {
+     "tileid": 2028,
+     "duration": 165
+    },
+    {
+     "tileid": 2026,
+     "duration": 165
+    }
+   ]
+  },
+  {
+   "id": 2021,
+   "properties": [
+    {
+     "name": "blend",
+     "type": "float",
+     "value": 1
+    }
+   ],
+   "animation": [
+    {
+     "tileid": 2021,
+     "duration": 165
+    },
+    {
+     "tileid": 2023,
+     "duration": 165
+    },
+    {
+     "tileid": 2025,
+     "duration": 165
+    },
+    {
+     "tileid": 2023,
+     "duration": 165
+    },
+    {
+     "tileid": 2021,
+     "duration": 165
+    },
+    {
+     "tileid": 2027,
+     "duration": 165
+    },
+    {
+     "tileid": 2029,
+     "duration": 165
+    },
+    {
+     "tileid": 2027,
+     "duration": 165
+    }
+   ]
+  },
+  {
+   "id": 2040,
+   "properties": [
+    {
+     "name": "blend",
+     "type": "float",
+     "value": 1
+    }
+   ],
+   "animation": [
+    {
+     "tileid": 2040,
+     "duration": 90
+    },
+    {
+     "tileid": 2042,
+     "duration": 90
+    },
+    {
+     "tileid": 2044,
+     "duration": 90
+    },
+    {
+     "tileid": 2046,
+     "duration": 90
+    },
+    {
+     "tileid": 2112,
+     "duration": 90
+    },
+    {
+     "tileid": 2114,
+     "duration": 90
+    },
+    {
+     "tileid": 2116,
+     "duration": 90
+    },
+    {
+     "tileid": 2118,
+     "duration": 90
+    }
+   ]
+  },
+  {
+   "id": 2041,
+   "properties": [
+    {
+     "name": "blend",
+     "type": "float",
+     "value": 1
+    }
+   ],
+   "animation": [
+    {
+     "tileid": 2041,
+     "duration": 90
+    },
+    {
+     "tileid": 2043,
+     "duration": 90
+    },
+    {
+     "tileid": 2045,
+     "duration": 90
+    },
+    {
+     "tileid": 2047,
+     "duration": 90
+    },
+    {
+     "tileid": 2113,
+     "duration": 90
+    },
+    {
+     "tileid": 2115,
+     "duration": 90
+    },
+    {
+     "tileid": 2117,
+     "duration": 90
+    },
+    {
+     "tileid": 2119,
+     "duration": 90
+    }
+   ]
+  },
+  {
+   "id": 2088,
+   "properties": [
+    {
+     "name": "blend",
+     "type": "float",
+     "value": 1
+    },
     {
      "name": "lightX",
      "type": "float",
@@ -9385,10 +11109,44 @@
      "type": "bool",
      "value": true
     }
+   ],
+   "animation": [
+    {
+     "tileid": 2088,
+     "duration": 80
+    },
+    {
+     "tileid": 2089,
+     "duration": 80
+    },
+    {
+     "tileid": 2090,
+     "duration": 80
+    },
+    {
+     "tileid": 2091,
+     "duration": 80
+    },
+    {
+     "tileid": 2092,
+     "duration": 80
+    },
+    {
+     "tileid": 2093,
+     "duration": 80
+    },
+    {
+     "tileid": 2094,
+     "duration": 80
+    },
+    {
+     "tileid": 2095,
+     "duration": 80
+    }
    ]
   },
   {
-   "id": 1858,
+   "id": 2144,
    "objectgroup": {
     "draworder": "index",
     "name": "",
@@ -9425,7 +11183,7 @@
    ]
   },
   {
-   "id": 1859,
+   "id": 2145,
    "properties": [
     {
      "name": "blend",
@@ -9435,41 +11193,41 @@
    ],
    "animation": [
     {
-     "tileid": 1859,
+     "tileid": 2145,
      "duration": 120
     },
     {
-     "tileid": 1860,
+     "tileid": 2146,
      "duration": 120
     },
     {
-     "tileid": 1861,
+     "tileid": 2147,
      "duration": 120
     },
     {
-     "tileid": 1862,
+     "tileid": 2148,
      "duration": 120
     },
     {
-     "tileid": 1863,
+     "tileid": 2149,
      "duration": 120
     },
     {
-     "tileid": 1864,
+     "tileid": 2150,
      "duration": 120
     },
     {
-     "tileid": 1865,
+     "tileid": 2151,
      "duration": 120
     },
     {
-     "tileid": 1866,
+     "tileid": 2152,
      "duration": 120
     }
    ]
   },
   {
-   "id": 1867,
+   "id": 2153,
    "properties": [
     {
      "name": "blend",
@@ -9479,41 +11237,41 @@
    ],
    "animation": [
     {
-     "tileid": 1867,
+     "tileid": 2153,
      "duration": 120
     },
     {
-     "tileid": 1868,
+     "tileid": 2154,
      "duration": 120
     },
     {
-     "tileid": 1869,
+     "tileid": 2155,
      "duration": 120
     },
     {
-     "tileid": 1870,
+     "tileid": 2156,
      "duration": 120
     },
     {
-     "tileid": 1871,
+     "tileid": 2157,
      "duration": 120
     },
     {
-     "tileid": 1872,
+     "tileid": 2158,
      "duration": 120
     },
     {
-     "tileid": 1873,
+     "tileid": 2159,
      "duration": 120
     },
     {
-     "tileid": 1874,
+     "tileid": 2160,
      "duration": 120
     }
    ]
   },
   {
-   "id": 1875,
+   "id": 2161,
    "properties": [
     {
      "name": "blend",
@@ -9523,41 +11281,41 @@
    ],
    "animation": [
     {
-     "tileid": 1875,
+     "tileid": 2161,
      "duration": 120
     },
     {
-     "tileid": 1876,
+     "tileid": 2162,
      "duration": 120
     },
     {
-     "tileid": 1877,
+     "tileid": 2163,
      "duration": 120
     },
     {
-     "tileid": 1878,
+     "tileid": 2164,
      "duration": 120
     },
     {
-     "tileid": 1879,
+     "tileid": 2165,
      "duration": 120
     },
     {
-     "tileid": 1880,
+     "tileid": 2166,
      "duration": 120
     },
     {
-     "tileid": 1881,
+     "tileid": 2167,
      "duration": 120
     },
     {
-     "tileid": 1882,
+     "tileid": 2168,
      "duration": 120
     }
    ]
   },
   {
-   "id": 1883,
+   "id": 2169,
    "properties": [
     {
      "name": "blend",
@@ -9567,41 +11325,41 @@
    ],
    "animation": [
     {
-     "tileid": 1883,
+     "tileid": 2169,
      "duration": 120
     },
     {
-     "tileid": 1884,
+     "tileid": 2170,
      "duration": 120
     },
     {
-     "tileid": 1885,
+     "tileid": 2171,
      "duration": 120
     },
     {
-     "tileid": 1886,
+     "tileid": 2172,
      "duration": 120
     },
     {
-     "tileid": 1887,
+     "tileid": 2173,
      "duration": 120
     },
     {
-     "tileid": 1920,
+     "tileid": 2174,
      "duration": 120
     },
     {
-     "tileid": 1921,
+     "tileid": 2175,
      "duration": 120
     },
     {
-     "tileid": 1922,
+     "tileid": 2176,
      "duration": 120
     }
    ]
   },
   {
-   "id": 1923,
+   "id": 2177,
    "objectgroup": {
     "draworder": "index",
     "name": "",
@@ -9638,7 +11396,7 @@
    ]
   },
   {
-   "id": 1924,
+   "id": 2178,
    "objectgroup": {
     "draworder": "index",
     "name": "",

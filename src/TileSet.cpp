@@ -61,6 +61,7 @@ TileSet::TileSet(GameContext &ctx, const nlohmann::json& tilesetJson, const std:
             GameObjectAttributes attr{};
             bool desync = false;
             float blend = 0.0f;
+            std::optional<TileLight> light;
 
             // Check properties
             if (tileProps.count(tileId)) {
@@ -86,6 +87,27 @@ TileSet::TileSet(GameContext &ctx, const nlohmann::json& tilesetJson, const std:
                         }
                         if (name == "blend" && prop["value"].is_number()) {
                             blend = std::clamp(prop["value"].get<float>(), 0.0f, 1.0f);
+                        }
+                        if (name.rfind("light", 0) == 0) {
+                            if (!light) {
+                                light = TileLight{{0, 0}, 0, {255, 255, 255, 255}, false};
+                            }
+                            const auto &value = prop["value"];
+                            if (name == "lightX") {
+                                light->pos.x = value.get<float>() / float(scale);
+                            } else if (name == "lightY") {
+                                light->pos.y = value.get<float>() / float(scale);
+                            } else if (name == "lightRadius") {
+                                light->radius = value.get<float>() / float(scale);
+                            } else if (name == "lightFlicker") {
+                                light->flicker = value.get<bool>();
+                            } else if (name == "lightFlame") {
+                                light->flame = value.get<float>() / float(scale);
+                            } else if (name == "lightColor") {
+                                auto hex = value.get<std::string>();
+                                auto rgb = std::stoul(hex.substr(hex.size() - 6), nullptr, 16);
+                                light->color = SDL_Color{Uint8(rgb >> 16), Uint8(rgb >> 8), Uint8(rgb), 255};
+                            }
                         }
                     }
                 }
@@ -142,6 +164,7 @@ TileSet::TileSet(GameContext &ctx, const nlohmann::json& tilesetJson, const std:
             }
             _desync.push_back(desync);
             _blend.push_back(blend);
+            _lights.push_back(light);
 
             tileId++;
         }

@@ -159,6 +159,14 @@ int Game::run() {
         ctx.fx->setSmooth();
         ctx.fxFrame = ctx.fx->getWidth() / 8;
     }
+    ctx.glow = std::make_shared<Texture>();
+    if (ctx.glow->createGlow(ctx, 64)) {
+        ctx.glow.reset();
+    }
+    ctx.flame = std::make_shared<Texture>();
+    if (ctx.flame->createFlame(ctx, 48, 96)) {
+        ctx.flame.reset();
+    }
 
     ScreenManager screenManager;
     screenManager.loadScreens();
