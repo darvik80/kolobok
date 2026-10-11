@@ -1,0 +1,51 @@
+---
+description: Пайплайн генерации и встраивания спрайтов/арта (GenerateImage → art/hd_src → tools/build_world.py → assets/hd → Critter/Npc). Применять при рисовании новых персонажей, зверей, пропсов, тайлов и анимаций.
+globs: tools/**/*.py,art/**,assets/hd/**
+alwaysApply: false
+---
+
+# Генерация и встраивание спрайтов
+
+Герой — Колобок, мир — русские сказки. Никаких персонажей/имён из Dizzy в контенте.
+
+## Масштаб
+- `S=3` тексела на мировой пиксель (`px(world)`), тайл `T=48` текселов = 16 мир. px; карта 40x15 тайлов, `GROUND_ROW=13` (земля y=208).
+- Экран 640x360, мир 640x240 с `WORLD_Y=40`, `SCENE_SCALE=3` → на 1920x1080 тексел = пиксель экрана.
+- Рисуй спрайты в текселах; в C++ листы грузятся с `setSmooth()`, позиция снапится к целому текселу (`snap` в `Critter.cpp`/`Npc.cpp`).
+
+## Генерация картинки
+- `CallDynamicTool` namespace `cursor`, tool `GenerateImage`: `description`, `reference_image_paths`, `aspect_ratio` (`1:1` ≈ 1024²), `filename`.
+- Файл появляется в `C:\Users\darvik\.cursor\projects\d-Projects-cpp-dizzy\assets\<name>.jpg` (НЕ в `assets/` репо) — скопируй в `art/hd_src/`.
+- Референс: `art/hd_src/ref_hero.png` (стиль) или `ref_<part>.png` для перерисовки пропсов (`python tools/hd_refs.py`).
+- Промпт: сетка 2x2 отдельных объектов, каждый по центру своей четверти, широкие пустые поля; фон сплошной чистый маджента `#FF00FF`; без теней, текста, линий сетки; никакого розового/мадженты внутри объектов; crisp painted 2D game art, thin dark outline, "same painting style as the reference". Пустые четверти допустимы.
+- Направление пиши явно: злодеи смотрят ВЛЕВО (`facing=-1`), друзья — на зрителя, звери — как ждёт флаг `flip` в `critter_cell` (в листе зверь смотрит вправо; `flip=True` = исходник смотрит влево).
+- Не впекай ветки/насесты/землю в анимированных зверей (они зеркалятся при повороте) — пропсы отдельно.
+
+## Вырезка (`tools/build_world.py`)
+- `key_out(img)` — фон по медиане угла + тест мадженты, снятие розовой каймы, despill.
+- `grid_cells(img, 2, 2)` — все компоненты четверти (искры, ореолы). `grid_pick` берёт только крупнейший — не для составного арта.
+- `shrink` при уменьшении даёт UnsharpMask и бинаризует альфу по 128; размер задавай `fit_height(sprite, px(h))` / `fit_width`.
+- Пропсы тайлсета: запись в `HD_PARTS` (файл → 4 ячейки 8x8, `None` для пустой), `Sheet` подменяет старые ячейки с тем же размером в мире.
+
+## Анимация из одной картинки
+- `squash(block, sx, sy, dx, dy)` — дыхание/подпрыгивание, растяжение от низа (`anchor='center'` для полёта).
+- `move_part(block, region, dx, dy)` — сдвиг части (голова, морда); вставляется на всех промежуточных шагах, швов нет.
+- `sprite.rotate(...)` — покачивание/шаг/полёт; `jump_frames`, `sway`, `wobble` — готовые циклы.
+- Моргание: `people.eyes` + `people.blink`; у зверей `close_eyes`. Кадр «спрятался»: `keep`/`ball` → `hideFrame`.
+- Перед сдвигом вверх дай запас (`room` в `people.build_people`), иначе кадры обрежутся.
+
+## Листы и данные
+- `critters.png`: ячейка 32x24 мир. px, 16 колонок, строка на зверя; поведение в `CRITTERS` (mode/moving/frameMs/speed/react/burst).
+- `people.png`: ячейка 64x48 мир. px, 16 колонок, строка на персонажа: idle, затем action; описание в `people.PEOPLE` (src=(файл, ряд, кол), height, mode, facing, glow, text).
+- Размещение: `Map.critter(...)` / `Map.person(...)`; `Map.to_json` пишет объекты `critter` / `npc` со свойствами в слой `Items`, `GameMap.cpp` их читает.
+
+## Сборка и проверка
+- Шелл-команды запускай с `required_permissions: ["all"]`.
+- Ассеты: `python tools/build_world.py` (превью в `tmp_view/`).
+- C++: WSL cmake, сборки `cmake-build-wsl` и `cmake-build-debug-wsl`.
+- Скриншот: `SDL_VIDEODRIVER=offscreen SDL_AUDIODRIVER=dummy ./cmake-build-wsl/dizzy --window 1920 1080 --screen N --pos X Y --shot T file --ticks T+1`.
+- Read кэширует картинки по пути — каждый новый снимок под новым именем.
+- Сложный bash клади в `.sh`, затем `sed -i 's/\r$//' file.sh` (CRLF).
+
+## Лицензии
+- Звуки/музыка только CC0, источник записывай в `assets/sfx/CREDITS.txt`.

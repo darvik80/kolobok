@@ -24,6 +24,9 @@ public:
 
     bool load(GameContext &ctx, int index);
 
+    // Index of a screen by its name (assets/hd/<name>.json) or by its number; -1 if there is none
+    [[nodiscard]] int indexOf(const std::string &screen) const;
+
     // Switches the screen when Dizzy has crossed its edge
     void update(GameContext &ctx, Player &player);
 

@@ -36,7 +36,8 @@ class GameMap : public GameObject {
 public:
     struct Door {
         SDL_Rect rect;
-        int target;
+        // the name of the screen behind the door (ScreenManager), or its index
+        std::string target;
         SDL_Point spawn;
     };
 
@@ -59,7 +60,8 @@ private:
     std::optional<SDL_Point> _spawn;
     std::optional<bool> _exitLeft;
     std::optional<bool> _exitRight;
-    std::vector<Npc> _family;
+    std::vector<Npc> _people;
+    std::shared_ptr<Texture> _peopleSheet;
     std::vector<Coin> _coins;
     std::vector<Sparkle> _sparkles;
     std::vector<Door> _doors;

@@ -28,6 +28,7 @@ public:
         int frames{1};
         int moving{0};
         int hideFrame{-1};
+        int perchFrame{-1};    // the branch or rock it sits on: drawn under it and never turned round
         int burst{1};          // HOP: up to this many jumps in a row
         uint32_t frameMs{150};
         Mode mode{IDLE};

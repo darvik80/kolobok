@@ -1,11 +1,11 @@
-"""Builds the HD world from generated art: the hero, effects, one shared tileset and five screens.
+"""Builds the HD world from generated art: the hero, effects, one shared tileset and the screens.
 
     python tools/build_world.py     # writes assets/hd/*, previews go to tmp_view/world_*.png
 
 The game world keeps its 640x240 coordinates; HD art has S = 3 texels per world pixel,
 so on a 1920x1080 display (the 640x360 logical screen times 3) every texel is exactly one pixel:
 a 48x48 tile covers a 16x16 map cell and the hero's 96x72 frame covers 32x24.
-Screens: meadow -> dark forest -> mountains -> castle gate (door) <-> castle hall.
+Screens: regions of two or three screens, see regions.py (the overworld) and halloween.py.
 """
 import json
 import shutil
@@ -550,8 +550,9 @@ def walk_cycle(bodies):
     for i, body in enumerate(bodies):
         phase = 2 * pi * i / len(bodies)
         swing = round(STRIDE * cos(phase))
-        lift_front = round(FOOT_LIFT * max(0.0, sin(phase)))
-        lift_back = round(FOOT_LIFT * max(0.0, -sin(phase)))
+        # a foot is lifted while it swings forward and pushes back on the ground
+        lift_front = round(FOOT_LIFT * max(0.0, -sin(phase)))
+        lift_back = round(FOOT_LIFT * max(0.0, sin(phase)))
         bob = round(BOB * abs(sin(phase)))
 
         frame = Image.new('RGBA', (FRAME_W, FRAME_H))
@@ -1080,19 +1081,13 @@ def build_facade(width_tiles=18):
     return block, gate
 
 
-def build_backdrop(screen, name, top_frac):
-    """The screen's backdrop at full resolution, joined from two redrawn halves (bg_<screen>_L/R.jpg).
-    Without them: the 16:9 picture cut to the 8:3 screen, top_frac picks which part of the height is kept."""
+def build_backdrop(screen):
+    """The screen's backdrop at full resolution, joined from two redrawn halves (bg_<screen>_L/R.jpg)."""
     halves = [f'bg_{screen}_{side}.jpg' for side in 'LR']
-    if all((RAW / h).exists() or (GENERATED / h).exists() for h in halves):
-        for h in halves:
-            raw(h)
-        from stitch_backdrop import stitch
-        return stitch(RAW / halves[0], RAW / halves[1]).resize((W * T, H * T), Image.LANCZOS)
-    bg = raw(name)
-    h = round(bg.width * 3 / 8)
-    top = round((bg.height - h) * top_frac)
-    return bg.crop((0, top, bg.width, top + h)).resize((W * T, H * T), Image.LANCZOS)
+    for h in halves:
+        raw(h)
+    from stitch_backdrop import stitch
+    return stitch(RAW / halves[0], RAW / halves[1]).resize((W * T, H * T), Image.LANCZOS)
 
 
 # ---------------------------------------------------------------- props
@@ -1288,7 +1283,7 @@ def build_tileset(fx_cells):
     packer.add('cs_barrel', cp(4, 0, 0.35))
     packer.add('cs_crate', cp(4, 1, 0.35))
     packer.add('cs_sack', cp(4, 2, 0.35))
-    packer.add('cs_cage', cp(4, 5, 0.45))
+    packer.add('cs_cage', cp(4, 5, 0.7))    # the Firebird sits in it
     packer.add('cs_lever', cp(4, 6, 0.3))
     packer.add('cs_skull', cp(5, 4, 0.25))
     packer.add('cs_gargoyle', cp(6, 7, 0.4))
@@ -1296,6 +1291,9 @@ def build_tileset(fx_cells):
     add_water(packer, 'cs_moat', 'moat')
     facade, gate = build_facade()
     packer.add('cs_facade', facade)
+
+    import halloween
+    halloween.add_tiles(packer)
 
     return packer, oak_info, gate, build_critters(dark, mountain, castle)
 
@@ -1319,24 +1317,107 @@ CRITTERS = {
 }
 
 
-def critter_cell(img, width, flip):
-    """The animal fitted to width world pixels, facing right, standing on the bottom of a cell."""
-    sprite = fit_width(img.crop(img.getbbox()), px(width))
+def split_perch(img, is_perch, is_bird, along):
+    """What a bird sits on (a branch, a rock) cut off it, so that the bird can turn round on a perch
+    that stays put. is_perch, is_bird(rgb, yf) -> the pixels sure to be one or the other (yf: the row as
+    a fraction of the height), the rest (outlines) goes to the nearer one. Under the feet the perch is
+    painted on from either side along the direction along. -> (bird mask, perch picture)."""
+    a = np.array(img)
+    rgb = a[..., :3].astype(int)
+    alpha = a[..., 3] > 0
+    yf = np.linspace(0, 1, a.shape[0])[:, None].repeat(a.shape[1], 1)
+    label = np.zeros(alpha.shape, np.int8)   # 1: the bird, 2: the perch
+    label[alpha & is_bird(rgb, yf)] = 1
+    label[alpha & (label == 0) & is_perch(rgb, yf)] = 2
+    while True:
+        grown = label.copy()
+        for shift in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+            n = np.roll(label, shift, (0, 1))
+            grown = np.where(alpha & (grown == 0) & (n > 0), n, grown)
+        if (grown == label).all():
+            break
+        label = grown
+    bird = label == 1
+    # the toes and the outlines around them are painted over
+    hole = bird.copy()
+    for _ in range(4):
+        hole = hole | np.roll(hole, 1, 0) | np.roll(hole, -1, 0) | np.roll(hole, 1, 1) | np.roll(hole, -1, 1)
+    hole &= alpha
+    h, w = label.shape
+    d = np.array(along, float) / hypot(*along)
+    ys, xs = np.nonzero(hole)
+    found = []
+    for sign in (1, -1):
+        dist = np.full(len(xs), -1)
+        colour = np.zeros((len(xs), 4), np.uint8)
+        going = np.ones(len(xs), bool)
+        for k in range(1, w // 6):
+            x = np.round(xs + sign * k * d[0]).astype(int)
+            y = np.round(ys + sign * k * d[1]).astype(int)
+            going &= (x >= 0) & (x < w) & (y >= 0) & (y < h)
+            x, y = x.clip(0, w - 1), y.clip(0, h - 1)
+            going &= alpha[y, x]
+            hit = going & (dist < 0) & (label[y, x] == 2) & ~hole[y, x]
+            dist[hit] = k
+            colour[hit] = a[y[hit], x[hit]]
+        found.append((dist, colour))
+    (d1, c1), (d2, c2) = found
+    inside = (d1 > 0) & (d2 > 0)
+    perch = a.copy()
+    perch[bird] = 0
+    perch[ys[inside], xs[inside]] = np.where((d1 <= d2)[:, None], c1, c2)[inside]
+    return bird, Image.fromarray(perch)
+
+
+def critter_cell(img, width, flip, perch=None):
+    """The animal fitted to width world pixels, facing right, standing on the bottom of a cell.
+    perch: (is_perch, is_bird, along) of split_perch -> (the bird, its perch), the bird's feet over the
+    middle of the cell, so that it turns round on the spot."""
+    img = img.crop(img.getbbox())
+    sprite = fit_width(img, px(width))
     if sprite.height > CRITTER_H:
         sprite = fit_height(sprite, CRITTER_H)
+    parts = [sprite]
+    if perch:
+        bird, seat = split_perch(img, *perch)
+        parts.append(shrink(seat, sprite.size))
+        cover = Image.fromarray(bird.astype(np.uint8) * 255).resize(sprite.size, Image.BOX)
+        mine = np.array(cover) >= 128
+        # where the feet hold on
+        near = np.zeros_like(bird)
+        for dy in range(-3, 4):
+            for dx in range(-3, 4):
+                near |= np.roll(bird, (dy, dx), (0, 1))
+        feet = near & ~bird & (np.array(img)[..., 3] > 0)
+        feet_x = np.nonzero(feet)[1].mean() * sprite.width / img.width
+        a = np.array(sprite)
+        a[~mine] = 0
+        parts[0] = Image.fromarray(a)
     if flip:
-        sprite = sprite.transpose(Image.FLIP_LEFT_RIGHT)
+        parts = [part.transpose(Image.FLIP_LEFT_RIGHT) for part in parts]
     # the sheet's magenta shows through as a pink shadow under the feet
-    p = sprite.load()
-    for y in range(sprite.height * 3 // 4, sprite.height):
-        for x in range(sprite.width):
-            r, g, b, a = p[x, y]
-            if a and r > 90 and b > 60 and g < min(r, b) - 25:
-                p[x, y] = (0, 0, 0, 0)
-    sprite = sprite.crop(sprite.getbbox())
-    cell = Image.new('RGBA', (CRITTER_W, CRITTER_H))
-    cell.paste(sprite, ((CRITTER_W - sprite.width) // 2, CRITTER_H - sprite.height), sprite)
-    return cell
+    for part in parts:
+        p = part.load()
+        for y in range(part.height * 3 // 4, part.height):
+            for x in range(part.width):
+                r, g, b, a = p[x, y]
+                if a and r > 90 and b > 60 and g < min(r, b) - 25:
+                    p[x, y] = (0, 0, 0, 0)
+    box = parts[0].getbbox()
+    for part in parts[1:]:
+        b = part.getbbox()
+        box = (min(box[0], b[0]), min(box[1], b[1]), max(box[2], b[2]), max(box[3], b[3]))
+    x = (CRITTER_W - (box[2] - box[0])) // 2
+    if perch:
+        middle = (sprite.width - feet_x if flip else feet_x) - box[0]
+        x = max(0, min(CRITTER_W - (box[2] - box[0]), round(CRITTER_W / 2 - middle)))
+    cells = []
+    for part in parts:
+        part = part.crop(box)
+        cell = Image.new('RGBA', (CRITTER_W, CRITTER_H))
+        cell.paste(part, (x, CRITTER_H - part.height), part)
+        cells.append(cell)
+    return cells[0] if len(cells) == 1 else tuple(cells)
 
 
 def jump_frames(c):
@@ -1346,7 +1427,18 @@ def jump_frames(c):
 
 def build_critters(dark, mountain, castle):
     o = 1   # a texel
-    crow = critter_cell(dark[3, 2], 22, True)
+
+    def grey(rgb):
+        return rgb.max(-1) - rgb.min(-1)
+
+    def wood(rgb, yf):
+        return (rgb[..., 0] - rgb[..., 2] > 14) & (rgb[..., 0] > 40) & (yf > 0.4)
+
+    def rock(rgb, yf):
+        return (grey(rgb) < 20) & (rgb.max(-1) > 55) & (yf > 0.68)
+
+    crow, branch = critter_cell(dark[3, 2], 22, True, (
+        wood, lambda rgb, yf: ((rgb[..., 2] - rgb[..., 0] >= 6) | (yf < 0.4)) & ~wood(rgb, yf), (2, 1)))
     head = (0.5, 0, 1, 0.42)
     peck = move_part(crow, head, o, px(1))
     caw = move_part(crow, head, 0, -px(0.7))
@@ -1356,12 +1448,13 @@ def build_critters(dark, mountain, castle):
     squirrel = critter_cell(dark[3, 5], 15, True)
     hedgehog = critter_cell(dark[3, 6], 15, True)
     beetle = critter_cell(dark[3, 7], 12, True)
-    eagle = critter_cell(mountain[3, 5], 18, True)
+    eagle, stone = critter_cell(mountain[3, 5], 18, True, (
+        rock, lambda rgb, yf: ((grey(rgb) >= 24) | (yf < 0.6)) & ~rock(rgb, yf), (1, 0)))
     rat = critter_cell(castle[5, 6], 15, True)
     bat = critter_cell(castle[5, 7], 16, False)
     snout = (0.78, 0.35, 1, 1)
     frames = {
-        'crow': [crow] * 5 + [peck, move_part(crow, head, o, px(1.6)), peck] + [crow] * 2 + [caw] * 2
+        'crow': [crow] * 4 + [peck, move_part(crow, head, o, px(1.6)), peck] + [crow] * 2 + [caw] * 2
                 + [crow] * 2 + [tail, crow],
         'frog': jump_frames(frog) + [frog, squash(frog, 0.03, -0.04), squash(frog, 0.05, -0.06), squash(frog, 0.03, -0.04)],
         'snail': [squash(snail, 0.07 * sin(2 * pi * i / 8), -0.03 * sin(2 * pi * i / 8)) for i in range(8)],
@@ -1370,7 +1463,7 @@ def build_critters(dark, mountain, castle):
         'hedgehog': [squash(hedgehog, 0, 0, dy=d) for d in (0, -o, 0, -o)]
                     + [hedgehog, move_part(hedgehog, snout, o, 0), hedgehog, move_part(hedgehog, snout, o, -o)],
         'beetle': [squash(beetle, 0, 0, dx=dx, dy=dy) for dx, dy in ((0, 0), (o, -o), (0, 0), (-o, -o))] + [beetle] * 2,
-        'eagle': [eagle] * 6 + [move_part(eagle, (0.45, 0, 1, 0.38), -px(0.8), 0)] * 3 + [eagle] * 2
+        'eagle': [eagle] * 5 + [move_part(eagle, (0.45, 0, 1, 0.38), -px(0.8), 0)] * 3 + [eagle] * 2
                  + [squash(eagle, 0.05, -0.02), squash(eagle, 0.08, -0.03), squash(eagle, 0.05, -0.02)] + [eagle] * 2,
         'rat': [squash(rat, 0, 0, dy=d) for d in (0, -o, -o * 2, -o)]
                + [rat, move_part(rat, snout, o, 0), rat, move_part(rat, snout, o, -o)],
@@ -1404,12 +1497,18 @@ def build_critters(dark, mountain, castle):
         'hedgehog': ball(hedgehog),
         'snail': keep(snail, (0, 0, 0.64, 0.88)),
     }
+    # drawn under the bird and never turned round with it
+    perches = {'crow': branch, 'eagle': stone}
     sheet = Image.new('RGBA', (CRITTER_W * CRITTER_COLUMNS, CRITTER_H * len(frames)))
     for row, (name, cells) in enumerate(frames.items()):
         CRITTERS[name].update(row=row, frames=len(cells))
         if name in hidden:
             CRITTERS[name]['hideFrame'] = len(cells)
             cells = cells + [hidden[name]]
+        if name in perches:
+            CRITTERS[name]['perchFrame'] = len(cells)
+            cells = cells + [perches[name]]
+        assert len(cells) <= CRITTER_COLUMNS, name
         for i, cell in enumerate(cells):
             sheet.paste(cell, (i * CRITTER_W, row * CRITTER_H))
     return sheet
@@ -1424,6 +1523,7 @@ class Map:
         self.coins = []
         self.doors = []
         self.critters = []
+        self.people = []
 
     def put(self, layer, r, c, tid):
         if not (0 <= r < H and 0 <= c < W):
@@ -1481,11 +1581,16 @@ class Map:
         self.coins.append((r, c))
 
     def door(self, x, y, w, h, target, spawn):
+        """A door to the screen named target (assets/hd/<target>.json), the hero comes out at spawn."""
         self.doors.append((x, y, w, h, target, spawn))
 
     def critter(self, name, x0, x1, feet, face_left=False):
         """An animal living between world x0 and x1 (the same for one that stays) with its feet at y = feet."""
         self.critters.append((name, x0, x1, feet, face_left))
+
+    def person(self, name, x0, x1, feet, **extra):
+        """One of the family or an enemy (people.PEOPLE) between world x0 and x1, feet at y = feet."""
+        self.people.append((name, x0, x1, feet, extra))
 
     def collision_maps(self):
         """World-pixel bitmaps of what Dizzy stands on and of what kills him, as GameMap sees the Main layer."""
@@ -1564,18 +1669,24 @@ class Map:
         for x, y, w, h, target, (sx, sy) in self.doors:
             objects.append({'id': len(objects) + 1, 'name': '', 'type': 'door', 'x': x, 'y': y,
                             'width': w, 'height': h, 'rotation': 0, 'visible': True,
-                            'properties': [{'name': 'target', 'type': 'int', 'value': target},
+                            'properties': [{'name': 'target', 'type': 'string' if isinstance(target, str) else 'int',
+                                            'value': target},
                                            {'name': 'spawnX', 'type': 'int', 'value': sx},
                                            {'name': 'spawnY', 'type': 'int', 'value': sy}]})
         for name, x0, x1, feet, face_left in self.critters:
             spec = CRITTERS[name]
             traits = [{'name': n, 'type': 'string' if n in ('mode', 'react') else 'float' if n == 'speed' else 'int',
                        'value': spec[n]}
-                      for n in ('row', 'frames', 'moving', 'frameMs', 'mode', 'speed', 'react', 'hideFrame', 'burst')
+                      for n in ('row', 'frames', 'moving', 'frameMs', 'mode', 'speed', 'react', 'hideFrame', 'perchFrame', 'burst')
                       if n in spec]
             traits.append({'name': 'faceLeft', 'type': 'bool', 'value': face_left})
             objects.append({'id': len(objects) + 1, 'name': name, 'type': 'critter', 'x': x0, 'y': feet - 16,
                             'width': x1 - x0, 'height': 16, 'rotation': 0, 'visible': True, 'properties': traits})
+        import people
+        for name, x0, x1, feet, extra in self.people:
+            objects.append({'id': len(objects) + 1, 'name': people.PEOPLE[name]['name'], 'type': 'npc',
+                            'x': x0, 'y': feet - 16, 'width': max(1, x1 - x0), 'height': 16, 'rotation': 0,
+                            'visible': True, 'properties': people.traits(name, extra)})
         layers.append({'id': 6, 'name': 'Items', 'type': 'objectgroup', 'draworder': 'topdown', 'x': 0, 'y': 0,
                        'opacity': 1, 'visible': True, 'objects': objects})
         layers.append({'id': 7, 'name': 'Hero', 'type': 'objectgroup', 'draworder': 'topdown', 'x': 0, 'y': 0,
@@ -1598,255 +1709,7 @@ class Map:
 STAND = GROUND_ROW * 16 - 22    # y of a hero standing on the ground
 
 
-def meadow(packer, oak):
-    m = Map(packer)
-    creek = (25, 26)
-    m.ground('g_meadow', [c for c in range(W) if c not in creek])
-    m.water('water', creek)
-
-    # the great oak: its ring row is solid, the rest is scenery
-    tree_col = 2
-    base, w, h = packer.blocks['oak']
-    for dr in range(h):
-        for dc in range(w):
-            tid = base + dr * COLUMNS + dc
-            m.put('Main' if tid in packer.meta else 'Back', dr, tree_col + dc, tid)
-    ring_cols = [tree_col + c for c in oak['ring_cols']]
-
-    # stepping stones up to the ring: at most 32 px apart, zigzagging away from the tree
-    ground, deck = GROUND_ROW * 16, oak['deck_y']
-    steps = max(1, ceil((ground - deck) / 32)) - 1
-    for i in range(1, steps + 1):
-        row = int((ground - (ground - deck) * i / (steps + 1)) // 16)
-        col = ring_cols[-1] + 2 + 3 * (steps - i)
-        m.platform('ledge', row, col, col + 1)
-        m.coin(row - 1, col)
-
-    m.block('Back', 'bush_small', 12, 0)
-    m.block('Back', 'flowers', 12, 10)
-    m.block('Back', 'bush_big', 12, 14)
-    m.block('Back', 'mushrooms', 12, 17)
-    m.block('Back', 'fern', 12, 20)
-    m.block('Back', 'stump', 12, 22)
-    m.block('Back', 'grass_tall', 12, 24)
-    m.block('Back', 'flowers', 12, 27)
-    m.block('Main', 'boulder', 12, 28)
-    m.block('Main', 'campfire', 12, 34)
-    m.block('Back', 'sign', 12, 38)
-
-    # floating logs from the boulder up over the campfire, 32 px per step
-    m.block('Main', 'log', 10, 31)
-    m.block('Main', 'log', 8, 35)
-    m.platform('ledge', 6, 37, 39)
-    m.hang('Back', 'lantern', 7, 38)
-
-    m.coin(oak['deck_row'] - 1, ring_cols[0] + 1)
-    m.coin(12, 12)
-    m.coin(12, 16)
-    m.coin(10, 25)
-    m.coin(9, 32)
-    m.coin(10, 35)
-    m.coin(7, 36)
-    m.coin(5, 38)
-    m.coin(5, 39)
-
-    m.critter('squirrel', ring_cols[0] * 16 + 8, (ring_cols[-1] + 1) * 16 - 8, oak['deck_y'])
-    m.critter('hedgehog', 130, 330, GROUND_ROW * 16)
-    m.critter('snail', 362, 392, GROUND_ROW * 16)
-    m.critter('beetle', 590, 630, GROUND_ROW * 16)
-    return m, m.to_json('meadow_bg.png', (4, STAND), '#7fb8e8', props=[('title', 'ДУБОВЫЙ ЛУГ'), ('ambient', 'leaves'), ('sound', 'forest')])
-
-
-def darkforest(packer):
-    m = Map(packer)
-    swamp = (11, 12, 14, 15)
-    m.ground('g_df', [c for c in range(W) if c not in swamp and c != 13])
-    m.water('df_swamp', swamp)
-    m.put('Main', GROUND_ROW, 13, packer.tile('df_stone'))
-    m.deep_water('df_swamp', 13)
-
-    m.block('Back', 'df_spooky', 12, -1)
-    m.block('Back', 'df_spruce', 12, 16)
-    m.block('Back', 'df_oak', 12, 28)
-    m.hang('Back', 'df_web', 0, 9)
-    m.hang('Back', 'df_vine', 0, 13)
-    m.hang('Back', 'df_moss', 0, 20)
-    m.hang('Back', 'df_vine', 0, 26)
-    m.hang('Back', 'df_lantern', 3, 33)
-
-    m.block('Back', 'df_fern', 12, 1)
-    m.block('Back', 'df_bluecap', 12, 4)
-    m.block('Back', 'df_daisies', 12, 7)
-    m.block('Back', 'df_cattails', 12, 9)
-    m.block('Back', 'df_cattails', 12, 16)
-    m.block('Back', 'df_grass', 12, 18)
-    m.block('Back', 'df_toadstool', 12, 21)
-    m.block('Back', 'df_bluebells', 12, 23)
-    m.block('Main', 'df_hollow', 12, 25)
-    m.block('Back', 'df_violets', 12, 29)
-    m.block('Back', 'df_berries', 12, 30)
-    m.block('Back', 'df_shrooms', 12, 31)
-    m.block('Back', 'df_hut', 12, 35)
-    m.block('Back', 'df_cauldron', 12, 37)
-    m.block('Back', 'df_sign', 12, 39)
-
-    m.critter('frog', 100, 168, GROUND_ROW * 16)
-    m.critter('crow', 95, 95, 100)
-    m.critter('snail', 25 * 16 + 8, 27 * 16 - 8, m.top('df_hollow', 12))
-    m.critter('hedgehog', 280, 390, GROUND_ROW * 16)
-    m.critter('beetle', 455, 525, GROUND_ROW * 16)
-
-    # a climb along mossy ledges into the canopy and down again
-    m.platform('df_ledge', 11, 18, 19)
-    m.platform('df_ledge', 9, 21, 23)
-    m.platform('df_ledge', 7, 25, 26)
-    m.platform('df_ledge', 9, 29, 30)
-    m.platform('df_ledge', 11, 33, 34)
-    m.block('Back', 'df_owl', 8, 23)
-
-    m.coin(12, 5)
-    m.coin(12, 13)
-    m.coin(10, 19)
-    m.coin(8, 21)
-    m.coin(8, 22)
-    m.coin(6, 25)
-    m.coin(6, 26)
-    m.coin(4, 26)
-    m.coin(8, 30)
-    m.coin(10, 34)
-    m.coin(12, 37)
-    return m, m.to_json('darkforest_bg.png', (4, STAND), '#0e1d1c', props=[('title', 'ДРЕМУЧИЙ ЛЕС'), ('ambient', 'fireflies'), ('sound', 'night')])
-
-
-def mountains(packer):
-    m = Map(packer)
-    bridge = range(14, 14 + BRIDGE_TILES)
-    m.ground('g_mt', [c for c in range(W) if c not in bridge])
-    for c in bridge:
-        m.put('Main', GROUND_ROW, c, packer.tile('cs_plank'))
-    m.block('Back', 'mt_post_l', 12, bridge[0] - 1)
-    m.block('Back', 'mt_post_r', 12, bridge[-1] + 1)
-    m.block('Back', 'mt_rope', 12, bridge[0] - 1)
-
-    m.block('Back', 'mt_sign', 12, 1)
-    m.block('Back', 'mt_edelweiss', 12, 3)
-    m.block('Back', 'mt_heather', 12, 5)
-    m.block('Main', 'mt_spikes', 12, 8)
-    m.block('Back', 'mt_sapling', 12, 10)
-    m.block('Back', 'mt_drybush', 12, 21)
-
-    # a rock pass: 32 px steps up to the snowy top and down again, climbable both ways
-    for c in (22, 23, 28, 29):
-        m.put('Main', 11, c, packer.tile('mt_rock_grass'))
-        m.put('Main', 12, c, packer.tile('mt_rock'))
-    for c in range(24, 28):
-        m.put('Main', 9, c, packer.tile('mt_rock_snow'))
-        for r in (10, 11, 12):
-            m.put('Main', r, c, packer.tile('mt_rock'))
-    m.block('Back', 'mt_goat', 10, 22)
-    m.block('Back', 'mt_flags', 8, 24)
-    m.block('Back', 'mt_bell', 8, 27)
-
-    m.block('Back', 'mt_snow', 12, 30)
-    m.block('Main', 'mt_icespikes', 12, 33)
-    m.block('Back', 'mt_cairn', 12, 31)
-    m.block('Back', 'mt_tent', 12, 35)
-    m.block('Back', 'mt_firepit', 12, 38)
-
-    m.coin(12, 4)
-    m.coin(10, 8)
-    m.coin(12, 15)
-    m.coin(12, 18)
-    m.coin(10, 22)
-    m.coin(8, 25)
-    m.coin(8, 26)
-    m.coin(6, 26)
-    m.coin(10, 29)
-    m.coin(10, 33)
-
-    m.critter('eagle', 464, 464, 11 * 16)
-    return m, m.to_json('mountains_bg.png', (4, STAND), '#6fa8e0', props=[('title', 'СНЕЖНЫЙ ПЕРЕВАЛ'), ('ambient', 'snow'), ('sound', 'wind')])
-
-
-def castle(packer, gate):
-    m = Map(packer)
-    moat = (9, 10)
-    m.ground('g_cs', [c for c in range(W) if c not in moat])
-    m.water('cs_moat', moat)
-
-    facade_col = 16
-    m.block('Back', 'cs_facade', 12, facade_col)
-    gate_x = round(facade_col * 16 + gate / S)
-    m.door(gate_x - 20, GROUND_ROW * 16 - 48, 40, 48, 4, (56, STAND))
-    m.block('Back', 'torch', 11, (gate_x - 40) // 16)
-    m.block('Back', 'torch', 11, (gate_x + 28) // 16)
-
-    m.block('Back', 'cs_flag', 12, 0)
-    m.platform('cs_ledge', 10, 2, 4)
-    m.platform('cs_ledge', 8, 6, 7)
-    m.block('Back', 'cs_barrel', 12, 6)
-    m.block('Back', 'cs_crate', 12, 12)
-    m.block('Back', 'cs_sack', 12, 14)
-    m.block('Main', 'cs_spikes', 12, 36)
-    m.block('Back', 'cs_gargoyle', 12, 38)
-
-    m.coin(9, 3)
-    m.coin(9, 4)
-    m.coin(7, 6)
-    m.coin(7, 7)
-    m.coin(5, 7)
-    m.coin(10, 9)
-    m.coin(12, 13)
-    m.coin(12, 34)
-    m.coin(10, 36)
-
-    m.critter('rat', 270, 560, GROUND_ROW * 16)
-    m.critter('bat', 40, 240, 70)
-    level = m.to_json('castle_bg.png', (4, STAND), '#3b2a5a', props=[('title', 'ЗАМОК'), ('ambient', 'petals'), ('sound', 'breeze'), ('exitRight', False)])
-    return m, level, gate_x
-
-
-def hall(packer, gate_x):
-    m = Map(packer)
-    m.ground('g_cs', range(W))
-
-    m.block('Back', 'cs_door', 12, 1)
-    m.door(16, GROUND_ROW * 16 - 48, 32, 48, 3, (gate_x - 12, STAND))
-    m.block('Back', 'torch', 10, 4)
-    m.hang('Back', 'cs_banner_red', 1, 7)
-    m.block('Back', 'cs_armor', 12, 5)
-    m.platform('cs_ledge', 10, 8, 10)
-    m.platform('cs_ledge', 8, 12, 14)
-    m.platform('cs_ledge', 6, 16, 18)
-    m.block('Back', 'cs_chest', 5, 18)
-    m.hang('Back', 'cs_chandelier', 0, 20)
-    m.block('Back', 'torch', 10, 20)
-    m.block('Main', 'cs_spikes', 12, 22)
-    m.block('Main', 'cs_spikes', 12, 23)
-    m.block('Back', 'cs_bookshelf', 12, 25)
-    m.block('Back', 'cs_table', 12, 28)
-    m.block('Back', 'cs_candle', 11, 28)
-    m.hang('Back', 'cs_banner_blue', 1, 31)
-    m.block('Back', 'torch', 10, 30)
-    m.block('Back', 'cs_cage', 12, 31)
-    m.block('Back', 'cs_throne', 12, 34)
-    m.block('Back', 'cs_lever', 12, 37)
-    m.hang('Back', 'cs_ivy', 0, 38)
-
-    m.coin(12, 6)
-    m.coin(9, 9)
-    m.coin(7, 13)
-    m.coin(5, 16)
-    m.coin(5, 17)
-    m.coin(10, 22)
-    m.coin(10, 23)
-    m.coin(12, 27)
-    m.coin(12, 33)
-
-    m.critter('rat', 120, 330, GROUND_ROW * 16)
-    m.critter('bat', 400, 600, 64)
-    level = m.to_json('hall_bg.png', (56, STAND), '#151018', props=[('title', 'ТРОННЫЙ ЗАЛ'), ('ambient', 'dust'), ('sound', 'dungeon'), ('exitLeft', False), ('exitRight', False)])
-    return m, level
+# the screens are laid out in regions.py and halloween.py
 
 
 # ---------------------------------------------------------------- preview
@@ -1894,25 +1757,23 @@ def main():
 
     packer, oak, gate, critters = build_tileset(fx_cells)
     critters.save(OUT / 'critters.png')
+    import people
+    sheet = people.build_people()
+    sheet.save(OUT / 'people.png')
+    big = Image.new('RGBA', sheet.size, (90, 120, 150, 255))
+    big.alpha_composite(sheet)
+    big.save(PREVIEW / 'people.png')
     tiles = packer.image()
     tiles.save(OUT / 'tiles.png')
     json.dump(packer.tileset_json(tiles.height // T), open(OUT / 'tiles.json', 'w', encoding='utf-8'), indent=1)
 
-    backdrops = {
-        'meadow': build_backdrop('meadow', 'forest_bg_raw.jpg', 0.8),
-        'darkforest': build_backdrop('darkforest', 'bg_darkforest_raw.jpg', 0.6),
-        'mountains': build_backdrop('mountains', 'bg_mountains_raw.jpg', 0.5),
-        'castle': build_backdrop('castle', 'bg_castle_raw.jpg', 0.5),
-        'hall': build_backdrop('hall', 'bg_hall_raw.jpg', 0.4),
-    }
-    m_castle, l_castle, gate_x = castle(packer, gate)
-    screens = {
-        'meadow': meadow(packer, oak),
-        'darkforest': darkforest(packer),
-        'mountains': mountains(packer),
-        'castle': (m_castle, l_castle),
-        'hall': hall(packer, gate_x),
-    }
+    import regions
+    import halloween
+    screens, backdrops = {}, {}
+    overworld, gate_x = regions.build(packer, Map, oak, gate)
+    for name, (m, level, backdrop) in (overworld | halloween.build(packer, Map)).items():
+        screens[name] = (m, level)
+        backdrops[name] = backdrop
     for name, (m, level) in screens.items():
         backdrops[name].save(OUT / f'{name}_bg.png')
         json.dump(level, open(OUT / f'{name}.json', 'w', encoding='utf-8'))

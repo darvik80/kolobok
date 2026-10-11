@@ -7,6 +7,7 @@ namespace {
     constexpr float WIDTH = 640.0f;
     constexpr float GROUND = 210.0f;
     constexpr int FX_LEAF = 5;
+    constexpr float MIST_FOG = 50.0f;     // motes of mist this big are fog, smaller ones are wisps
 
     const SDL_Color LEAF_COLORS[]{{235, 140, 50, 255}, {240, 195, 70, 255}, {200, 90, 40, 255}, {160, 190, 70, 255}};
     const SDL_Color PETAL_COLORS[]{{255, 175, 195, 255}, {255, 215, 225, 255}, {240, 140, 170, 255}};
@@ -23,6 +24,8 @@ namespace {
                 return 90;
             case Ambience::DUST:
                 return 32;
+            case Ambience::MIST:
+                return 34;
             default:
                 return 0;
         }
@@ -38,7 +41,8 @@ void Ambience::setup(std::string_view kind, uint32_t seed) {
           : kind == "petals" ? PETALS
           : kind == "fireflies" ? FIREFLIES
           : kind == "snow" ? SNOW
-          : kind == "dust" ? DUST : NONE;
+          : kind == "dust" ? DUST
+          : kind == "mist" ? MIST : NONE;
     _seed = seed | 1u;
     _motes.resize(countOf(_kind));
     for (auto &mote: _motes) {
@@ -85,6 +89,25 @@ void Ambience::spawn(Mote &m, bool anywhere) {
             m.size = random(2.5f, 4.5f);
             m.color = {255, 225, 175, 255};
             break;
+        case MIST:
+            if (random(0.0f, 1.0f) < 0.7f) {
+                // a bank of fog drifting low over the ground
+                m.size = random(MIST_FOG, 120.0f);
+                m.x = random(-m.size / 2, WIDTH + m.size / 2);
+                m.y = random(165.0f, GROUND + 4.0f);
+                m.vx = random(0.04f, 0.16f);
+                m.vy = 0;
+                m.color = {165, 180, 225, 255};
+            } else {
+                // a will-o'-the-wisp: wanders and blinks like a firefly, cold green
+                m.x = random(10.0f, WIDTH - 10.0f);
+                m.y = random(70.0f, GROUND - 12.0f);
+                m.vx = random(0.5f, 1.1f);
+                m.vy = random(0.6f, 1.3f);
+                m.size = random(9.0f, 13.0f);
+                m.color = {120, 255, 190, 255};
+            }
+            break;
         default:
             break;
     }
@@ -102,6 +125,16 @@ void Ambience::update(GameContext &ctx) {
                     spawn(m, false);
                 }
                 break;
+            case MIST:
+                if (m.size >= MIST_FOG) {
+                    m.x += m.vx;
+                    m.y += 0.04f * std::sin(t * 0.5f + m.phase);
+                    if (m.x - m.size / 2 > WIDTH) {
+                        m.x = -m.size / 2;
+                    }
+                    break;
+                }
+                [[fallthrough]];
             case FIREFLIES:
                 // wander around a slowly drifting point
                 m.x += 0.25f * std::sin(t * m.vx + m.phase);
@@ -159,7 +192,17 @@ void Ambience::draw(GameContext &ctx) {
     SDL_Rect src{0, 0, glow.getWidth(), glow.getHeight()};
     for (const auto &m: _motes) {
         float alpha, size = m.size;
+        if (_kind == MIST && m.size >= MIST_FOG) {
+            // fog is a flat, faint veil that breathes slowly
+            glow.setBlendMode(SDL_BLENDMODE_BLEND);
+            glow.setColor(m.color.r, m.color.g, m.color.b);
+            glow.setAlpha(byte(0.2f + 0.07f * std::sin(t * 0.7f + m.phase)));
+            glow.draw(ctx, src, SDL_FRect{m.x - size / 2, m.y - size * 0.2f, size, size * 0.4f});
+            glow.setBlendMode(SDL_BLENDMODE_ADD);
+            continue;
+        }
         switch (_kind) {
+            case MIST:
             case FIREFLIES: {
                 float b = std::sin(t * m.vy + m.phase);
                 alpha = b > 0 ? b * b : 0.0f;
@@ -177,7 +220,7 @@ void Ambience::draw(GameContext &ctx) {
         glow.setColor(m.color.r, m.color.g, m.color.b);
         glow.setAlpha(byte(alpha));
         glow.draw(ctx, src, SDL_FRect{m.x - size / 2, m.y - size / 2, size, size});
-        if ((_kind == FIREFLIES && alpha > 0.05f) || _kind == SNOW) {
+        if (((_kind == FIREFLIES || _kind == MIST) && alpha > 0.05f) || _kind == SNOW) {
             // the bright body inside the halo
             float core = _kind == SNOW ? m.size * 1.2f : 2.4f;
             glow.setColor(_kind == SNOW ? 255 : 250, 255, _kind == SNOW ? 255 : 210);

@@ -6,7 +6,8 @@
 
 struct GameContext;
 
-// Life in the air of a screen: falling leaves or petals, fireflies, snow, dust in the light
+// Life in the air of a screen: falling leaves or petals, fireflies, snow, dust in the light,
+// fog creeping over the ground with ghostly lights in it
 class Ambience {
 public:
     enum Kind {
@@ -16,6 +17,7 @@ public:
         FIREFLIES,
         SNOW,
         DUST,
+        MIST,
     };
 
     void setup(std::string_view kind, uint32_t seed);

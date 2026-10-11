@@ -8,6 +8,7 @@
 #include <nlohmann/json.hpp>
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <fstream>
 
 namespace {
@@ -63,7 +64,6 @@ std::error_code GameMap::load(GameContext &ctx, std::string_view path) {
         }
     }
 
-    std::shared_ptr<Texture> familyTexture;
     for (const auto &layer: mapJson["layers"]) {
         const auto name = layer.value("name", "");
         const auto type = layer.value("type", "");
@@ -85,24 +85,6 @@ std::error_code GameMap::load(GameContext &ctx, std::string_view path) {
             for (const auto &obj: layer["objects"]) {
                 _spawn = SDL_Point{int(obj["x"].get<double>()), int(obj["y"].get<double>())};
             }
-        } else if (type == "objectgroup" && name == "Family") {
-            if (!familyTexture) {
-                familyTexture = std::make_shared<Texture>();
-                familyTexture->load(ctx, "assets/images/family.png", SDL_Color{0x51, 0xa2, 0xf3});
-            }
-            for (const auto &obj: layer["objects"]) {
-                int sprite = 0;
-                std::string text;
-                for (const auto &prop: obj.value("properties", nlohmann::json::array())) {
-                    if (prop["name"] == "sprite") {
-                        sprite = prop["value"].get<int>();
-                    } else if (prop["name"] == "text") {
-                        text = prop["value"].get<std::string>();
-                    }
-                }
-                _family.emplace_back(familyTexture, obj.value("name", ""), text, sprite,
-                                     int(obj["x"].get<double>()), int(obj["y"].get<double>()));
-            }
         } else if (type == "objectgroup" && name == "Items") {
             loadObjects(ctx, layer);
         }
@@ -123,11 +105,7 @@ std::error_code GameMap::load(GameContext &ctx, std::string_view path) {
     }
     nlohmann::json tilesetJson;
     tilesetFile >> tilesetJson;
-    // the classic tileset points at the original BMP, the game ships its PNG copy
-    std::string image = "assets/images/tiles.png";
-    if (tilesetJson.contains("image") && tilesetJson["image"].get<std::string>() != "images/tiles.BMP") {
-        image = "assets/" + tilesetJson["image"].get<std::string>();
-    }
+    std::string image = "assets/" + tilesetJson.value("image", std::string("hd/tiles.png"));
     _tileSet = std::make_unique<TileSet>(ctx, tilesetJson, image);
     findHazards();
     findLights();
@@ -254,10 +232,11 @@ void GameMap::loadObjects(GameContext &ctx, const nlohmann::json &layer) {
                 _coins.push_back(Coin{key, rect});
             }
         } else if (type == "door") {
-            Door door{rect, 0, SDL_Point{0, 0}};
+            Door door{rect, "", SDL_Point{0, 0}};
             for (const auto &prop: obj.value("properties", nlohmann::json::array())) {
                 if (prop["name"] == "target") {
-                    door.target = prop["value"].get<int>();
+                    const auto &value = prop["value"];
+                    door.target = value.is_string() ? value.get<std::string>() : std::to_string(value.get<int>());
                 } else if (prop["name"] == "spawnX") {
                     door.spawn.x = prop["value"].get<int>();
                 } else if (prop["name"] == "spawnY") {
@@ -291,6 +270,8 @@ void GameMap::loadObjects(GameContext &ctx, const nlohmann::json &layer) {
                     spec.react = Critter::parseReact(value.get<std::string>());
                 } else if (name == "hideFrame") {
                     spec.hideFrame = value.get<int>();
+                } else if (name == "perchFrame") {
+                    spec.perchFrame = value.get<int>();
                 } else if (name == "burst") {
                     spec.burst = value.get<int>();
                 }
@@ -304,17 +285,88 @@ void GameMap::loadObjects(GameContext &ctx, const nlohmann::json &layer) {
                 _critterSheet->setSmooth();
             }
             _critters.emplace_back(spec);
+        } else if (type == "npc") {
+            Npc::Spec spec;
+            spec.name = obj.value("name", "");
+            spec.minX = float(rect.x);
+            spec.maxX = float(rect.x + rect.w);
+            spec.y = float(rect.y + rect.h);
+            for (const auto &prop: obj.value("properties", nlohmann::json::array())) {
+                const auto &name = prop["name"];
+                const auto &value = prop["value"];
+                if (name == "row") {
+                    spec.row = value.get<int>();
+                } else if (name == "idle") {
+                    spec.idle = value.get<int>();
+                } else if (name == "action") {
+                    spec.action = value.get<int>();
+                } else if (name == "frameMs") {
+                    spec.frameMs = value.get<uint32_t>();
+                } else if (name == "mode") {
+                    spec.mode = Npc::parseMode(value.get<std::string>());
+                } else if (name == "hostile") {
+                    spec.hostile = value.get<bool>();
+                } else if (name == "hide") {
+                    spec.hide = value.get<bool>();
+                } else if (name == "speed") {
+                    spec.speed = value.get<float>();
+                } else if (name == "bodyW") {
+                    spec.bodyW = value.get<float>();
+                } else if (name == "bodyH") {
+                    spec.bodyH = value.get<float>();
+                } else if (name == "glowX") {
+                    spec.glowX = value.get<float>();
+                    spec.glow = true;
+                } else if (name == "glowY") {
+                    spec.glowY = value.get<float>();
+                } else if (name == "glowColor") {
+                    spec.glowColor = parseColor(value.get<std::string>(), spec.glowColor);
+                } else if (name == "glowR") {
+                    spec.glowR = value.get<float>();
+                } else if (name == "facing") {
+                    spec.facing = value.get<int>();
+                } else if (name == "text") {
+                    // lines separated by '|'
+                    std::string text = value.get<std::string>();
+                    for (size_t start = 0; start <= text.size();) {
+                        size_t end = std::min(text.find('|', start), text.size());
+                        spec.lines.emplace_back(text.substr(start, end - start));
+                        start = end + 1;
+                    }
+                } else if (name == "spots") {
+                    // "x,y;x,y": feet positions
+                    std::string text = value.get<std::string>();
+                    for (size_t start = 0; start < text.size();) {
+                        size_t end = std::min(text.find(';', start), text.size());
+                        float x = 0, y = 0;
+                        if (std::sscanf(text.substr(start, end - start).c_str(), "%f,%f", &x, &y) == 2) {
+                            spec.spots.push_back(SDL_FPoint{x, y});
+                        }
+                        start = end + 1;
+                    }
+                }
+            }
+            if (!_peopleSheet) {
+                _peopleSheet = std::make_shared<Texture>();
+                if (_peopleSheet->load(ctx, "assets/hd/people.png")) {
+                    _peopleSheet.reset();
+                    continue;
+                }
+                _peopleSheet->setSmooth();
+            }
+            _people.emplace_back(std::move(spec));
         }
     }
 }
 
 void GameMap::update(GameContext &ctx) {
-    for (auto &npc: _family) {
-        npc.update(ctx);
-    }
     _ambience.update(ctx);
     for (auto &critter: _critters) {
         critter.update(ctx);
+    }
+    ctx.danger = false;
+    for (auto &npc: _people) {
+        npc.update(ctx);
     }
     if (ctx.audio) {
         // flames crackle: the nearest, biggest one sets how loud
@@ -419,8 +471,10 @@ void GameMap::draw(GameContext &ctx) {
             critter.draw(ctx, *_critterSheet);
         }
     }
-    for (const auto &npc: _family) {
-        npc.draw(ctx);
+    if (_peopleSheet) {
+        for (const auto &npc: _people) {
+            npc.draw(ctx, *_peopleSheet);
+        }
     }
     if (ctx.fx) {
         for (const auto &coin: _coins) {
@@ -443,8 +497,9 @@ void GameMap::drawOverlay(GameContext &ctx) {
     }
     _ambience.draw(ctx);
     drawLights(ctx);
-    for (const auto &npc: _family) {
-        npc.drawOverlay(ctx);
+    bool hushed = std::any_of(_people.begin(), _people.end(), [](const Npc &npc) { return npc.talking(); });
+    for (const auto &npc: _people) {
+        npc.drawOverlay(ctx, hushed);
     }
     if (auto door = doorAt(ctx.playerRect); door && ctx.font) {
         constexpr int SIZE = 6;

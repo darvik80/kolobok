@@ -8,4 +8,10 @@ wind1.wav               Luke.RUSTLTD, "wind1"              https://opengameart.o
 wind_woosh_loop.ogg     SketchMan3, "wind whoosh loop"     https://opengameart.org/content/wind-whoosh-loop
 dungeon_ambient_1.ogg   JaggedStone, "Loopable Dungeon Ambience"
                                                            https://opengameart.org/content/loopable-dungeon-ambience
-fire-1.ogg              AntumDeluge, "Fire Crackling"      https://opengameart.org/content/fire-crackling
+crackling_flames.ogg    NickTayloe, "Crackling Flames (loop)"
+                                                           https://freesound.org/people/NickTayloe/sounds/813328/
+
+../music/main.ogg       "Sunlight on the Meadow" (loop) - NOT CC0: supplied by the project owner,
+                        generated with Google Generative AI (C2PA manifest, SynthID watermark);
+                        author/licence not stated. Source: art/music_raw/Sunlight_on_the_Meadow.mp3
+                        (trimmed trailing silence, loudness-normalised to -14 LUFS, Vorbis q5).

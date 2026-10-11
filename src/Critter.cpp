@@ -226,5 +226,9 @@ void Critter::draw(GameContext &ctx, Texture &sheet) const {
     // on whole texels: between them the smooth filter would blur the picture
     auto snap = [](float v) { return std::round(v * float(SCENE_SCALE)) / float(SCENE_SCALE); };
     SDL_FRect dst{snap(_x - CELL_W / 2), snap(_spec.y - _lift - CELL_H), CELL_W, CELL_H};
+    if (_spec.perchFrame >= 0) {
+        SDL_Rect perch{_spec.perchFrame * cw, _spec.row * ch, cw, ch};
+        sheet.draw(ctx, perch, dst, SDL_FLIP_NONE);
+    }
     sheet.draw(ctx, src, dst, _dir < 0 ? SDL_FLIP_HORIZONTAL : SDL_FLIP_NONE);
 }

@@ -14,16 +14,49 @@ namespace {
 }
 
 void ScreenManager::loadScreens() {
+    // regions of two or three screens in one style, walked through left to right;
+    // a screen whose edge leads nowhere closes it with the exitLeft / exitRight map property
     _screens = {
+            // the oak meadow
             "assets/hd/meadow.json",
+            "assets/hd/meadow_edge.json",
+            "assets/hd/meadow_creek.json",
+            // the dark forest
             "assets/hd/darkforest.json",
+            "assets/hd/darkforest_thicket.json",
+            "assets/hd/darkforest_glade.json",
+            // the snowy pass
+            "assets/hd/mountains_foot.json",
             "assets/hd/mountains.json",
+            // the castle outside, the gate is a door to its halls
+            "assets/hd/castle_moat.json",
             "assets/hd/castle.json",
             "assets/hd/hall.json",
+            "assets/hd/hall_throne.json",
+            // the Halloween region, entered by the gate in the dark forest
+            "assets/hd/pumpkins.json",
+            "assets/hd/pogost.json",
+            "assets/hd/boloto.json",
     };
 }
 
+int ScreenManager::indexOf(const std::string &screen) const {
+    auto path = "assets/hd/" + screen + ".json";
+    auto it = std::find(_screens.begin(), _screens.end(), path);
+    if (it != _screens.end()) {
+        return int(it - _screens.begin());
+    }
+    if (!screen.empty() && std::all_of(screen.begin(), screen.end(), [](char c) { return c >= '0' && c <= '9'; })) {
+        return std::stoi(screen);
+    }
+    return -1;
+}
+
 bool ScreenManager::load(GameContext &ctx, int index) {
+    if (index < 0 || index >= (int) _screens.size()) {
+        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "No screen %d", index);
+        return false;
+    }
     auto map = std::make_shared<GameMap>();
     if (auto err = map->load(ctx, _screens.at(index))) {
         SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Failed to load screen %s", _screens.at(index).c_str());
@@ -58,7 +91,7 @@ void ScreenManager::update(GameContext &ctx, Player &player) {
     if (enter) {
         if (auto door = _map->doorAt(ctx.playerRect)) {
             auto spawn = door->spawn;
-            if (load(ctx, door->target)) {
+            if (load(ctx, indexOf(door->target))) {
                 player.placeAt(spawn.x, spawn.y);
             }
             return;

@@ -291,7 +291,7 @@ void Player::update(GameContext &ctx) {
     moveVertical(ctx);
 
     auto touch = probe(ctx, SDL_Rect{_x + HB_X + DAMAGE_INSET, _y + HB_Y, HB_W - 2 * DAMAGE_INSET, HB_H + 1});
-    if (touch.damage || _y >= SCREEN_HEIGHT) {
+    if (touch.damage || _y >= SCREEN_HEIGHT || ctx.danger) {
         die(touch.damage ? touch.hazard : HAZARD_NONE);
     }
 

@@ -67,7 +67,7 @@ Audio::Audio() {
             }
         }
     }
-    if ((_fire = load("fire-1.ogg"))) {
+    if ((_fire = load("crackling_flames.ogg"))) {
         Mix_VolumeChunk(_fire, volumeOf(FIRE_VOLUME));
         Mix_Volume(FIRE, 0);
         Mix_PlayChannel(FIRE, _fire, -1);

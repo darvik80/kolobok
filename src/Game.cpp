@@ -24,7 +24,7 @@ bool AutoPilot::parse(int argc, char *argv[]) {
         std::string arg = argv[i];
         auto next = [&]() -> std::string { return i + 1 < argc ? argv[++i] : ""; };
         if (arg == "--screen") {
-            screen = std::stoi(next());
+            screen = next();
         } else if (arg == "--pos") {
             pos.x = std::stoi(next());
             pos.y = std::stoi(next());
@@ -178,7 +178,7 @@ int Game::run() {
 
     ScreenManager screenManager;
     screenManager.loadScreens();
-    if (!screenManager.load(ctx, _auto.screen)) {
+    if (!screenManager.load(ctx, screenManager.indexOf(_auto.screen))) {
         return 1;
     }
 

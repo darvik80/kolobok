@@ -52,6 +52,8 @@ struct GameContext {
     std::shared_ptr<Font> font;
     // Player hitbox, NPCs use it to notice Dizzy
     SDL_Rect playerRect{};
+    // an enemy touches the hero this tick
+    bool danger{false};
     // Whether Dizzy may walk off the screen edge to a neighbour screen
     bool exitLeft{false};
     bool exitRight{false};
