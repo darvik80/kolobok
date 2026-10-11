@@ -1,0 +1,48 @@
+#include "Hud.h"
+#include "GameContext.h"
+#include "Font.h"
+#include "Texture.h"
+#include <string>
+
+namespace {
+    void panel(SDL_Renderer *renderer, SDL_Rect rect, bool goldTop) {
+        SDL_SetRenderDrawColor(renderer, 0x1b, 0x14, 0x24, 0xff);
+        SDL_RenderFillRect(renderer, &rect);
+        SDL_SetRenderDrawColor(renderer, 0xc8, 0x9b, 0x3c, 0xff);
+        SDL_Rect line{rect.x, goldTop ? rect.y : rect.y + rect.h - 2, rect.w, 2};
+        SDL_RenderFillRect(renderer, &line);
+    }
+}
+
+void Hud::draw(GameContext &ctx) {
+    auto *renderer = ctx.renderer;
+    panel(renderer, SDL_Rect{0, 0, VIEW_W, WORLD_Y}, false);
+    panel(renderer, SDL_Rect{0, WORLD_Y + WORLD_H, VIEW_W, VIEW_H - WORLD_Y - WORLD_H}, true);
+
+    constexpr int TEXT = 12;
+    constexpr int ICON = 20;
+    drawCoin(ctx, SDL_FRect{12, (WORLD_Y - ICON) / 2.0f, ICON, ICON}, float(ctx.millis) / 2000.0f);
+    if (!ctx.font) {
+        return;
+    }
+    ctx.font->draw(ctx, std::to_string(ctx.coins), 12 + ICON + 6, (WORLD_Y - TEXT) / 2, TEXT);
+    ctx.font->draw(ctx, ctx.title, (VIEW_W - ctx.font->width(ctx.title, TEXT)) / 2, (WORLD_Y - TEXT) / 2, TEXT);
+
+    // the bag: empty for now, items for the puzzles go here
+    int top = WORLD_Y + WORLD_H;
+    const char *label = "КОТОМКА";
+    constexpr int SLOT = 36;
+    constexpr int GAP = 8;
+    int slotsW = BAG_SLOTS * SLOT + (BAG_SLOTS - 1) * GAP;
+    int x0 = (VIEW_W - slotsW) / 2;
+    ctx.font->draw(ctx, label, (VIEW_W - ctx.font->width(label, 8)) / 2, top + 8, 8);
+    for (int i = 0; i < BAG_SLOTS; ++i) {
+        SDL_Rect slot{x0 + i * (SLOT + GAP), top + 20, SLOT, SLOT};
+        SDL_SetRenderDrawColor(renderer, 0x2c, 0x22, 0x38, 0xff);
+        SDL_RenderFillRect(renderer, &slot);
+        SDL_SetRenderDrawColor(renderer, 0x6b, 0x55, 0x80, 0xff);
+        SDL_RenderDrawRect(renderer, &slot);
+    }
+    const char *help = "СТРЕЛКИ - ИДТИ   ПРОБЕЛ - ПРЫЖОК   ENTER - ВОЙТИ   F11 - ПОЛНЫЙ ЭКРАН";
+    ctx.font->draw(ctx, help, (VIEW_W - ctx.font->width(help, 6)) / 2, VIEW_H - 12, 6);
+}

@@ -1,0 +1,37 @@
+//
+// Created by Ivan Kishchenko on 11.10.2026.
+//
+
+#pragma once
+
+#include <string>
+#include <vector>
+#include <memory>
+
+struct GameContext;
+class Player;
+class GameMap;
+
+// Screens are laid out left to right; Dizzy walks off an edge to get to the neighbour or uses a door
+class ScreenManager {
+    std::vector<std::string> _screens;
+    int _currentScreen{-1};
+    std::shared_ptr<GameMap> _map;
+    bool _enterHeld{false};
+
+public:
+    void loadScreens();
+
+    bool load(GameContext &ctx, int index);
+
+    // Switches the screen when Dizzy has crossed its edge
+    void update(GameContext &ctx, Player &player);
+
+    [[nodiscard]] bool canGoNext() const;
+
+    [[nodiscard]] bool canGoPrev() const;
+
+    [[nodiscard]] int getCurrentScreen() const { return _currentScreen; }
+
+    [[nodiscard]] const std::shared_ptr<GameMap> &map() const { return _map; }
+};

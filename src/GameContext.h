@@ -6,9 +6,14 @@
 
 #include <SDL2/SDL.h>
 #include <memory>
+#include <set>
+#include <string>
+#include <vector>
 #include "GameObject.h"
 
-class GameContext;
+struct GameContext;
+class Font;
+class Texture;
 
 class AnimationStrategy {
 public:
@@ -32,7 +37,6 @@ struct Control {
     bool moveRight = false;
     bool jump = false;
     bool enter = false;
-    bool die = false;
 };
 
 struct GameContext {
@@ -42,4 +46,48 @@ struct GameContext {
     AnimationStrategyRepeat strategyRepeat;
     AnimationStrategySingle strategySingle;
     std::vector<std::shared_ptr<GameObject>> objects;
+
+    SDL_Color background{0x51, 0xa2, 0xf3, 0xff};
+    std::shared_ptr<Font> font;
+    // Player hitbox, NPCs use it to notice Dizzy
+    SDL_Rect playerRect{};
+    // Whether Dizzy may walk off the screen edge to a neighbour screen
+    bool exitLeft{false};
+    bool exitRight{false};
+
+    // Animated effects sheet (assets/hd/fx.png): rows of 8 square frames, each covers 16x16 world pixels
+    std::shared_ptr<Texture> fx;
+    int fxFrame{32};
+
+    [[nodiscard]] SDL_Rect fxRect(int row, int frame) const {
+        return SDL_Rect{(frame % 8) * fxFrame, row * fxFrame, fxFrame, fxFrame};
+    }
+    // name of the current screen for the status bar
+    std::string title;
+    int coins{0};
+    // "map path#object id" of every coin already picked up, they stay gone when the screen is reloaded
+    std::set<std::string> collected;
 };
+
+// Rows of the effects sheet
+enum FxRow {
+    FX_CAMPFIRE = 0,
+    FX_COIN = 1,
+    FX_TORCH = 2,
+    FX_SPARKLE = 3,
+    FX_FLAMES = 4,
+};
+
+// A row of the effects sheet played with cross-fades between its frames
+void drawFx(GameContext &ctx, FxRow row, uint32_t millis, uint32_t frameMs, SDL_FRect dst);
+
+// A coin turning around its vertical axis; turns counts full turns, the fraction is the angle
+void drawCoin(GameContext &ctx, SDL_FRect dst, float turns);
+
+// Logical screen (16:9): a status bar, the 640x240 world, the bag panel
+constexpr int VIEW_W = 640;
+constexpr int VIEW_H = 360;
+constexpr int WORLD_Y = 40;
+constexpr int WORLD_H = 240;
+// texels per logical pixel of the frame before it is scaled to the window, as in the HD assets
+constexpr int SCENE_SCALE = 3;

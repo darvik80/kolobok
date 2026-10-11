@@ -6,11 +6,12 @@
 
 #include <SDL2/SDL.h>
 #include <system_error>
+#include <string_view>
 #include "Order.h"
 #include "GameObjectAttributes.h"
 #include <list>
 
-class GameContext;
+struct GameContext;
 
 class GameObject : public Ordered {
 public:
@@ -25,4 +26,9 @@ public:
     virtual std::list<GameObjectAttributes> collision(GameContext &ctx, SDL_Rect rect) { return {}; };
 
     virtual void draw(GameContext &ctx) = 0;
+
+    // Drawn after every object's draw(): front decorations, labels, dialogs
+    virtual void drawOverlay(GameContext &ctx) {}
+
+    virtual ~GameObject() = default;
 };

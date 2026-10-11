@@ -14,6 +14,7 @@ protected:
     std::vector<SDL_Rect> _frames;
     uint64_t _delay;
     size_t _curFrame;
+    SDL_RendererFlip _flip{SDL_FLIP_NONE};
 public:
     AnimationSprite(Texture::Ptr refTexture, std::vector<SDL_Rect> &frames, uint64_t delay);
 
@@ -29,7 +30,17 @@ public:
         return !_curFrame;
     }
 
+    void setFrame(size_t frame) {
+        _curFrame = frame % _frames.size();
+    }
+
+    void setFlip(SDL_RendererFlip flip) {
+        _flip = flip;
+    }
+
     void draw(GameContext &ctx, SDL_Rect rect) override;
+
+    void draw(GameContext &ctx, SDL_FRect rect);
 };
 
 class RepeatableAnimationSprite : public AnimationSprite {
