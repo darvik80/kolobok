@@ -13,11 +13,13 @@ from collections import deque
 from math import ceil, cos, hypot, pi, sin
 from pathlib import Path
 
-from PIL import Image
+import numpy as np
+from PIL import Image, ImageFilter
 
 ROOT = Path(__file__).resolve().parent.parent
 RAW = ROOT / 'art' / 'raw'
 GENERATED = Path.home() / '.cursor' / 'projects' / 'd-Projects-cpp-dizzy' / 'assets'
+HD_SRC = ROOT / 'art' / 'hd_src'
 OUT = ROOT / 'assets' / 'hd'
 PREVIEW = ROOT / 'tmp_view'
 
@@ -51,36 +53,36 @@ def raw(name):
 
 def key_out(img, tol=100):
     """Magenta background -> transparent. The colour is sampled in the top-left corner."""
-    w, h = img.size
-    px = img.load()
-    patch = [px[x, y] for x in range(2, 10) for y in range(2, 10)]
-    bg = tuple(sorted(p[i] for p in patch)[len(patch) // 2] for i in range(3))
-    out = Image.new('RGBA', img.size)
-    o = out.load()
-    for y in range(h):
-        for x in range(w):
-            r, g, b = px[x, y]
-            d = (r - bg[0]) ** 2 + (g - bg[1]) ** 2 + (b - bg[2]) ** 2
-            magenta = r > 150 and b > 100 and g < r - 80 and g < b - 40
-            o[x, y] = (0, 0, 0, 0) if d < tol * tol or magenta else (r, g, b, 255)
+    rgb = np.asarray(img.convert('RGB')).astype(np.int32)
+    r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
+    bg = np.median(rgb[2:10, 2:10].reshape(-1, 3), axis=0).astype(np.int32)
+    d = ((rgb - bg) ** 2).sum(axis=2)
+    magenta = (r > 150) & (b > 100) & (g < r - 80) & (g < b - 40)
+    alpha = ~((d < tol * tol) | magenta)
     # the background bleeds into the outline: peel pinkish edge pixels
+    pinkish = (r > 80) & (b > 50) & (g < r - 35) & (g < b - 15)
     for _ in range(2):
-        edge = []
-        for y in range(1, h - 1):
-            for x in range(1, w - 1):
-                r, g, b, a = o[x, y]
-                if a and r > 80 and b > 50 and g < r - 35 and g < b - 15 and \
-                        not (o[x - 1, y][3] and o[x + 1, y][3] and o[x, y - 1][3] and o[x, y + 1][3]):
-                    edge.append((x, y))
-        for p in edge:
-            o[p] = (0, 0, 0, 0)
-    return out
+        inner = np.zeros_like(alpha)
+        inner[1:-1, 1:-1] = alpha[:-2, 1:-1] & alpha[2:, 1:-1] & alpha[1:-1, :-2] & alpha[1:-1, 2:]
+        alpha &= ~(pinkish & ~inner)
+    # what is left of the background in the outline: its magenta taken out of the colour
+    hole = Image.fromarray(np.where(alpha, 0, 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(5))
+    near = (np.asarray(hole) > 0) & alpha
+    m = np.where(near, np.maximum(0, np.minimum(r, b) - g), 0)
+    out = np.dstack([r - m, g, b - m, np.where(alpha, 255, 0)]).astype(np.uint8)
+    out[~alpha, :3] = 0
+    return Image.fromarray(out, 'RGBA')
 
 
 def shrink(img, size):
     """Resize with premultiplied alpha, then make the alpha binary for crisp sprite edges."""
-    method = Image.BOX if size[0] <= img.width else Image.LANCZOS
-    small = img.convert('RGBa').resize(size, method).convert('RGBA')
+    down = size[0] <= img.width
+    small = img.convert('RGBa').resize(size, Image.BOX if down else Image.LANCZOS).convert('RGBA')
+    if down and size[0] < img.width * 0.8:
+        # the soft painting loses its edges when shrunk: they are brought back
+        alpha = small.getchannel('A')
+        small = small.convert('RGB').filter(ImageFilter.UnsharpMask(radius=1.2, percent=90, threshold=2)).convert('RGBA')
+        small.putalpha(alpha)
     px = small.load()
     for y in range(small.height):
         for x in range(small.width):
@@ -150,6 +152,67 @@ def grid_pick(img, rows, cols):
     for key, cell in grid_cells(img, rows, cols).items():
         picked.setdefault(key, cell)
     return picked
+
+
+# props redrawn at high resolution: a picture of four (left to right, top to bottom) -> their cells
+HD_PARTS = {
+    'forest': [
+        ('fo_a.jpg', [(5, 0), (5, 2), (5, 3), (5, 5)]),
+        ('fo_b.jpg', [(5, 6), (5, 4), (2, 2), (5, 7)]),
+        ('fo_c.jpg', [(4, 7), (7, 3), (2, 6), None]),
+    ],
+    'dark': [
+        ('df_critters_a.jpg', [(3, 3), (3, 4), (3, 5), (3, 6)]),
+        ('df_critters_b.jpg', [(3, 2), (3, 7), (3, 0), None]),
+        ('df_a.jpg', [(0, 1), (0, 2), (0, 3), (0, 4)]),
+        ('df_b.jpg', [(0, 5), (0, 6), (0, 7), (1, 2)]),
+        ('df_c.jpg', [(1, 1), (1, 4), (4, 0), (6, 3)]),
+        ('df_d.jpg', [(4, 3), (4, 4), (6, 7), None]),
+        ('df_e.jpg', [(5, 0), (5, 2), (5, 3), (5, 4)]),
+        ('df_f.jpg', [(5, 5), (5, 6), None, None]),
+    ],
+    'mountain': [
+        ('mt_a.jpg', [(1, 0), (1, 2), (2, 2), (2, 5)]),
+        ('mt_b.jpg', [(2, 6), (2, 7), (3, 6), (3, 7)]),
+        ('mt_c.jpg', [(3, 4), (3, 5), (4, 2), (4, 3)]),
+        ('mt_d.jpg', [(4, 4), (4, 5), (4, 6), (4, 7)]),
+        ('mt_e.jpg', [(5, 0), (5, 1), None, None]),
+    ],
+    'castle': [
+        ('cs_a.jpg', [(2, 0), (2, 4), (2, 5), (6, 2)]),
+        ('cs_b.jpg', [(3, 0), (3, 1), (3, 2), (3, 3)]),
+        ('cs_c.jpg', [(3, 4), (3, 5), (3, 6), (4, 0)]),
+        ('cs_d.jpg', [(4, 1), (4, 2), (4, 5), (4, 6)]),
+        ('cs_e.jpg', [(5, 0), (5, 4), (5, 6), (5, 7)]),
+        ('cs_f.jpg', [(6, 4), (6, 5), (6, 7), None]),
+    ],
+}
+
+
+class Sheet:
+    """The pictures of an 8x8 sheet of props. Those redrawn at high resolution (art/hd_src, four to a
+    picture, see HD_PARTS) take the place of the old ones and come out the same size in the world."""
+
+    def __init__(self, name, raw_name):
+        self.old = grid_pick(key_out(raw(raw_name)), 8, 8)
+        self.hd = {}
+        for part, keys in HD_PARTS.get(name, []):
+            path = HD_SRC / part
+            if not path.exists():
+                continue
+            cells = grid_cells(key_out(Image.open(path)), 2, 2)
+            for i, key in enumerate(keys):
+                if key and (i // 2, i % 2) in cells:
+                    self.hd[key] = cells[i // 2, i % 2]
+
+    def __getitem__(self, key):
+        return self.hd.get(key, self.old[key])
+
+    def scaled(self, key, k):
+        """The picture as big as the old one scaled by k (by area: a redrawn one may be a bit wider)."""
+        old, img = self.old[key], self[key]
+        f = k * ((old.width * old.height) / (img.width * img.height)) ** 0.5
+        return scaled(img, f)
 
 
 def grid_cells(img, rows, cols):
@@ -987,13 +1050,23 @@ def build_oak():
 
 
 def build_dark_trees():
+    names = ('df_oak', 'df_spruce', 'df_spooky')
     sheet = key_out(raw('dark_trees_raw.jpg'))
     found = sorted(components(sheet), reverse=True)[:3]
     boxes = sorted((box for n, box in found), key=lambda b: b[0])
-    trees = [sheet.crop(box) for box in boxes]
+    trees = dict(zip(names, (sheet.crop(box) for box in boxes)))
+    # redrawn one to a picture at high resolution
+    for name in names:
+        if (HD_SRC / f'{name}.jpg').exists():
+            tree = np.asarray(key_out(Image.open(HD_SRC / f'{name}.jpg'))).copy()
+            # pink patches the background left inside the crown go the colour of the bark
+            r, g, b = (tree[..., i].astype(int) for i in range(3))
+            pink = (tree[..., 3] > 0) & (r > 100) & (b > 50) & (r > g + 50) & (b > g + 15)
+            tree[pink, :3] = (70, 48, 32)
+            tree = Image.fromarray(tree, 'RGBA')
+            trees[name] = tree.crop(tree.getbbox())
     height = 12 * T
-    return {name: on_tiles(scaled(tree, height / tree.height), h=12)
-            for name, tree in zip(('df_oak', 'df_spruce', 'df_spooky'), trees)}
+    return {name: on_tiles(scaled(tree, height / tree.height), h=12) for name, tree in trees.items()}
 
 
 def build_facade(width_tiles=18):
@@ -1051,10 +1124,10 @@ def build_tileset(fx_cells):
                  spot=((box[0] + box[2]) / 2, box[1] + (box[3] - box[1]) * 0.3))
 
     # -- meadow
-    forest = grid_pick(key_out(raw('forest_tiles_raw.jpg')), 8, 8)
+    forest = Sheet('forest', 'forest_tiles_raw.jpg')
 
     def fp(r, c, k=0.4):
-        return on_tiles(scaled(forest[r, c], k * S / 2))
+        return on_tiles(forest.scaled((r, c), k * S / 2))
 
     for name, (r, c) in {'bush_small': (5, 0), 'bush_big': (5, 2), 'flowers': (5, 3),
                          'grass_tall': (5, 5), 'fern': (5, 6)}.items():
@@ -1063,7 +1136,7 @@ def build_tileset(fx_cells):
     packer.add('stump', fp(2, 2))
     packer.add('boulder', fp(5, 7), solid=True, material='stone')
     packer.add('sign', fp(4, 7))
-    lantern = on_tiles(scaled(forest[7, 3], 0.3 * S / 2), align='top')
+    lantern = on_tiles(forest.scaled((7, 3), 0.3 * S / 2), align='top')
     packer.add_anim('lantern', flame_frames(lantern), 90, blend=1)
     packer.light('lantern', lantern, '#ffc060', 26)
     packer.add('log', on_tiles(fit_width(forest[2, 6], 2 * T), align='top'), collision=PLATFORM, material='wood')
@@ -1084,10 +1157,10 @@ def build_tileset(fx_cells):
     oak_info = {'deck_row': deck_row, 'deck_y': deck / S, 'ring_cols': ring_cols}
 
     # -- dark forest
-    dark = grid_pick(key_out(raw('darkforest_tiles_raw.jpg')), 8, 8)
+    dark = Sheet('dark', 'darkforest_tiles_raw.jpg')
 
     def dp(r, c, k=0.4, align='bottom'):
-        return on_tiles(scaled(dark[r, c], k * S / 2), align=align)
+        return on_tiles(dark.scaled((r, c), k * S / 2), align=align)
 
     for name, (r, c) in {'df_violets': (0, 3), 'df_fern': (0, 4), 'df_bush': (5, 0),
                          'df_berries': (5, 2), 'df_grass': (5, 3), 'df_daisies': (5, 4), 'df_bluebells': (5, 5),
@@ -1138,10 +1211,10 @@ def build_tileset(fx_cells):
         packer.add(name, tree)
 
     # -- mountains
-    mountain = grid_pick(key_out(raw('mountain_tiles_raw.jpg')), 8, 8)
+    mountain = Sheet('mountain', 'mountain_tiles_raw.jpg')
 
     def mp(r, c, k=0.4, align='bottom'):
-        return on_tiles(scaled(mountain[r, c], k * S / 2), align=align)
+        return on_tiles(mountain.scaled((r, c), k * S / 2), align=align)
 
     for name, (r, c) in {'mt_sapling': (2, 6), 'mt_drybush': (2, 7), 'mt_edelweiss': (3, 6),
                          'mt_heather': (3, 7)}.items():
@@ -1172,10 +1245,10 @@ def build_tileset(fx_cells):
     packer.add('mt_spikes', on_tiles(fit_width(mountain[5, 1], T), 1, 1), damage=True, hazard='spikes')
 
     # -- castle
-    castle = grid_pick(key_out(raw('castle_tiles_raw.jpg')), 8, 8)
+    castle = Sheet('castle', 'castle_tiles_raw.jpg')
 
     def cp(r, c, k=0.4, align='bottom'):
-        return on_tiles(scaled(castle[r, c], k * S / 2), align=align)
+        return on_tiles(castle.scaled((r, c), k * S / 2), align=align)
 
     # the wall torch: the bracket of the picture, its painted fire gives way to the game's live flame
     sconce = castle[6, 5].copy()
