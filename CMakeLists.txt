@@ -3,28 +3,72 @@ project(dizzy)
 
 set(CMAKE_CXX_STANDARD 20)
 
-# Find dependencies
-find_package(SDL2 REQUIRED)
-find_package(SDL2_image REQUIRED)
-find_package(SDL2_mixer REQUIRED)
-find_package(nlohmann_json REQUIRED)
-
 file(GLOB SRCS_G CONFIGURE_DEPENDS
         ${CMAKE_SOURCE_DIR}/src/*.cpp
         )
 
-add_executable(dizzy ${SRCS_G})
+if(ANDROID)
+    set(CMAKE_SHARED_LINKER_FLAGS "${CMAKE_SHARED_LINKER_FLAGS} -Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384")
+    set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384")
 
-target_link_libraries(${PROJECT_NAME}
+    set(TP ${CMAKE_SOURCE_DIR}/third_party)
+
+    set(SDL_SHARED ON CACHE BOOL "" FORCE)
+    set(SDL_STATIC OFF CACHE BOOL "" FORCE)
+    set(SDL_TEST OFF CACHE BOOL "" FORCE)
+    add_subdirectory(${TP}/SDL EXCLUDE_FROM_ALL)
+
+    set(SDL2IMAGE_VENDORED OFF CACHE BOOL "" FORCE)
+    set(SDL2IMAGE_BACKEND_STB ON CACHE BOOL "" FORCE)
+    foreach(fmt AVIF JXL TIF WEBP QOI XCF XPM XV LBM PCX PNM SVG TGA BMP GIF)
+        set(SDL2IMAGE_${fmt} OFF CACHE BOOL "" FORCE)
+    endforeach()
+    set(SDL2IMAGE_SAMPLES OFF CACHE BOOL "" FORCE)
+    add_subdirectory(${TP}/SDL_image EXCLUDE_FROM_ALL)
+
+    set(SDL2MIXER_VENDORED OFF CACHE BOOL "" FORCE)
+    set(SDL2MIXER_VORBIS STB CACHE STRING "" FORCE)
+    set(SDL2MIXER_MP3 ON CACHE BOOL "" FORCE)
+    set(SDL2MIXER_MP3_DRMP3 ON CACHE BOOL "" FORCE)
+    set(SDL2MIXER_MP3_MPG123 OFF CACHE BOOL "" FORCE)
+    foreach(fmt FLAC OPUS MOD MIDI WAVPACK GME)
+        set(SDL2MIXER_${fmt} OFF CACHE BOOL "" FORCE)
+    endforeach()
+    set(SDL2MIXER_SAMPLES OFF CACHE BOOL "" FORCE)
+    add_subdirectory(${TP}/SDL_mixer EXCLUDE_FROM_ALL)
+
+    set(JSON_BuildTests OFF CACHE BOOL "" FORCE)
+    add_subdirectory(${TP}/json EXCLUDE_FROM_ALL)
+
+    # sources include <SDL2/SDL_image.h> and <SDL2/SDL_mixer.h>; the subprojects keep them in include/
+    set(SHIM ${CMAKE_BINARY_DIR}/sdl2-shim/SDL2)
+    file(MAKE_DIRECTORY ${SHIM})
+    configure_file(${TP}/SDL_image/include/SDL_image.h ${SHIM}/SDL_image.h COPYONLY)
+    configure_file(${TP}/SDL_mixer/include/SDL_mixer.h ${SHIM}/SDL_mixer.h COPYONLY)
+
+    add_library(main SHARED ${SRCS_G})
+    target_include_directories(main PRIVATE ${CMAKE_BINARY_DIR}/sdl2-shim)
+    target_link_libraries(main PRIVATE android log)
+    set(GAME_TARGET main)
+else()
+    find_package(SDL2 REQUIRED)
+    find_package(SDL2_image REQUIRED)
+    find_package(SDL2_mixer REQUIRED)
+    find_package(nlohmann_json REQUIRED)
+
+    add_executable(dizzy ${SRCS_G})
+    set(GAME_TARGET dizzy)
+
+    add_custom_command(TARGET dizzy POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_directory
+        ${CMAKE_SOURCE_DIR}/assets
+        $<TARGET_FILE_DIR:dizzy>/assets
+    )
+endif()
+
+target_link_libraries(${GAME_TARGET} PRIVATE
     SDL2::SDL2
     SDL2_image::SDL2_image
     SDL2_mixer::SDL2_mixer
     nlohmann_json::nlohmann_json
-)
-
-# Copy assets to build directory
-add_custom_command(TARGET dizzy POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E copy_directory
-    ${CMAKE_SOURCE_DIR}/assets
-    $<TARGET_FILE_DIR:dizzy>/assets
 )

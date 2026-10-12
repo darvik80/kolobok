@@ -11,16 +11,21 @@
 struct GameContext;
 class Player;
 class GameMap;
+class QuestLayer;
 
 // Screens are laid out left to right; Dizzy walks off an edge to get to the neighbour or uses a door
 class ScreenManager {
     std::vector<std::string> _screens;
     int _currentScreen{-1};
     std::shared_ptr<GameMap> _map;
+    std::shared_ptr<QuestLayer> _quest;
     bool _enterHeld{false};
+    bool _wasDead{false};
 
 public:
     void loadScreens();
+
+    [[nodiscard]] const std::vector<std::string> &screens() const { return _screens; }
 
     bool load(GameContext &ctx, int index);
 

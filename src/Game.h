@@ -13,6 +13,9 @@
 // its 16:9 logical size whatever the window or display is); everything else is a scripted run
 // for checking levels without a keyboard:
 //   dizzy --screen darkforest --pos 40 180 --keys "0:R,60:RJ,61:R" --shot 90 out.png --ticks 120 --trace
+// KEYS: L, R, J (jump), E (ENTER), 1-6 (bag slot); M (F2), then U, D, E in the quest menu
+// Story setup, for playing as well: --quest kasha (jump to a quest, --list-quests prints them),
+// --give, --flag(s), --coins, --energy, --debug (F2 quest menu in a release build)
 struct AutoPilot {
     bool fullscreen{false};
     SDL_Point window{1280, 720};
@@ -25,6 +28,15 @@ struct AutoPilot {
     std::map<int, std::string> shots;
     int ticks{0};
     bool trace{false};
+    // a story already under way: --give "topor,sol" puts things in the bag, --flags "kasha,izba" sets flags
+    std::string give;
+    std::string flags;
+    int coins{0};
+    // a tired hero: --energy 40 starts him with that much strength
+    int energy{-1};
+    std::string quest;
+    bool listQuests{false};
+    bool debug{false};
 
     bool parse(int argc, char *argv[]);
 };

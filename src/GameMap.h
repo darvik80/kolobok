@@ -63,6 +63,7 @@ private:
     std::vector<Npc> _people;
     std::shared_ptr<Texture> _peopleSheet;
     std::vector<Coin> _coins;
+    std::vector<Coin> _apples;      // молодильные яблоки: give strength back at a touch
     std::vector<Sparkle> _sparkles;
     std::vector<Door> _doors;
     std::vector<Glow> _glows;
@@ -112,4 +113,7 @@ public:
     [[nodiscard]] std::optional<bool> exitRight() const { return _exitRight; }
 
     [[nodiscard]] const Door *doorAt(const SDL_Rect &rect) const;
+
+    // the nearest one the hero can talk to; fresh: not yet spoken to on this visit
+    Npc *talkTarget(const SDL_Rect &player, bool fresh);
 };

@@ -1,0 +1,246 @@
+{
+ "cell": 32,
+ "columns": 8,
+ "items": [
+  {
+   "id": "krupa",
+   "name": "Крупа",
+   "cell": 0,
+   "food": 0
+  },
+  {
+   "id": "sol",
+   "name": "Соль",
+   "cell": 1,
+   "food": 0
+  },
+  {
+   "id": "maslo",
+   "name": "Крынка масла",
+   "cell": 2,
+   "food": 0
+  },
+  {
+   "id": "topor",
+   "name": "Топор",
+   "cell": 3,
+   "food": 0
+  },
+  {
+   "id": "vedro",
+   "name": "Ведро",
+   "cell": 4,
+   "food": 0
+  },
+  {
+   "id": "vedro_vody",
+   "name": "Ведро воды",
+   "cell": 5,
+   "food": 0
+  },
+  {
+   "id": "zerno",
+   "name": "Зёрнышко",
+   "cell": 6,
+   "food": 0
+  },
+  {
+   "id": "repka",
+   "name": "Репка",
+   "cell": 7,
+   "food": 0
+  },
+  {
+   "id": "muka",
+   "name": "Мука",
+   "cell": 8,
+   "food": 0
+  },
+  {
+   "id": "smetana",
+   "name": "Сметана",
+   "cell": 9,
+   "food": 0
+  },
+  {
+   "id": "obmanka",
+   "name": "Колобок-обманка",
+   "cell": 10,
+   "food": 0
+  },
+  {
+   "id": "kudel",
+   "name": "Кудель",
+   "cell": 11,
+   "food": 0
+  },
+  {
+   "id": "mukhomor",
+   "name": "Мухомор",
+   "cell": 12,
+   "food": 0
+  },
+  {
+   "id": "boloto_voda",
+   "name": "Болотная вода",
+   "cell": 13,
+   "food": 0
+  },
+  {
+   "id": "pero",
+   "name": "Гусиное перо",
+   "cell": 14,
+   "food": 0
+  },
+  {
+   "id": "vereteno",
+   "name": "Веретено",
+   "cell": 15,
+   "food": 0
+  },
+  {
+   "id": "klubok",
+   "name": "Клубочек",
+   "cell": 16,
+   "food": 0
+  },
+  {
+   "id": "shapka",
+   "name": "Шапка",
+   "cell": 17,
+   "food": 0
+  },
+  {
+   "id": "fonar",
+   "name": "Тыква-фонарь",
+   "cell": 18,
+   "food": 0
+  },
+  {
+   "id": "vosk",
+   "name": "Свечной воск",
+   "cell": 19,
+   "food": 0
+  },
+  {
+   "id": "uzdechka",
+   "name": "Уздечка",
+   "cell": 20,
+   "food": 0
+  },
+  {
+   "id": "korob",
+   "name": "Короб с пирожками",
+   "cell": 21,
+   "food": 0
+  },
+  {
+   "id": "pirozhok",
+   "name": "Пирожок",
+   "cell": 22,
+   "food": 50
+  },
+  {
+   "id": "yabloko",
+   "name": "Молодильное яблоко",
+   "cell": 23,
+   "food": 100
+  },
+  {
+   "id": "mertvaya",
+   "name": "Мёртвая вода",
+   "cell": 24,
+   "food": 0
+  },
+  {
+   "id": "zhivaya",
+   "name": "Живая вода",
+   "cell": 25,
+   "food": 0
+  },
+  {
+   "id": "otmychka",
+   "name": "Отмычка",
+   "cell": 26,
+   "food": 0
+  },
+  {
+   "id": "strela",
+   "name": "Стрела",
+   "cell": 27,
+   "food": 0
+  },
+  {
+   "id": "igla",
+   "name": "Игла",
+   "cell": 28,
+   "food": 0
+  },
+  {
+   "id": "yaytso",
+   "name": "Яйцо",
+   "cell": 29,
+   "food": 0
+  },
+  {
+   "id": "platochek",
+   "name": "Платочек",
+   "cell": 30,
+   "food": 0
+  },
+  {
+   "id": "zhemchug",
+   "name": "Жемчужина",
+   "cell": 31,
+   "food": 0
+  },
+  {
+   "id": "gusli",
+   "name": "Гусли-самогуды",
+   "cell": 32,
+   "food": 0
+  },
+  {
+   "id": "sunduk",
+   "name": "Сундук",
+   "cell": 33,
+   "food": 0
+  },
+  {
+   "id": "zatychki",
+   "name": "Восковые затычки",
+   "cell": 34,
+   "food": 0
+  },
+  {
+   "id": "koshel",
+   "name": "Кошель",
+   "cell": 35,
+   "food": 0
+  },
+  {
+   "id": "kolodec",
+   "name": "Колодец",
+   "cell": 36,
+   "food": 0
+  },
+  {
+   "id": "nakovalnya",
+   "name": "Наковальня",
+   "cell": 37,
+   "food": 0
+  },
+  {
+   "id": "stupa",
+   "name": "Ступа",
+   "cell": 38,
+   "food": 0
+  },
+  {
+   "id": "prah",
+   "name": "Прах Кощея",
+   "cell": 39,
+   "food": 0
+  }
+ ]
+}

@@ -3,6 +3,7 @@
 #include "Font.h"
 #include "Texture.h"
 #include <algorithm>
+#include <cmath>
 #include <string>
 
 namespace {
@@ -52,10 +53,26 @@ void Hud::draw(GameContext &ctx) {
         SDL_SetRenderDrawColor(renderer, 0xd8, 0x3a, 0x2a, 0xff);
     }
     SDL_RenderFillRect(renderer, &fill);
+    // just got strength back: the bar flashes white a few times and fades
+    constexpr uint32_t FLASH_MS = 1000;
+    uint32_t since = ctx.millis - ctx.healedAt;
+    if (ctx.healedAt != 0 && since < FLASH_MS) {
+        float pulse = 0.5f + 0.5f * std::cos(float(since) / 1000.0f * 6.0f * 3.14159f);
+        auto alpha = Uint8(200.0f * pulse * (1.0f - float(since) / float(FLASH_MS)));
+        SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
+        SDL_SetRenderDrawColor(renderer, 0xff, 0xff, 0xe0, alpha);
+        SDL_RenderFillRect(renderer, &fill);
+        SDL_Rect glow{frame.x - 1, frame.y - 1, frame.w + 2, frame.h + 2};
+        SDL_RenderDrawRect(renderer, &glow);
+    }
 
-    // the bag: empty for now, items for the puzzles go here
+    // the bag: the chosen thing is framed in gold and named over the slots
     int top = WORLD_Y + WORLD_H;
-    const char *label = "КОТОМКА";
+    const auto &quest = ctx.quest;
+    std::string label = "КОТОМКА";
+    if (quest.selected < (int) quest.bag.size()) {
+        label += ": " + quest.nameOf(quest.bag[quest.selected]);
+    }
     constexpr int SLOT = 36;
     constexpr int GAP = 8;
     int slotsW = BAG_SLOTS * SLOT + (BAG_SLOTS - 1) * GAP;
@@ -67,7 +84,25 @@ void Hud::draw(GameContext &ctx) {
         SDL_RenderFillRect(renderer, &slot);
         SDL_SetRenderDrawColor(renderer, 0x6b, 0x55, 0x80, 0xff);
         SDL_RenderDrawRect(renderer, &slot);
+        quest.drawSlot(ctx, i, slot);
     }
-    const char *help = "СТРЕЛКИ - ИДТИ   ПРОБЕЛ - ПРЫЖОК   ENTER - ВОЙТИ   F11 - ПОЛНЫЙ ЭКРАН";
+    const char *help = "СТРЕЛКИ - ИДТИ  ПРОБЕЛ - ПРЫЖОК  ENTER - ДЕЙСТВИЕ  1-6, Q, E - КОТОМКА  F11 - ЭКРАН";
     ctx.font->draw(ctx, help, (VIEW_W - ctx.font->width(help, 6)) / 2, VIEW_H - 12, 6);
+
+    auto drawTouchBtn = [&](SDL_Rect rect, const std::string &btnLabel) {
+        SDL_SetRenderDrawColor(renderer, 0x2c, 0x22, 0x38, 0xff);
+        SDL_RenderFillRect(renderer, &rect);
+        SDL_SetRenderDrawColor(renderer, 0xc8, 0x9b, 0x3c, 0xff);
+        SDL_RenderDrawRect(renderer, &rect);
+        if (ctx.font) {
+            ctx.font->draw(ctx, btnLabel, rect.x + (rect.w - ctx.font->width(btnLabel, 8)) / 2, rect.y + (rect.h - 8) / 2, 8);
+        }
+    };
+    drawTouchBtn(SDL_Rect{20, 285, 70, 35}, "◄ ЛЕВО");
+    drawTouchBtn(SDL_Rect{100, 285, 70, 35}, "ПРАВО ▶");
+    drawTouchBtn(SDL_Rect{460, 285, 70, 35}, "ДЕЙСТВИЕ");
+    drawTouchBtn(SDL_Rect{540, 285, 80, 35}, "ПРЫЖОК");
+
+    quest.drawFinale(ctx);
+    quest.drawMenu(ctx);
 }

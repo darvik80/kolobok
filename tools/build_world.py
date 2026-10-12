@@ -9,6 +9,7 @@ Screens: regions of two or three screens, see regions.py (the overworld) and hal
 """
 import json
 import shutil
+import time
 from collections import deque
 from math import ceil, cos, hypot, pi, sin
 from pathlib import Path
@@ -1096,15 +1097,41 @@ def build_dark_trees():
     return {name: on_tiles(scaled(tree, height / tree.height), h=12) for name, tree in trees.items()}
 
 
-def build_facade(width_tiles=18):
-    """Castle front; returns the block and the gate centre in texels from its left edge."""
+def build_facade(width_tiles=18, height_tiles=11):
+    """Castle front (its gate in the middle of the picture); returns the block and the gate centre
+    in texels from its left edge."""
     img = key_out(raw('castle_facade_raw.jpg'))
+    middle = img.width / 2
     box = img.getbbox()
     img = img.crop(box)
-    sprite = fit_width(img, width_tiles * T)
+    sprite = fit(img, width_tiles * T, height_tiles * T)
     block = on_tiles(sprite, w=width_tiles)
-    gate = (block.width - sprite.width) // 2 + sprite.width * (512 - box[0]) / img.width
+    gate = (block.width - sprite.width) // 2 + sprite.width * (middle - box[0]) / img.width
     return block, gate
+
+
+def ledge_block(img, tiles):
+    """A painted ledge or log `tiles` wide and two tiles tall: its walkable top (the first row filled
+    across most of its width) lies where PLATFORM collision begins in the lower tile, grass and
+    mushrooms growing on it reach into the upper one."""
+    img = img.crop(img.getbbox())
+    a = np.asarray(img.getchannel('A')) > 0
+    surface = next(y for y in range(img.height) if a[y].sum() > 0.6 * img.width)
+    k = min(tiles * T / img.width, (T - px(1)) / (img.height - surface))
+    sprite = scaled(img, k)
+    canvas = Image.new('RGBA', (tiles * T, 2 * T))
+    canvas.paste(sprite, ((canvas.width - sprite.width) // 2, T + px(1) - round(surface * k)), sprite)
+    return canvas
+
+
+def add_ledges(packer, prefix, sheet, material):
+    """<prefix>_2 and <prefix>_3: whole painted platforms (Map.platform picks them by width)
+    from a picture of a long one over a short one (art/hd_src/plat_*.jpg)."""
+    cells = grid_cells(key_out(Image.open(HD_SRC / sheet)), 2, 1)
+    for tiles, cell in ((3, cells[0, 0]), (2, cells[1, 0])):
+        packer.add(f'{prefix}_{tiles}', ledge_block(cell, tiles),
+                   collision=lambda r, c: PLATFORM if r == 1 else None, material=material)
+    return cells
 
 
 def build_backdrop(screen):
@@ -1160,7 +1187,8 @@ def build_tileset(fx_cells):
     lantern = hung_on_chain(on_tiles(forest.scaled((7, 3), 0.3 * S / 2), align='top'))
     packer.add_anim('lantern', flame_frames(lantern), 90, blend=1)
     packer.light('lantern', lantern, '#ffc060', 26)
-    packer.add('log', on_tiles(fit_width(forest[2, 6], 2 * T), align='top'), collision=PLATFORM, material='wood')
+    logs = add_ledges(packer, 'ledge', 'plat_meadow.jpg', 'wood')
+    packer.add('log', ledge_block(logs[1, 0], 2), collision=lambda r, c: PLATFORM if r == 1 else None, material='wood')
     for name, c in (('ledge_l', 3), ('ledge_m', 4), ('ledge_r', 5)):
         packer.add(name, on_tiles(fit_width(forest[6, c], T), align='top'), collision=PLATFORM, material='stone')
     add_water(packer, 'water', 'clear')
@@ -1224,6 +1252,7 @@ def build_tileset(fx_cells):
     shrooms = dp(6, 7, 0.35)
     packer.add_anim('df_shrooms', wobble(shrooms, sx=0.03, sy=0.05), 160, blend=1)
     packer.light('df_shrooms', shrooms, '#b0e0ff', 18, flicker=False, warm=False)
+    add_ledges(packer, 'df_ledge', 'plat_dark.jpg', 'wood')
     for name, c in (('df_ledge_l', 3), ('df_ledge_m', 4), ('df_ledge_r', 5)):
         packer.add(name, on_tiles(fit_width(dark[2, c], T), align='top'), collision=PLATFORM, material='stone')
     add_water(packer, 'df_swamp', 'swamp')
@@ -1245,6 +1274,7 @@ def build_tileset(fx_cells):
     packer.add('mt_rock_snow', fit(mountain[0, 1], T, T), collision=FULL, material='snow')
     packer.add('mt_rock_grass', fit(mountain[0, 2], T, T), collision=FULL, material='grass')
     packer.add('mt_ledge', on_tiles(fit_width(mountain[0, 6], T), align='top'), collision=PLATFORM, material='stone')
+    add_ledges(packer, 'mt_ledge', 'plat_mountain.jpg', 'snow')
     post_l = on_tiles(fit_height(mountain[1, 0], 2 * T - px(4)), 1, 2)
     post_r = on_tiles(fit_height(mountain[1, 2], 2 * T - px(4)), 1, 2)
     packer.add('mt_post_l', post_l)
@@ -1292,6 +1322,7 @@ def build_tileset(fx_cells):
     add_sway(packer, 'cs_ivy', cp(6, 4, 0.4, align='top'), hang=True, duration=330)
     packer.add('cs_plank', on_tiles(fit(castle[1, 2], T, px(8)), 1, 1, align='top'), collision=(0, px(0.5), T, px(6)),
                material='wood')
+    add_ledges(packer, 'cs_ledge', 'plat_castle.jpg', 'stone')
     for name, c in (('cs_ledge_l', 4), ('cs_ledge_m', 5), ('cs_ledge_r', 6)):
         packer.add(name, on_tiles(fit_width(castle[1, c], T), align='top'), collision=PLATFORM, material='stone')
     packer.add('cs_door', on_tiles(fit(castle[2, 0], 2 * T, 3 * T - px(4)), 2, 3))
@@ -1547,6 +1578,7 @@ class Map:
         self.packer = packer
         self.layers = {name: [[0] * W for _ in range(H)] for name in ('Back', 'Main', 'Deco', 'Front')}
         self.coins = []
+        self.apples = []
         self.doors = []
         self.critters = []
         self.people = []
@@ -1599,12 +1631,24 @@ class Map:
         self.put('Front', GROUND_ROW + 1, c, self.packer.tile(kind + '_deep_glass'))
 
     def platform(self, prefix, r, c0, c1):
+        whole = f'{prefix}_{c1 - c0 + 1}'
+        if whole in self.packer.blocks:
+            # a painted platform: what grows on top stays scenery, only the lower row stands in the way
+            base = self.packer.blocks[whole][0]
+            for c in range(c1 - c0 + 1):
+                self.put('Back', r - 1, c0 + c, base + c)
+                self.put('Main', r, c0 + c, base + COLUMNS + c)
+            return
         for c in range(c0, c1 + 1):
             name = prefix + ('_l' if c == c0 and c1 > c0 else '_r' if c == c1 and c1 > c0 else '_m')
             self.block('Main', name if name in self.packer.blocks else prefix, r, c)
 
     def coin(self, r, c):
         self.coins.append((r, c))
+
+    def apple(self, r, c):
+        """A молодильное яблоко: gives the hero half of his strength back."""
+        self.apples.append((r, c))
 
     def door(self, x, y, w, h, target, spawn):
         """A door to the screen named target (assets/hd/<target>.json), the hero comes out at spawn."""
@@ -1691,6 +1735,9 @@ class Map:
         objects = []
         for r, c in self.coins:
             objects.append({'id': len(objects) + 1, 'name': '', 'type': 'coin', 'x': c * 16, 'y': r * 16,
+                            'width': 16, 'height': 16, 'rotation': 0, 'visible': True})
+        for r, c in self.apples:
+            objects.append({'id': len(objects) + 1, 'name': '', 'type': 'apple', 'x': c * 16, 'y': r * 16,
                             'width': 16, 'height': 16, 'rotation': 0, 'visible': True})
         for x, y, w, h, target, (sx, sy) in self.doors:
             objects.append({'id': len(objects) + 1, 'name': '', 'type': 'door', 'x': x, 'y': y,
@@ -1800,9 +1847,26 @@ def main():
     for name, (m, level, backdrop) in (overworld | halloween.build(packer, Map)).items():
         screens[name] = (m, level)
         backdrops[name] = backdrop
+    # the story over the screens (quests.py), its items and the screens of its own
+    import items
+    import quests
+    items.save(OUT)
+    quests.save(OUT)
+    for name, (m, level, backdrop) in quests.apply(screens, packer, Map, oak).items():
+        screens[name] = (m, level)
+        backdrops[name] = backdrop
     for name, (m, level) in screens.items():
         backdrops[name].save(OUT / f'{name}_bg.png')
-        json.dump(level, open(OUT / f'{name}.json', 'w', encoding='utf-8'))
+        for attempt in range(20):
+            # a scanner or a running game may hold the file for a moment
+            try:
+                with open(OUT / f'{name}.json', 'w', encoding='utf-8') as f:
+                    json.dump(level, f)
+                break
+            except OSError:
+                if attempt == 19:
+                    raise
+                time.sleep(0.25)
         preview(m, tiles, backdrops[name], hero, fx, PREVIEW / f'world_{name}.png')
         print(f'{name}: {len(m.coins)} coins, doors {[d[:4] for d in m.doors]}')
 

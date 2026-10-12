@@ -1,0 +1,17 @@
+D:/Projects/cpp/dizzy/android/app/.cxx/Debug/4t5r521u/x86_64/CMakeFiles/main.dir
+D:/Projects/cpp/dizzy/android/app/.cxx/Debug/4t5r521u/x86_64/CMakeFiles/edit_cache.dir
+D:/Projects/cpp/dizzy/android/app/.cxx/Debug/4t5r521u/x86_64/CMakeFiles/rebuild_cache.dir
+D:/Projects/cpp/dizzy/android/app/.cxx/Debug/4t5r521u/x86_64/third_party/SDL/CMakeFiles/sdl_headers_copy.dir
+D:/Projects/cpp/dizzy/android/app/.cxx/Debug/4t5r521u/x86_64/third_party/SDL/CMakeFiles/SDL2main.dir
+D:/Projects/cpp/dizzy/android/app/.cxx/Debug/4t5r521u/x86_64/third_party/SDL/CMakeFiles/SDL2.dir
+D:/Projects/cpp/dizzy/android/app/.cxx/Debug/4t5r521u/x86_64/third_party/SDL/CMakeFiles/uninstall.dir
+D:/Projects/cpp/dizzy/android/app/.cxx/Debug/4t5r521u/x86_64/third_party/SDL/CMakeFiles/edit_cache.dir
+D:/Projects/cpp/dizzy/android/app/.cxx/Debug/4t5r521u/x86_64/third_party/SDL/CMakeFiles/rebuild_cache.dir
+D:/Projects/cpp/dizzy/android/app/.cxx/Debug/4t5r521u/x86_64/third_party/SDL_image/CMakeFiles/SDL2_image.dir
+D:/Projects/cpp/dizzy/android/app/.cxx/Debug/4t5r521u/x86_64/third_party/SDL_image/CMakeFiles/edit_cache.dir
+D:/Projects/cpp/dizzy/android/app/.cxx/Debug/4t5r521u/x86_64/third_party/SDL_image/CMakeFiles/rebuild_cache.dir
+D:/Projects/cpp/dizzy/android/app/.cxx/Debug/4t5r521u/x86_64/third_party/SDL_mixer/CMakeFiles/SDL2_mixer.dir
+D:/Projects/cpp/dizzy/android/app/.cxx/Debug/4t5r521u/x86_64/third_party/SDL_mixer/CMakeFiles/edit_cache.dir
+D:/Projects/cpp/dizzy/android/app/.cxx/Debug/4t5r521u/x86_64/third_party/SDL_mixer/CMakeFiles/rebuild_cache.dir
+D:/Projects/cpp/dizzy/android/app/.cxx/Debug/4t5r521u/x86_64/third_party/json/CMakeFiles/edit_cache.dir
+D:/Projects/cpp/dizzy/android/app/.cxx/Debug/4t5r521u/x86_64/third_party/json/CMakeFiles/rebuild_cache.dir

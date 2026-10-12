@@ -7,7 +7,7 @@
 
 // A fairy-tale friend or enemy of the hero, drawn from a row of assets/hd/people.png.
 // A row holds `idle` frames and then `action` frames: a happy bounce, a spell or a walk.
-// Friends talk when the hero comes close; enemies taunt him and kill him at a touch.
+// Friends talk and enemies taunt when the hero presses ENTER close by (a hint shows he can); enemies kill at a touch.
 class Npc {
 public:
     enum Mode {
@@ -38,6 +38,14 @@ public:
         float glowR{8};
         int facing{1};              // which way the picture looks
         std::vector<SDL_FPoint> spots;
+        // the story (QuestState::check conditions): shown only while showIf holds, an enemy makes peace
+        // once peaceIf holds, says lines2 instead of lines once text2If holds
+        std::string showIf;
+        std::string peaceIf;
+        std::string text2If;
+        std::vector<std::string> lines2;
+        // a friend that feeds a tired hero: these words, and his strength is full again
+        std::string heal;
     };
 
     static Mode parseMode(std::string_view mode);
@@ -48,12 +56,25 @@ public:
 
     void draw(GameContext &ctx, Texture &sheet) const;
 
-    // hushed: a friend is talking, an enemy keeps its taunt to itself
-    void drawOverlay(GameContext &ctx, bool hushed) const;
+    void drawOverlay(GameContext &ctx) const;
 
-    [[nodiscard]] bool talking() const {
-        return _near && !_spec.hostile && !_spec.lines.empty();
-    }
+    [[nodiscard]] const std::string &name() const { return _spec.name; }
+
+    // close enough and with something to say (or a pie to give)
+    [[nodiscard]] bool canTalk() const;
+
+    // already spoken to since the hero came close: a door or a thing nearby comes first then
+    [[nodiscard]] bool talked() const { return _talked; }
+
+    void markTalked() { _talked = true; }
+
+    [[nodiscard]] float distance(const SDL_Rect &player) const;
+
+    // a tired hero gets a pie on ENTER, not more often than FEED_PAUSE
+    [[nodiscard]] bool healDue(const GameContext &ctx) const;
+
+    // ENTER next to it: feeds the hero or says its lines (QuestState dialog)
+    void talk(GameContext &ctx);
 
 private:
     enum State {
@@ -75,8 +96,12 @@ private:
     float _timer{0};
     float _clock{0};
     size_t _spot{0};
+    bool _shown{true};      // the story lets it be here
+    bool _angry{false};     // an enemy that hasn't made peace
+    bool _alt{false};       // says its second lines
     bool _near{false};      // close enough to talk
-    bool _seen{false};      // close enough for an enemy to shout at the hero
+    bool _talked{false};    // spoken to on this visit
+    float _feedPause{0};    // seconds before it may feed him again
     uint32_t _seed;
 
     float random(float lo, float hi);
@@ -89,5 +114,5 @@ private:
 
     void teleport();
 
-    void drawBubble(GameContext &ctx, bool withName) const;
+    [[nodiscard]] const std::vector<std::string> &lines() const { return _alt ? _spec.lines2 : _spec.lines; }
 };

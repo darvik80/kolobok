@@ -5,11 +5,11 @@
 #include "GameMap.h"
 #include "Font.h"
 #include "Audio.h"
+#include "FileIO.h"
 #include <nlohmann/json.hpp>
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
-#include <fstream>
 
 namespace {
     SDL_Color parseColor(const std::string &value, SDL_Color fallback) {
@@ -28,29 +28,23 @@ namespace {
     constexpr float COIN_TURN_MS = 1400.0f;
     constexpr float COIN_BOB_MS = 260.0f;
     constexpr uint32_t SPARKLE_FRAME_MS = 50;
+    constexpr int APPLE_ENERGY = 50;
+    constexpr float APPLE_BOB_MS = 420.0f;
     constexpr int SPARKLE_SIZE = 16;
 }
 
 std::error_code GameMap::load(GameContext &ctx, std::string_view path) {
-    std::ifstream file(path.data());
-    if (!file.is_open()) {
+    auto mapJson = readJson(path);
+    if (!mapJson) {
         SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Failed to open map file: %s", path.data());
         return std::make_error_code(std::errc::no_such_file_or_directory);
     }
 
-    nlohmann::json mapJson;
-    try {
-        file >> mapJson;
-    } catch (const nlohmann::json::exception &e) {
-        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Broken map file %s: %s", path.data(), e.what());
-        return std::make_error_code(std::errc::invalid_argument);
-    }
-
     _path = path;
-    _width = mapJson["width"].get<int>();
-    _height = mapJson["height"].get<int>();
-    _background = parseColor(mapJson.value("backgroundcolor", ""), _background);
-    for (const auto &prop: mapJson.value("properties", nlohmann::json::array())) {
+    _width = (*mapJson)["width"].get<int>();
+    _height = (*mapJson)["height"].get<int>();
+    _background = parseColor(mapJson->value("backgroundcolor", ""), _background);
+    for (const auto &prop: mapJson->value("properties", nlohmann::json::array())) {
         if (prop["name"] == "exitLeft") {
             _exitLeft = prop["value"].get<bool>();
         } else if (prop["name"] == "exitRight") {
@@ -64,7 +58,7 @@ std::error_code GameMap::load(GameContext &ctx, std::string_view path) {
         }
     }
 
-    for (const auto &layer: mapJson["layers"]) {
+    for (const auto &layer: (*mapJson)["layers"]) {
         const auto name = layer.value("name", "");
         const auto type = layer.value("type", "");
         if (type == "tilelayer") {
@@ -91,22 +85,24 @@ std::error_code GameMap::load(GameContext &ctx, std::string_view path) {
     }
 
     std::string tilesetSource;
-    for (const auto &tileset: mapJson["tilesets"]) {
+    for (const auto &tileset: (*mapJson)["tilesets"]) {
         if (tileset.contains("source")) {
             tilesetSource = tileset["source"].get<std::string>();
             break;
         }
     }
 
-    std::ifstream tilesetFile("assets/" + tilesetSource);
-    if (tilesetSource.empty() || !tilesetFile.is_open()) {
+    if (tilesetSource.empty()) {
+        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "No tileset source for map %s", path.data());
+        return std::make_error_code(std::errc::no_such_file_or_directory);
+    }
+    auto tilesetJson = readJson("assets/" + tilesetSource);
+    if (!tilesetJson) {
         SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Failed to open tileset '%s' for map %s", tilesetSource.c_str(), path.data());
         return std::make_error_code(std::errc::no_such_file_or_directory);
     }
-    nlohmann::json tilesetJson;
-    tilesetFile >> tilesetJson;
-    std::string image = "assets/" + tilesetJson.value("image", std::string("hd/tiles.png"));
-    _tileSet = std::make_unique<TileSet>(ctx, tilesetJson, image);
+    std::string image = "assets/" + tilesetJson->value("image", std::string("hd/tiles.png"));
+    _tileSet = std::make_unique<TileSet>(ctx, *tilesetJson, image);
     findHazards();
     findLights();
 
@@ -231,6 +227,11 @@ void GameMap::loadObjects(GameContext &ctx, const nlohmann::json &layer) {
             if (!ctx.collected.count(key)) {
                 _coins.push_back(Coin{key, rect});
             }
+        } else if (type == "apple") {
+            auto key = _path + "#" + std::to_string(obj.value("id", 0));
+            if (!ctx.collected.count(key)) {
+                _apples.push_back(Coin{key, rect});
+            }
         } else if (type == "door") {
             Door door{rect, "", SDL_Point{0, 0}};
             for (const auto &prop: obj.value("properties", nlohmann::json::array())) {
@@ -333,6 +334,16 @@ void GameMap::loadObjects(GameContext &ctx, const nlohmann::json &layer) {
                         spec.lines.emplace_back(text.substr(start, end - start));
                         start = end + 1;
                     }
+                } else if (name == "showIf") {
+                    spec.showIf = value.get<std::string>();
+                } else if (name == "peaceIf") {
+                    spec.peaceIf = value.get<std::string>();
+                } else if (name == "text2If") {
+                    spec.text2If = value.get<std::string>();
+                } else if (name == "heal") {
+                    spec.heal = value.get<std::string>();
+                } else if (name == "text2") {
+                    spec.lines2 = splitList(value.get<std::string>(), '|');
                 } else if (name == "spots") {
                     // "x,y;x,y": feet positions
                     std::string text = value.get<std::string>();
@@ -396,9 +407,32 @@ void GameMap::update(GameContext &ctx) {
             ++it;
         }
     }
+    for (auto it = _apples.begin(); it != _apples.end();) {
+        SDL_Rect touch{it->rect.x + 3, it->rect.y + 3, it->rect.w - 6, it->rect.h - 6};
+        if (SDL_HasIntersection(&touch, &ctx.playerRect)) {
+            ctx.energy = std::min(GameContext::MAX_ENERGY, ctx.energy + APPLE_ENERGY);
+            ctx.healedAt = ctx.millis;
+            ctx.collected.insert(it->key);
+            _sparkles.push_back(Sparkle{it->rect.x - 4, it->rect.y - 4, ctx.millis});
+            _sparkles.push_back(Sparkle{it->rect.x + 6, it->rect.y + 2, ctx.millis});
+            it = _apples.erase(it);
+        } else {
+            ++it;
+        }
+    }
     _sparkles.erase(std::remove_if(_sparkles.begin(), _sparkles.end(), [&](const Sparkle &s) {
         return ctx.millis - s.start >= SPARKLE_FRAME_MS * 8;
     }), _sparkles.end());
+}
+
+Npc *GameMap::talkTarget(const SDL_Rect &player, bool fresh) {
+    Npc *best = nullptr;
+    for (auto &npc: _people) {
+        if (npc.canTalk() && !(fresh && npc.talked()) && (!best || npc.distance(player) < best->distance(player))) {
+            best = &npc;
+        }
+    }
+    return best;
 }
 
 const GameMap::Door *GameMap::doorAt(const SDL_Rect &rect) const {
@@ -484,6 +518,18 @@ void GameMap::draw(GameContext &ctx) {
             drawCoin(ctx, SDL_FRect{float(coin.rect.x), float(coin.rect.y) + bob, float(coin.rect.w), float(coin.rect.h)},
                      float(ms) / COIN_TURN_MS);
         }
+        for (const auto &apple: _apples) {
+            // floats a little higher than a coin and glints now and then
+            uint32_t ms = ctx.millis + apple.rect.x * 13;
+            float bob = 1.5f * std::sin(float(ms) / APPLE_BOB_MS);
+            ctx.quest.drawIcon(ctx, "yabloko", SDL_FRect{float(apple.rect.x), float(apple.rect.y) + bob - 1,
+                                                         float(apple.rect.w), float(apple.rect.h)});
+            uint32_t glint = ms % 2200u;
+            if (glint < SPARKLE_FRAME_MS * 8) {
+                ctx.fx->draw(ctx, ctx.fxRect(FX_SPARKLE, int(glint / SPARKLE_FRAME_MS)),
+                             SDL_Rect{apple.rect.x + apple.rect.w - 8, apple.rect.y - 4, 10, 10});
+            }
+        }
         for (const auto &s: _sparkles) {
             int frame = int((ctx.millis - s.start) / SPARKLE_FRAME_MS);
             ctx.fx->draw(ctx, ctx.fxRect(FX_SPARKLE, frame), SDL_Rect{s.x, s.y, SPARKLE_SIZE, SPARKLE_SIZE});
@@ -497,9 +543,8 @@ void GameMap::drawOverlay(GameContext &ctx) {
     }
     _ambience.draw(ctx);
     drawLights(ctx);
-    bool hushed = std::any_of(_people.begin(), _people.end(), [](const Npc &npc) { return npc.talking(); });
     for (const auto &npc: _people) {
-        npc.drawOverlay(ctx, hushed);
+        npc.drawOverlay(ctx);
     }
     if (auto door = doorAt(ctx.playerRect); door && ctx.font) {
         constexpr int SIZE = 6;

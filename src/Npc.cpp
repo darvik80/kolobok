@@ -8,14 +8,13 @@ namespace {
     // a cell of the sheet covers this much of the world, the character stands at the middle of its bottom
     constexpr float CELL_W = 64.0f;
     constexpr float CELL_H = 48.0f;
-    constexpr int TEXT_SIZE = 8;
-    constexpr int LINE_HEIGHT = 10;
     constexpr int Z_SIZE = 6;
     constexpr float TALK_X = 30.0f;
     constexpr float TALK_Y = 28.0f;
-    constexpr float TAUNT_X = 100.0f;
     constexpr float FADE = 0.4f;
     constexpr float FLY_DIP = 14.0f;
+    // Baba bakes one more pie only after a while
+    constexpr float FEED_PAUSE = 20.0f;
     constexpr int SCREEN_WIDTH = 640;
 }
 
@@ -126,6 +125,13 @@ void Npc::teleport() {
 
 void Npc::update(GameContext &ctx) {
     _clock += DT;
+    _shown = ctx.quest.check(_spec.showIf);
+    _angry = _spec.hostile && (_spec.peaceIf.empty() || !ctx.quest.check(_spec.peaceIf));
+    _alt = !_spec.text2If.empty() && ctx.quest.check(_spec.text2If);
+    if (!_shown) {
+        _near = _talked = false;
+        return;
+    }
     switch (_spec.mode) {
         case PATROL:
             patrol();
@@ -152,12 +158,15 @@ void Npc::update(GameContext &ctx) {
     float dx = px - _x;
     float dy = py - (b.y + b.h / 2);
     _near = std::fabs(dx) < TALK_X + _spec.bodyW / 2 && std::fabs(dy) < TALK_Y;
-    _seen = _spec.hostile && visibility() > 0.5f && std::fabs(dx) < TAUNT_X && std::fabs(dy) < 80.0f;
+    if (!_near) {
+        _talked = false;
+    }
+    _feedPause = std::max(0.0f, _feedPause - DT);
     if ((_spec.mode == STAND || _spec.mode == TELEPORT) && std::fabs(dx) < 140.0f && std::fabs(dx) > 3.0f) {
         _dir = dx < 0 ? -1 : 1;
     }
 
-    if (_spec.hostile && (_state == SHOWN || _state == WALKING || _state == PAUSED)) {
+    if (_angry && (_state == SHOWN || _state == WALKING || _state == PAUSED)) {
         // a body a little smaller than the picture: only a real touch kills
         SDL_Rect hit{int(b.x) + 1, int(b.y) + 1, int(b.w) - 2, int(b.h) - 2};
         if (SDL_HasIntersection(&hit, &p)) {
@@ -169,7 +178,7 @@ void Npc::update(GameContext &ctx) {
 
 void Npc::draw(GameContext &ctx, Texture &sheet) const {
     float alpha = visibility();
-    if (alpha <= 0.0f) {
+    if (alpha <= 0.0f || !_shown) {
         return;
     }
     auto cycle = [&](int first, int count) {
@@ -219,8 +228,8 @@ void Npc::draw(GameContext &ctx, Texture &sheet) const {
     }
 }
 
-void Npc::drawOverlay(GameContext &ctx, bool hushed) const {
-    if (!ctx.font || visibility() <= 0.5f) {
+void Npc::drawOverlay(GameContext &ctx) const {
+    if (!ctx.font || visibility() <= 0.5f || !_shown) {
         return;
     }
     if (_spec.mode == SLEEP && !_near) {
@@ -234,47 +243,57 @@ void Npc::drawOverlay(GameContext &ctx, bool hushed) const {
             ctx.font->draw(ctx, "Z", int(x), int(y), size);
         }
     }
-    if (_spec.lines.empty()) {
+    if (!canTalk() || ctx.quest.dialogOpen()) {
         return;
     }
-    if (_spec.hostile ? _seen && !hushed : _near) {
-        drawBubble(ctx, !_spec.hostile);
+    // a little speech cloud with three dots rippling: ENTER to talk
+    SDL_FRect b = body();
+    SDL_Rect cloud{int(_x) - 8, int(b.y) - 16, 16, 9};
+    cloud.x = std::clamp(cloud.x, 2, SCREEN_WIDTH - cloud.w - 2);
+    SDL_SetRenderDrawColor(ctx.renderer, 0, 0, 0, 255);
+    SDL_RenderFillRect(ctx.renderer, &cloud);
+    if (_angry) {
+        SDL_SetRenderDrawColor(ctx.renderer, 0x40, 0xc0, 0x40, 255);
+    } else {
+        SDL_SetRenderDrawColor(ctx.renderer, 0xf0, 0xf0, 0xf0, 255);
+    }
+    SDL_RenderDrawRect(ctx.renderer, &cloud);
+    SDL_Rect tail{cloud.x + 5, cloud.y + cloud.h, 2, 2};
+    SDL_RenderFillRect(ctx.renderer, &tail);
+    for (int i = 0; i < 3; ++i) {
+        float wave = std::sin(_clock * 6.0f - float(i) * 1.1f);
+        SDL_Rect dot{cloud.x + 3 + i * 4, cloud.y + 4 - (wave > 0.3f ? 1 : 0), 2, 2};
+        auto shade = Uint8(wave > 0.3f ? 255 : 150);
+        SDL_SetRenderDrawColor(ctx.renderer, shade, shade, shade, 255);
+        SDL_RenderFillRect(ctx.renderer, &dot);
     }
 }
 
-void Npc::drawBubble(GameContext &ctx, bool withName) const {
-    int w = withName ? ctx.font->width(_spec.name, TEXT_SIZE) : 0;
-    for (auto &line: _spec.lines) {
-        w = std::max(w, ctx.font->width(line, TEXT_SIZE));
-    }
-    int rows = int(_spec.lines.size()) + (withName ? 1 : 0);
-    int h = rows * LINE_HEIGHT + 2;
-    SDL_FRect b = body();
-    int top = int(b.y) - 6;
-    SDL_Rect box{int(_x) - w / 2 - 6, top - h - 8, w + 12, h + 8};
-    box.x = std::clamp(box.x, 2, SCREEN_WIDTH - box.w - 2);
-    box.y = std::max(box.y, 2);
+bool Npc::canTalk() const {
+    return _shown && _near && visibility() > 0.5f && (!lines().empty() || (!_spec.heal.empty() && !_angry));
+}
 
-    SDL_SetRenderDrawColor(ctx.renderer, 0, 0, 0, 255);
-    SDL_RenderFillRect(ctx.renderer, &box);
-    // friends speak in a red frame, enemies in a sickly green one
-    if (_spec.hostile) {
-        SDL_SetRenderDrawColor(ctx.renderer, 0x40, 0xc0, 0x40, 255);
-    } else {
-        SDL_SetRenderDrawColor(ctx.renderer, 0xd0, 0x20, 0x20, 255);
-    }
-    SDL_RenderDrawRect(ctx.renderer, &box);
-    SDL_Rect inner{box.x + 2, box.y + 2, box.w - 4, box.h - 4};
-    SDL_SetRenderDrawColor(ctx.renderer, 0xf0, 0xf0, 0xf0, 255);
-    SDL_RenderDrawRect(ctx.renderer, &inner);
+float Npc::distance(const SDL_Rect &player) const {
+    return std::fabs(float(player.x + player.w / 2) - _x);
+}
 
-    int y = box.y + 5;
-    if (withName) {
-        ctx.font->draw(ctx, _spec.name, box.x + box.w / 2 - ctx.font->width(_spec.name, TEXT_SIZE) / 2, y, TEXT_SIZE);
-        y += LINE_HEIGHT;
+bool Npc::healDue(const GameContext &ctx) const {
+    return !_spec.heal.empty() && !_angry && _feedPause <= 0 && ctx.energy < GameContext::MAX_ENERGY;
+}
+
+void Npc::talk(GameContext &ctx) {
+    _talked = true;
+    SDL_FPoint head{_x, body().y};
+    if (healDue(ctx)) {
+        _feedPause = FEED_PAUSE;
+        ctx.energy = GameContext::MAX_ENERGY;
+        ctx.healedAt = ctx.millis;
+        ctx.quest.say(ctx, _spec.name, _spec.heal, head);
+        return;
     }
-    for (auto &line: _spec.lines) {
-        ctx.font->draw(ctx, line, box.x + 6, y + (withName ? 2 : 0), TEXT_SIZE);
-        y += LINE_HEIGHT;
+    std::string text;
+    for (const auto &line: lines()) {
+        text += (text.empty() ? "" : "|") + line;
     }
+    ctx.quest.say(ctx, _spec.name, text, head, _angry);
 }

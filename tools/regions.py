@@ -426,6 +426,8 @@ def mountains(packer, Map):
     m.coin(12, 27)
     m.coin(12, 37)
     m.coin(12, 39)
+    # strength before the bear's tent
+    m.apple(12, 25)
 
     m.critter('eagle', 14 * 16 + 8, 14 * 16 + 8, 11 * 16)
 
@@ -505,6 +507,8 @@ def castle(packer, Map, gate):
     m.coin(12, 14)
     m.coin(12, 34)
     m.coin(10, 36)
+    # strength before the fox
+    m.apple(12, 8)
 
     m.critter('rat', 430, 560, GROUND)
 
@@ -590,6 +594,8 @@ def hall_throne(packer, Map):
     m.coin(12, 30)
     m.coin(12, 36)
     m.coin(12, 39)
+    # strength before Koschei
+    m.apple(12, 7)
 
     m.critter('bat', 400, 600, 64)
     return m, m.to_json('hall_throne_bg.png', (4, STAND), '#151018',

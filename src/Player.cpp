@@ -70,7 +70,7 @@ namespace {
     constexpr float PARTICLE_GRAVITY = 0.25f;
 
     // an enemy's touch takes this much strength, then knocks him back and spares him a while
-    constexpr int MAX_ENERGY = 100;
+    constexpr int MAX_ENERGY = GameContext::MAX_ENERGY;
     constexpr int ENEMY_DAMAGE = 25;
     constexpr int HURT_TICKS = 100;
     constexpr float KNOCK_VELOCITY = -3.2f;

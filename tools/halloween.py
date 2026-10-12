@@ -251,6 +251,8 @@ def boloto(packer, Map):
     m.coin(10, 22)
     m.coin(10, 26)
     m.coin(12, 36)
+    # strength for the swamp crossing, before the hag
+    m.apple(12, 5)
 
     m.critter('bat', 60, 360, 56)
     # the hag wanders by the swamp, away from where the hero comes in

@@ -21,7 +21,8 @@ PEOPLE = {
     'ded': dict(src=('skazka_friends', 0, 0), height=34, mode='stand', name='Дед', blink=True,
                 text='Колобок, беда! Кощей Бессмертный|украл Жар-птицу и запер её|в клетке в тронном зале.|Катись на восток, через лес и горы.'),
     'baba': dict(src=('skazka_friends', 0, 1), height=31, mode='stand', name='Баба', blink=True,
-                 text='Ох, Колобок! По амбару мела,|по сусекам скребла - не для того,|чтобы тебя съели. Лисе не верь!'),
+                 text='Ох, Колобок! По амбару мела,|по сусекам скребла - не для того,|чтобы тебя съели. Лисе не верь!',
+                 heal='На-ка пирожок, колобочек,|подкрепись!'),
     'emelya': dict(src=('skazka_friends', 1, 1), height=22, mode='sleep', name='Емеля',
                    text='Хрр... по щучьему велению...|Хрр...'),
     'zayats': dict(src=('skazka_friends', 1, 0), height=24, mode='stand', name='Заяц', blink=True, bounce=True,
@@ -54,6 +55,24 @@ PEOPLE = {
                      facing=-1, speed=11, text='Хи-хи! Иди ко мне в трясину!'),
     'ogonek': dict(src=('skazka_halloween', 1, 1), height=16, mode='teleport', name='Огонёк', hostile=True,
                    facing=-1, glow=('fire', '#60ffb0', 16), text='Ступай за мной... в топь!'),
+    # the quests (quests.py): their words change with the story
+    'sluzhivy': dict(src=('skazka_quest_a', 0, 0), height=32, mode='stand', name='Служивый', blink=True,
+                     text='Здравия желаю, Колобок!|Сварю кашу из топора -|только крупы, соли да масла нет.'),
+    'kuzma': dict(src=('skazka_quest_a', 0, 1), height=33, mode='stand', name='Кузьма', blink=True,
+                  text='Мы кузнецы Кузьма да Демьян.|Скуём что хочешь -|был бы металл да злато!'),
+    'demyan': dict(src=('skazka_quest_a', 1, 0), height=32, mode='stand', name='Демьян', blink=True,
+                   text='Неси топор да десять монет злата -|скуём отмычку к любому замку.'),
+    'gus': dict(src=('skazka_quest_a', 1, 1), height=20, mode='stand', name='Гусь-лебедь', bounce=True,
+                text='Га-га-га! Голодно нам, Колобок.|Репки бы сладкой...'),
+    'izba_zad': dict(src=('skazka_quest_b', 0, 0), height=40, mode='stand', name='Избушка'),
+    'izba': dict(src=('skazka_quest_b', 0, 1), height=40, mode='stand', name='Избушка'),
+    'sivka': dict(src=('skazka_quest_b', 1, 0), height=30, mode='stand', name='Сивка-бурка', bounce=True,
+                  text='И-го-го! Садись, Колобок,|до самого родника домчу!'),
+    'myshka': dict(src=('skazka_quest_b', 1, 1), height=11, mode='stand', name='Мышка', bounce=True,
+                   text='Пи-пи! Дай зёрнышко -|я всех позову репку тянуть!'),
+    # Ivan turned to stone by Koschei: the same picture in grey
+    'ivan_kamen': dict(src=('skazka_more', 0, 1), height=32, mode='stand', name='Иван-царевич', stone=True,
+                       text='...|Иван-царевич окаменел.|Трещины по камню бегут.'),
 }
 
 
@@ -138,10 +157,21 @@ def bright(block, test):
     return (xs.mean(), ys.mean()) if len(xs) else None
 
 
+def stone(sprite):
+    """The picture as a grey statue: its shading kept, its colours gone, a little cold."""
+    a = np.asarray(sprite).astype(np.float32)
+    grey = a[..., :3] @ np.array([0.3, 0.59, 0.11], np.float32)
+    grey = 70 + grey * 0.62
+    out = np.dstack([grey * 0.97, grey * 0.99, grey * 1.04, a[..., 3]]).clip(0, 255).astype(np.uint8)
+    return Image.fromarray(out, 'RGBA')
+
+
 def frames(name, sprite):
     """(idle frames, action frames) of a character."""
     sq, mv = b.squash, b.move_part
     mode = PEOPLE[name]['mode']
+    if PEOPLE[name].get('stone'):
+        return [sprite], []
     if mode in ('stand', 'sleep'):
         deep = 2 if mode == 'sleep' else 1
         idle = [sq(sprite, -0.012 * deep * sin(2 * pi * i / 8), 0.02 * deep * sin(2 * pi * i / 8)) for i in range(8)]
@@ -199,6 +229,8 @@ def build_people():
     for row, (name, spec) in enumerate(PEOPLE.items()):
         src = sources[spec['src'][0]][spec['src'][1:]]
         sprite = b.fit_height(src, b.px(spec['height']))
+        if spec.get('stone'):
+            sprite = stone(sprite)
         if 'glow' in spec:
             kind, spec['glowColor'], spec['glowR'] = spec['glow']
             if kind == 'crystal':
@@ -230,7 +262,7 @@ def traits(name, extra):
     spec = dict(PEOPLE[name], **extra)
     out = []
     for key in ('row', 'idle', 'action', 'frameMs', 'mode', 'hostile', 'speed', 'bodyW', 'bodyH', 'glowX', 'glowY',
-                'glowColor', 'glowR', 'facing', 'text', 'spots', 'hide'):
+                'glowColor', 'glowR', 'facing', 'text', 'spots', 'hide', 'showIf', 'peaceIf', 'text2If', 'text2', 'heal'):
         if key not in spec:
             continue
         v = spec[key]

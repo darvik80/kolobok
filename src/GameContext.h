@@ -10,6 +10,7 @@
 #include <string>
 #include <vector>
 #include "GameObject.h"
+#include "Quest.h"
 
 struct GameContext;
 class Font;
@@ -38,6 +39,9 @@ struct Control {
     bool moveRight = false;
     bool jump = false;
     bool enter = false;
+    // a bag slot picked by its number (0-based), -1: none; next/previous slot
+    int slot = -1;
+    int slotStep = 0;
 };
 
 struct GameContext {
@@ -56,7 +60,10 @@ struct GameContext {
     bool danger{false};
     float dangerX{0};
     // the hero's strength: enemies wear it down, at zero he dies; full again after a respawn
-    int energy{100};
+    static constexpr int MAX_ENERGY = 100;
+    int energy{MAX_ENERGY};
+    // when an apple or a pie last gave him strength: the bar flashes for a moment
+    uint32_t healedAt{0};
     // Whether Dizzy may walk off the screen edge to a neighbour screen
     bool exitLeft{false};
     bool exitRight{false};
@@ -79,6 +86,8 @@ struct GameContext {
     int coins{0};
     // "map path#object id" of every coin already picked up, they stay gone when the screen is reloaded
     std::set<std::string> collected;
+    // the story: flags, the bag, messages (Quest.h)
+    QuestState quest;
 };
 
 // Rows of the effects sheet

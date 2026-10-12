@@ -4,3 +4,8 @@ tmp_view/
 __pycache__/
 .idea
 *.log
+third_party/
+android/.gradle/
+android/app/build/
+android/build/
+local.properties
