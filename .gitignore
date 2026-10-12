@@ -6,6 +6,8 @@ __pycache__/
 *.log
 third_party/
 android/.gradle/
+android/app/.cxx/
 android/app/build/
 android/build/
+gradle/gradle-daemon-jvm.properties
 local.properties
