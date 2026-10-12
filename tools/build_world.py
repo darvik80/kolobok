@@ -1663,7 +1663,7 @@ class Map:
         self.people.append((name, x0, x1, feet, extra))
 
     def collision_maps(self):
-        """World-pixel bitmaps of what Dizzy stands on and of what kills him, as GameMap sees the Main layer."""
+        """World-pixel bitmaps of what Kolobok stands on and of what kills him, as GameMap sees the Main layer."""
         solid = [[0] * 640 for _ in range(240)]
         damage = [[0] * 640 for _ in range(240)]
         for r in range(H):
@@ -1681,7 +1681,7 @@ class Map:
         return solid, damage
 
     def fix_coins(self, starts):
-        """Coins out of Dizzy's reach or stuck in a platform move to the nearest free cell he can touch."""
+        """Coins out of Kolobok's reach or stuck in a platform move to the nearest free cell he can touch."""
         from reach import reachable, HB_X, HB_Y, HB_W, HB_H
         solid, damage = self.collision_maps()
         seen = self.seen = reachable(solid, damage, starts)
@@ -1810,7 +1810,7 @@ def preview(m, tiles, backdrop, hero, fx, path):
     draw('Front')
     from PIL import ImageDraw
     d = ImageDraw.Draw(img)
-    # where Dizzy's feet can be: shows what reach.py thinks is reachable
+    # where Kolobok's feet can be: shows what reach.py thinks is reachable
     for x, y in getattr(m, 'seen', ()):
         fx_, fy_ = (x + 12) * S, (y + 22) * S
         d.point((fx_, fy_), fill=(255, 0, 255, 255))

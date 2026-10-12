@@ -13,7 +13,7 @@ class Player;
 class GameMap;
 class QuestLayer;
 
-// Screens are laid out left to right; Dizzy walks off an edge to get to the neighbour or uses a door
+// Screens are laid out left to right; Kolobok walks off an edge to get to the neighbour or uses a door
 class ScreenManager {
     std::vector<std::string> _screens;
     int _currentScreen{-1};
@@ -32,7 +32,7 @@ public:
     // Index of a screen by its name (assets/hd/<name>.json) or by its number; -1 if there is none
     [[nodiscard]] int indexOf(const std::string &screen) const;
 
-    // Switches the screen when Dizzy has crossed its edge
+    // Switches the screen when Kolobok has crossed its edge
     void update(GameContext &ctx, Player &player);
 
     [[nodiscard]] bool canGoNext() const;

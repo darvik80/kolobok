@@ -113,7 +113,7 @@ void Audio::fire(float closeness) {
     if (!_fire) {
         return;
     }
-    // squared: the crackle fades in only when Dizzy really comes close
+    // squared: the crackle fades in only when Kolobok really comes close
     int volume = volumeOf(closeness * closeness);
     if (volume != _fireVolume) {
         _fireVolume = volume;

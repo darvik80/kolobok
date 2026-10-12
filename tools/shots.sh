@@ -8,5 +8,5 @@ tag=${1:-v}
 t=${2:-90}
 xs=(${3:-200 200 200 200 200})
 for s in 0 1 2 3 4; do
-  ./cmake-build-wsl/dizzy --window 1920 1080 --screen $s --pos ${xs[$s]} 186 --shot $t tmp_view/${tag}_$s.png --ticks $((t + 1))
+  ./cmake-build-wsl/kolobok --window 1920 1080 --screen $s --pos ${xs[$s]} 186 --shot $t tmp_view/${tag}_$s.png --ticks $((t + 1))
 done

@@ -8,7 +8,7 @@
 ### Сборка
 - `CMakeLists.txt:7-10` — все зависимости через `find_package` (SDL2, SDL2_image, SDL2_mixer, nlohmann_json), т.е.
   только системные пакеты; ничего не вендорено.
-- `CMakeLists.txt:12-16` — одна цель `add_executable(dizzy ...)` из `file(GLOB src/*.cpp)`.
+- `CMakeLists.txt:12-16` — одна цель `add_executable(kolobok ...)` из `file(GLOB src/*.cpp)`.
 - `CMakeLists.txt:18` — `target_link_libraries(${PROJECT_NAME} ...)`, имя цели жёстко = имя проекта.
 - `CMakeLists.txt:25-30` — POST_BUILD копирует `assets/` рядом с бинарником, игра читает ассеты по относительному
   пути от текущей директории.
@@ -149,7 +149,7 @@ android/
     proguard-rules.pro         # keep org.libsdl.app.** (из шаблона SDL)
     src/main/
       AndroidManifest.xml      # из SDL android-project, правленый
-      java/ru/darvik/kolobok/KolobokActivity.java
+      java/dev/cogitor/kolobok/KolobokActivity.java
       res/mipmap-*/ic_launcher*.png, res/values/strings.xml   # "Колобок"
 ```
 Java SDL не копируется — подключается через `sourceSets`. Нативный код собирается **корневым**
@@ -160,12 +160,12 @@ Java SDL не копируется — подключается через `sour
 plugins { id 'com.android.application' }
 
 android {
-    namespace 'ru.darvik.kolobok'
+    namespace 'dev.cogitor.kolobok'
     compileSdk 36
     ndkVersion '27.2.12479018'
 
     defaultConfig {
-        applicationId 'ru.darvik.kolobok'
+        applicationId 'dev.cogitor.kolobok'
         minSdk 24
         targetSdk 36
         versionCode 1
@@ -197,7 +197,7 @@ preBuild.dependsOn syncGameAssets
 
 `KolobokActivity.java`:
 ```java
-package ru.darvik.kolobok;
+package dev.cogitor.kolobok;
 
 import org.libsdl.app.SDLActivity;
 
@@ -205,7 +205,7 @@ public class KolobokActivity extends SDLActivity {
     @Override protected String[] getLibraries() {
         return new String[]{"SDL2", "SDL2_image", "SDL2_mixer", "main"};
     }
-    // adb shell am start -n ru.darvik.kolobok/.KolobokActivity --es args "--debug --quest kasha"
+    // adb shell am start -n dev.cogitor.kolobok/.KolobokActivity --es args "--debug --quest kasha"
     @Override protected String[] getArguments() {
         String args = getIntent().getStringExtra("args");
         return BuildConfig.DEBUG && args != null ? args.trim().split("\\s+") : new String[0];
@@ -230,11 +230,11 @@ public class KolobokActivity extends SDLActivity {
 ## 2. Изменения CMake
 
 Идея: ветка `if(ANDROID)` собирает зависимости из `third_party/` и цель `main` (shared), иначе — всё как
-сейчас (`find_package` + `add_executable(dizzy)` + копирование ассетов). Десктоп в WSL не замечает изменений.
+сейчас (`find_package` + `add_executable(kolobok)` + копирование ассетов). Десктоп в WSL не замечает изменений.
 
 ```cmake
 cmake_minimum_required(VERSION 3.20)
-project(dizzy)
+project(kolobok)
 set(CMAKE_CXX_STANDARD 20)
 
 file(GLOB SRCS_G CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/src/*.cpp)
@@ -283,10 +283,10 @@ else()
     find_package(SDL2_image REQUIRED)
     find_package(SDL2_mixer REQUIRED)
     find_package(nlohmann_json REQUIRED)
-    add_executable(dizzy ${SRCS_G})
-    set(GAME_TARGET dizzy)
-    add_custom_command(TARGET dizzy POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/assets $<TARGET_FILE_DIR:dizzy>/assets)
+    add_executable(kolobok ${SRCS_G})
+    set(GAME_TARGET kolobok)
+    add_custom_command(TARGET kolobok POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/assets $<TARGET_FILE_DIR:kolobok>/assets)
 endif()
 
 target_link_libraries(${GAME_TARGET} PRIVATE
@@ -299,7 +299,7 @@ target_link_libraries(${GAME_TARGET} PRIVATE
   с shim-папкой `SDL2` → симлинк).
 - Имена опций SDL_image/SDL_mixer сверить с `CMakeLists.txt` выбранного тега (в 2.8 они такие).
 - Исключения и RTTI в NDK включены по умолчанию — `nlohmann::json` и `try/catch` в коде работают.
-- Можно вынести опцию `-DDIZZY_VENDORED=ON`, чтобы и десктоп мог собираться из `third_party/` (например, под
+- Можно вынести опцию `-DKOLOBOK_VENDORED=ON`, чтобы и десктоп мог собираться из `third_party/` (например, под
   Windows без vcpkg), но для плана это не обязательно.
 
 ---
@@ -383,7 +383,7 @@ std::optional<nlohmann::json> readJson(std::string_view path) {
 ### Соглашения о путях
 - Всё, что только читается, — относительный путь `assets/...` (APK на Android, CWD на десктопе).
 - Всё, что пишется, — только `prefPath("...")` = `SDL_GetPrefPath("darvik", "kolobok")` + имя:
-  Android — `/data/data/ru.darvik.kolobok/files/`, Linux — `~/.local/share/darvik/kolobok/`.
+  Android — `/data/data/dev.cogitor.kolobok/files/`, Linux — `~/.local/share/darvik/kolobok/`.
 - `Game::screenshot` (`Game.cpp:174-182`) на Android писать в `prefPath(...)`, если путь относительный (нужно
   только для автопилота на устройстве; иначе можно не трогать).
 - Опционально для десктопа: при старте, если `assets/` нет в CWD, взять `SDL_GetBasePath()` — игра запустится
@@ -605,7 +605,7 @@ Android 8+ (API 26+ на практике, minSdk 24), 3 ГБ ОЗУ, GLES 3.0, 
   (`ANativeWindow_setFrameRate` на API 30+ или `preferredDisplayModeId` в `KolobokActivity`) — **рекомендую** —
   либо интерполяцию позиций (дороже).
 - Филлрейт: задник на весь кадр + тайлы + свет + копирование 1920×1080 на экран — для целевого класса GPU
-  нормально; проверить в M5 через `adb shell dumpsys gfxinfo ru.darvik.kolobok` и Android GPU Inspector.
+  нормально; проверить в M5 через `adb shell dumpsys gfxinfo dev.cogitor.kolobok` и Android GPU Inspector.
 
 ### Загрузка
 - Старт: `countCoins` парсит все 16 карт (`Quest.cpp:138-157`) — замерить на устройстве; при необходимости
@@ -626,17 +626,17 @@ Android 8+ (API 26+ на практике, minSdk 24), 3 ГБ ОЗУ, GLES 3.0, 
 # сборка и установка (из android/)
 ./gradlew installDebug
 # запуск с аргументами (getArguments пропускает их только в debug-сборке)
-adb shell am start -n ru.darvik.kolobok/.KolobokActivity --es args "--debug --quest kasha --coins 10"
+adb shell am start -n dev.cogitor.kolobok/.KolobokActivity --es args "--debug --quest kasha --coins 10"
 # лог SDL: SDL_Log* попадают в logcat с тегами SDL, SDL/APP, SDL/SYSTEM, SDL/ERROR
 adb logcat -s SDL SDL/APP SDL/SYSTEM SDL/ERROR SDL/RENDER AndroidRuntime DEBUG
 # краш нативного кода
 adb logcat | ndk-stack -sym app/build/intermediates/cxx/Debug/<hash>/obj/arm64-v8a
 # сохранение
-adb shell run-as ru.darvik.kolobok cat files/save.json
-adb shell run-as ru.darvik.kolobok rm files/save.json
+adb shell run-as dev.cogitor.kolobok cat files/save.json
+adb shell run-as dev.cogitor.kolobok rm files/save.json
 # память/кадры
-adb shell dumpsys meminfo ru.darvik.kolobok
-adb shell dumpsys gfxinfo ru.darvik.kolobok
+adb shell dumpsys meminfo dev.cogitor.kolobok
+adb shell dumpsys gfxinfo dev.cogitor.kolobok
 ```
 - `std::printf` на Android никуда не выводится: `Game.cpp:101` (`--list-quests`), `389` (`--trace`), `432-442`
   (итог автопилота). Если автопилот нужен на устройстве — продублировать через `SDL_Log` под `__ANDROID__`.
@@ -680,9 +680,8 @@ adb shell dumpsys gfxinfo ru.darvik.kolobok
     музыкой).
   - SDL2, SDL2_image, SDL2_mixer — zlib; stb_image/stb_vorbis/dr_mp3/miniz — public domain/MIT-0; nlohmann_json —
     MIT (нужно включить текст лицензии). Сделать экран/файл «Лицензии» (`assets/LICENSES.txt`).
-  - Имя «Dizzy» (`SDL_CreateWindow("Dizzy", ...)`, `Game.cpp:117`, README) — торговая марка Codemasters; в
-    публичном релизе не использовать ни в названии, ни в описании. Заголовок окна на Android не виден, но
-    `applicationId`/название — только «Колобок».
+  - Имя «Dizzy» — торговая марка Codemasters; в публичном релизе не использовать ни в названии, ни в описании.
+    Проект переименован: окно, бинарник, `applicationId` и название — «Колобок» / `kolobok`.
 
 ---
 
@@ -717,7 +716,7 @@ adb shell dumpsys gfxinfo ru.darvik.kolobok
 - События фона, пауза звука, ограничение `lag`, `Save.h/.cpp`, автосохранение, восстановление, «Новая игра»,
   обработка `SDL_RENDER_DEVICE_RESET`.
 - **Готово, когда**: Home → 5 минут → возврат: музыка молчала в фоне, игра продолжается с того же места без
-  рывка и без «бегущего» героя; `adb shell am kill ru.darvik.kolobok` (в фоне) → запуск: тот же экран, котомка,
+  рывка и без «бегущего» героя; `adb shell am kill dev.cogitor.kolobok` (в фоне) → запуск: тот же экран, котомка,
   флаги, монеты, сила, подобранные монеты не возвращаются; поворот 180° не пересоздаёт игру; битый `save.json`
   → новая игра с предупреждением в логе; автопилот сохранения не трогает.
 
@@ -760,7 +759,7 @@ adb shell dumpsys gfxinfo ru.darvik.kolobok
 10. Файлы с `\` в имени в корне репозитория ломают чекаут под Windows.
 
 ### Вопросы к владельцу
-1. Пакет и название: `ru.darvik.kolobok` и «Колобок» — подходят? Нужна ли английская локализация?
+1. Пакет и название: `dev.cogitor.kolobok` и «Колобок» — подходят? Нужна ли английская локализация?
 2. Музыка: есть ли подтверждение прав на `main.ogg`, или сразу искать/заказывать замену?
 3. Откуда исходники в `art/` (`art/hd_src`, `art/raw`) и можно ли их коммерчески публиковать?
 4. Сохранения: одно автосохранение без слотов — ок? Нужен ли титульный экран «Продолжить / Новая игра» или

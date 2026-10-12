@@ -177,6 +177,8 @@ public:
         std::string text;
         std::string done;
         std::string after;
+        // while it holds, a bobbing "!" over the place calls the hero from afar: a sign to read
+        std::string notice;
         bool repeat{false};
         bool win{false};
     };

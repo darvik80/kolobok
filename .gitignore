@@ -11,3 +11,6 @@ android/app/build/
 android/build/
 gradle/gradle-daemon-jvm.properties
 local.properties
+android/keystore.properties
+*.jks
+*.keystore

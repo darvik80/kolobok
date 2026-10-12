@@ -12,10 +12,11 @@
 // Command line. --fullscreen and --window W H only set up the window (HD by default, the picture keeps
 // its 16:9 logical size whatever the window or display is); everything else is a scripted run
 // for checking levels without a keyboard:
-//   dizzy --screen darkforest --pos 40 180 --keys "0:R,60:RJ,61:R" --shot 90 out.png --ticks 120 --trace
+//   kolobok --screen darkforest --pos 40 180 --keys "0:R,60:RJ,61:R" --shot 90 out.png --ticks 120 --trace
 // KEYS: L, R, J (jump), E (ENTER), 1-6 (bag slot); M (F2), then U, D, E in the quest menu
 // Story setup, for playing as well: --quest kasha (jump to a quest, --list-quests prints them),
 // --give, --flag(s), --coins, --energy, --debug (F2 quest menu in a release build)
+// --lang ru|en; a phone on desktop: --view-h 288 (the logical height of a 20:9 screen), --touch (the buttons)
 struct AutoPilot {
     bool fullscreen{false};
     SDL_Point window{1280, 720};
@@ -37,6 +38,9 @@ struct AutoPilot {
     std::string quest;
     bool listQuests{false};
     bool debug{false};
+    std::string lang;
+    int viewH{0};
+    bool touch{false};
 
     bool parse(int argc, char *argv[]);
 };
@@ -49,6 +53,9 @@ class Game {
     AutoPilot _auto;
 
     void createScene();
+
+    // the logical height for the window's shape (Android) and the frame texture to match
+    void fitView();
 
     void screenshot(const std::string &path);
 

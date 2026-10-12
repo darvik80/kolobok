@@ -1,4 +1,4 @@
-"""Where can Dizzy get to? A copy of Player.cpp's movement run over a screen's collision map:
+"""Where can Kolobok get to? A copy of Player.cpp's movement run over a screen's collision map:
 from the start points he walks and jumps (left, right, straight up) everywhere he can, every
 position he passes is remembered. build_world uses it to keep coins within his reach."""
 from collections import deque
@@ -47,7 +47,7 @@ class Walker:
         return y >= HEIGHT or self.damage.any(x + HB_X + DAMAGE_INSET, y + HB_Y, HB_W - 2 * DAMAGE_INSET, HB_H + 1)
 
     def run(self, x, y, d, jump, seen):
-        """One walk step or one jump in direction d, played until Dizzy stands again (and has stopped
+        """One walk step or one jump in direction d, played until Kolobok stands again (and has stopped
         rolling). Returns where he stands or None when he died."""
         vy, rem_x, rem_y = (JUMP_VELOCITY if jump else 0.0), 0.0, 0.0
         rolling, roll = jump, 0

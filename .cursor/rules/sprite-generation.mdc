@@ -49,7 +49,7 @@ alwaysApply: false
 - Шелл-команды запускай с `required_permissions: ["all"]`.
 - Ассеты: `python tools/build_world.py` (превью в `tmp_view/`).
 - C++: WSL cmake, сборки `cmake-build-wsl` и `cmake-build-debug-wsl`.
-- Скриншот: `SDL_VIDEODRIVER=offscreen SDL_AUDIODRIVER=dummy ./cmake-build-wsl/dizzy --window 1920 1080 --screen N --pos X Y --shot T file --ticks T+1`.
+- Скриншот: `SDL_VIDEODRIVER=offscreen SDL_AUDIODRIVER=dummy ./cmake-build-wsl/kolobok --window 1920 1080 --screen N --pos X Y --shot T file --ticks T+1`.
 - Read кэширует картинки по пути — каждый новый снимок под новым именем.
 - Сложный bash клади в `.sh`, затем `sed -i 's/\r$//' file.sh` (CRLF).
 

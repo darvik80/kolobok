@@ -15,7 +15,7 @@ public:
         FLY,    // circles over the range
     };
 
-    // what it does when Dizzy comes close
+    // what it does when Kolobok comes close
     enum React {
         CALM,
         FLEE,   // runs or hops away from him
@@ -64,10 +64,10 @@ private:
     int _dir;
     float _timer{0};    // seconds left of the current rest or walk
     float _phase{0};    // progress of a jump
-    float _calm{0};     // HIDE: how long Dizzy has to stay away before it comes out
+    float _calm{0};     // HIDE: how long Kolobok has to stay away before it comes out
     int _hops{0};       // jumps left in the current burst
     bool _fleeing{false};
-    bool _leap{false};  // a high jump over Dizzy out of a corner
+    bool _leap{false};  // a high jump over Kolobok out of a corner
     float _clock{0};
     uint32_t _seed;
 

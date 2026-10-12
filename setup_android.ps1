@@ -1,8 +1,8 @@
-# setup_android.ps1 - Full Android build setup for Dizzy (Kolobok)
+# setup_android.ps1 - Full Android build setup for Kolobok
 # Run this script from the project root: .\setup_android.ps1
 Set-Location -Path $PSScriptRoot
 
-Write-Host "=== Dizzy Android Build Setup ===" -ForegroundColor Cyan
+Write-Host "=== Kolobok Android Build Setup ===" -ForegroundColor Cyan
 Write-Host ""
 
 # Step 1: Clone third-party dependencies

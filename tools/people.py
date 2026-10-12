@@ -70,6 +70,15 @@ PEOPLE = {
                   text='И-го-го! Садись, Колобок,|до самого родника домчу!'),
     'myshka': dict(src=('skazka_quest_b', 1, 1), height=11, mode='stand', name='Мышка', bounce=True,
                    text='Пи-пи! Дай зёрнышко -|я всех позову репку тянуть!'),
+    # the river: the backwater and the Kalinov bridge
+    'lyagushka': dict(src=('skazka_reka', 0, 0), height=16, mode='stand', name='Царевна-лягушка', bounce=True,
+                      text='Ква! Иван-царевич стрелу пустил -|да не нашёл меня в заводи.|Ох, увидеть бы его стрелу...'),
+    'sadko': dict(src=('skazka_reka', 0, 1), height=32, mode='stand', name='Садко', blink=True,
+                  text='Играл я Морскому царю на гуслях,|да обронил его жемчужину.|Вон блестит - на островке за водой.'),
+    'gorynych': dict(src=('skazka_reka', 1, 0), height=46, mode='stand', name='Змей Горыныч', hostile=True,
+                     facing=-1, text='Р-р-р! Калинов мост мой!|Никого к Кощею не пущу!'),
+    'gorynych_son': dict(src=('skazka_reka', 1, 0), height=46, mode='sleep', name='Змей Горыныч',
+                         text='Хрр-р... хрр-р... хрр-р...|(Храпят все три головы)'),
     # Ivan turned to stone by Koschei: the same picture in grey
     'ivan_kamen': dict(src=('skazka_more', 0, 1), height=32, mode='stand', name='Иван-царевич', stone=True,
                        text='...|Иван-царевич окаменел.|Трещины по камню бегут.'),

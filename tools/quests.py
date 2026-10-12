@@ -3,7 +3,8 @@
 The screens are built first; here their levels get the quest objects of their Items layer (Quest.cpp):
     item   a thing lying about (items.py), taken with ENTER
     use    a place where ENTER gives, uses, crafts or says something: needs (taken from the bag),
-           keeps (must be in the bag), coins, requires (flags), gives, flag, say, who, text, done, after
+           keeps (must be in the bag), coins, requires (flags), gives, flag, say, who, text, done, after,
+           notice (a condition: while it holds a "!" over the place calls the hero, e.g. a sign to read)
     prop   a big picture of an item, solid or not, shown while showIf holds
     qdoor  a door that opens by the story; loop: a screen edge that leads back (the Leshy's circles)
 and the people get showIf / peaceIf / text2If + text2. Conditions: "a,!b,@item", "a|b".
@@ -173,6 +174,13 @@ def darkforest_glade(q, m):
     q.use('yaga_hint', 520, GROUND - 40, 568, GROUND, requires='yaga_friend', coins=5, repeat=True,
           who='Баба-Яга', text='(Котёл Бабы-Яги булькает)',
           done='За пять монет скажу:|утка в зайце, заяц в сундуке,|сундук на дубе. Топором руби!|А яйцо уронишь - щуку зови.')
+    # the signpost at the edge warns about the Leshy until the ball of thread is in the bag
+    sign = 39 * 16
+    q.use('leshy_sign', sign - 14, GROUND - 40, sign + 14, GROUND, requires='!@klubok', repeat=True,
+          notice='!@klubok,!visit_mountains_foot', who='Указатель',
+          done='Дальше - владения Лешего!|Кто без клубочка-путеводителя войдёт -|по кругу плутать будет.|Клубочек прядёт Кикимора на болоте.')
+    q.use('leshy_sign_ok', sign - 14, GROUND - 40, sign + 14, GROUND, requires='@klubok', repeat=True,
+          who='Указатель', done='Клубочек сам тянет вправо -|катись за ним, Леший не тронет!|Там горы.')
     q.loop('right', '@klubok', 'darkforest', (8, STAND), 'Леший',
            'Ау-у! Леший водит по кругу!|Без клубочка-путеводителя|из лесу не выбраться.')
 
@@ -291,19 +299,53 @@ def mountains(q, m):
 
 def castle_moat(q, m):
     q.patch('Иван-царевич', showIf='ivan', text2If='ivan',
-            text2='Спасибо, Колобок, что оживил!|Ищи сундук на дубе.|Яйцо в рву - щуку зови!')
+            text2='Спасибо, Колобок, что оживил!|Стрелу снеси царевне-лягушке -|тропа к заводи у указателя.|Ищи сундук на дубе. Яйцо в рву - щуку зови!')
     q.npc('ivan_kamen', 56, 56, GROUND, showIf='!ivan', text2If='ivan_mended',
           text2='...|Камень целый, да не живой.|Живой бы воды!')
     q.use('ivan_mended', *around(56), needs='mertvaya', who='Колобок',
           text='Иван-царевич окаменел!|По камню трещины бегут...',
           done='Мёртвая вода срастила трещины!|Камень целый - да не живой.')
     q.use('ivan', *around(56), requires='ivan_mended', needs='zhivaya', gives='strela', who='Иван-царевич',
-          done='Ох, долго же я спал!|Спасибо, Колобок! Вот стрела.|Смерть Кощеева в сундуке на дубе -|топором цепи руби!')
+          done='Ох, долго же я спал!|Спасибо, Колобок! Вот моя стрела -|снеси её царевне-лягушке,|тропа к заводи у указателя.|Смерть Кощеева в сундуке на дубе -|топором цепи руби!')
     q.use('igla', 376, GROUND - 40, 456, GROUND, requires='orel,shchuka', gives='igla', who='Щука',
           text='(Тёмная вода замкового рва)',
           say='По щучьему велению,|по моему хотению -|щука, достань яйцо!',
           done='Щука вынырнула с яйцом!|Яйцо разбилось - а в нём игла.|Кощеева смерть!',
           after='(Щука плещется в рву)')
+
+
+def reka(q, m):
+    q.npc('sadko', 110, 110, GROUND, text2If='sadko', text2='Гусли-самогуды сами играют -|любого убаюкают.|Хоть Змея Горыныча!')
+    q.use('sadko', *around(110), needs='zhemchug', gives='gusli', who='Садко',
+          text='Обронил я жемчужину Морского царя...|Вон блестит - на островке за водой.|Принесёшь - гусли отдам.',
+          done='Жемчужина Морского царя!|Держи мои гусли-самогуды:|сами играют - любого убаюкают.',
+          after='Горыныча на Калиновом мосту|гуслями и усыпи!')
+    q.npc('lyagushka', 200, 200, GROUND, text2If='lyagushka',
+          text2='Ква! Махни платочком у воды -|через заводь мост и ляжет.')
+    q.use('lyagushka', *around(200, 14), needs='strela', gives='platochek', who='Царевна-лягушка',
+          text='Ква! Иван-царевич стрелу пустил -|да не нашёл меня в заводи.|Ох, увидеть бы его стрелу...',
+          done='Стрела Ивана-царевича! Нашёл-таки!|Возьми мой платочек, Колобок:|махнёшь у воды - мост ляжет.',
+          after='Ква! Кланяйся Ивану-царевичу!')
+    # the kerchief turns into an embroidered towel over the water: a floor at the ground level
+    q.use('most', 276, GROUND - 40, 322, GROUND, needs='platochek', who='Колобок',
+          text='Широкая заводь - не перепрыгнуть.|А на островке что-то блестит...',
+          done='Махнул платочком -|через заводь лёг мост-рушник!', after='Мост-рушник через заводь.')
+    q.wall(318, GROUND, 196, 16, show='most')
+    for x in range(318, 512, 30):
+        q.prop('most', x, GROUND + 4 - 32, 32, 32, show='most')
+    q.item('zhemchug', 600, GROUND)
+
+
+def kalinov(q, m):
+    feet = 12 * 16
+    q.npc('gorynych', 400, 400, feet, showIf='!gorynych')
+    q.npc('gorynych_son', 400, 400, feet, showIf='gorynych')
+    q.wall(340, 0, 8, feet, show='!gorynych')
+    q.use('gorynych', 250, feet - 50, 350, feet, keeps='gusli', who='Змей Горыныч',
+          say='Гусли-самогуды, играйте!',
+          text='Р-р-р! Три головы - три пасти!|Калинов мост мой -|никого к Кощею не пущу!',
+          done='Гусли заиграли сами собой...|Одна голова зевнула, другая, третья...|Горыныч захрапел на три голоса!',
+          after='Тс-с... Горыныч спит.')
 
 
 def castle(q, m):
@@ -342,7 +384,7 @@ QUESTS = [
      'korob'),
     ('gusi', 'Гуси-лебеди', 'darkforest_thicket', 440, 'repka', 0, '', 'gusi', 'gusi'),
     ('izba', 'Избушка на курьих ножках', 'darkforest_glade', 240, '', 0, '', 'izba', 'izba'),
-    ('zelye', 'Зелье Бабы-Яги', 'darkforest', 100, 'vedro,pero', 0, 'izba', 'yaga_friend', 'yaga_friend'),
+    ('zelye', 'Зелье Бабы-Яги', 'darkforest', 155, 'vedro,pero', 0, 'izba', 'yaga_friend', 'yaga_friend'),
     ('klubok', 'Клубочек Кикиморы', 'boloto', 40, 'kudel,vereteno', 0, '', 'klubok', 'klubok'),
     ('les', 'Леший водит', 'darkforest_glade', 540, 'klubok', 0, 'klubok', 'visit_mountains_foot',
      'visit_mountains_foot'),
@@ -357,7 +399,11 @@ QUESTS = [
     ('sunduk', 'Сундук на дубе', 'meadow', 150, 'topor', 0, '', 'sunduk', 'sunduk'),
     ('zayats', 'Заяц из сундука', 'mountains_foot', 300, '', 0, 'sunduk', 'zayats', 'zayats'),
     ('orel', 'Орёл и утка', 'mountains', 100, 'pirozhok', 0, 'zayats', 'orel', 'orel'),
-    ('igla', 'Яйцо и игла', 'castle_moat', 300, '', 0, 'orel,shchuka', 'igla', 'igla'),
+    ('igla', 'Яйцо и игла', 'castle_moat', 360, '', 0, 'orel,shchuka', 'igla', 'igla'),
+    ('lyagushka', 'Царевна-лягушка', 'reka', 150, 'strela', 0, 'ivan', 'lyagushka', 'lyagushka'),
+    ('most', 'Мост-платочек', 'reka', 240, 'platochek', 0, 'lyagushka', 'most', 'most'),
+    ('sadko', 'Садко и жемчужина', 'reka', 250, '', 0, 'most', 'sadko', 'sadko'),
+    ('gorynych', 'Змей Горыныч на Калиновом мосту', 'kalinov', 100, 'gusli', 0, 'sadko', 'gorynych', 'gorynych'),
     ('lisa', 'Лиса у ворот', 'castle', 100, 'obmanka', 0, '', 'lisa', 'lisa'),
     ('koschei', 'Смерть Кощеева', 'hall_throne', 60, 'igla', 0, 'lisa', 'koschei', 'koschei'),
     ('kletka', 'Клетка Жар-птицы: финал', 'hall_throne', 384, 'otmychka', 0, 'koschei', 'kletka', 'kletka'),
@@ -381,7 +427,7 @@ def apply(screens, packer, Map, oak):
         'darkforest': darkforest, 'darkforest_thicket': darkforest_thicket, 'darkforest_glade': darkforest_glade,
         'pumpkins': pumpkins, 'pogost': pogost, 'boloto': boloto,
         'mountains_foot': mountains_foot, 'mountains': mountains,
-        'castle_moat': castle_moat, 'castle': castle, 'hall_throne': hall_throne,
+        'castle_moat': castle_moat, 'reka': reka, 'kalinov': kalinov, 'castle': castle, 'hall_throne': hall_throne,
     }
     for name, fill in lay.items():
         if name in screens:

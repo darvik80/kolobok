@@ -127,7 +127,7 @@ Player::Probe Player::probe(GameContext &ctx, SDL_Rect rect) {
             if (attr.isDamage && attr.hazard != HAZARD_NONE) {
                 result.hazard = attr.hazard;
             }
-            // fire and spikes don't stop Dizzy, they kill him; his body lies on them though. Water swallows it
+            // fire and spikes don't stop Kolobok, they kill him; his body lies on them though. Water swallows it
             if (!attr.isDamage || (_dead && attr.hazard != HAZARD_WATER)) {
                 (attr.isCloud ? result.cloud : result.solid) = true;
                 if (attr.material != MATERIAL_NONE) {
@@ -161,7 +161,7 @@ void Player::moveHorizontal(GameContext &ctx, int dx) {
             _x = nx;
             continue;
         }
-        // a small obstacle: lift Dizzy on top of it instead of stopping
+        // a small obstacle: lift Kolobok on top of it instead of stopping
         bool climbed = false;
         if (_velocityY >= 0) {
             for (int up = 1; up <= STEP_UP; ++up) {
@@ -204,7 +204,7 @@ void Player::moveVertical(GameContext &ctx) {
     if (supported(ctx, _x, _y, inCloud)) {
         _velocityY = 0;
         _remY = 0;
-        // clouds hold Dizzy only for a while: he slowly sinks through
+        // clouds hold Kolobok only for a while: he slowly sinks through
         if (inCloud && ctx.millis - _lastSink >= CLOUD_SINK_MS) {
             _lastSink = ctx.millis;
             if (!probe(ctx, hitbox(_x, _y + 1)).solid) {
@@ -330,7 +330,7 @@ void Player::updateAnimation(GameContext &ctx, bool grounded) {
         _cheerTicks = CHEER_TICKS;
     }
     _coinsSeen = ctx.coins;
-    // _airTicks still holds the flight time on the tick Dizzy touches the ground
+    // _airTicks still holds the flight time on the tick Kolobok touches the ground
     if (grounded && !_rolling && _airTicks > HARD_LANDING_TICKS) {
         _landTicks = LAND_TICKS;
     }
@@ -589,7 +589,7 @@ void Player::draw(GameContext &ctx) {
         SDL_RenderFillRectF(ctx.renderer, &puddle);
     }
 
-    // the walk is 1.5 px a tick: drawn at whole pixels Dizzy would go in uneven 1 and 2 px steps
+    // the walk is 1.5 px a tick: drawn at whole pixels Kolobok would go in uneven 1 and 2 px steps
     float x = float(_x) + (_dead ? 0.0f : _remX);
     // blinks while the enemy's touch still spares him
     bool hidden = !_dead && _hurtTicks > 0 && (_hurtTicks / 4) % 2 == 1;

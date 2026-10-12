@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(dizzy)
+project(kolobok)
 
 set(CMAKE_CXX_STANDARD 20)
 
@@ -56,13 +56,21 @@ else()
     find_package(SDL2_mixer REQUIRED)
     find_package(nlohmann_json REQUIRED)
 
-    add_executable(dizzy ${SRCS_G})
-    set(GAME_TARGET dizzy)
+    add_executable(kolobok ${SRCS_G})
+    set(GAME_TARGET kolobok)
+    if(WIN32)
+        # SDL renames main() to SDL_main, its WinMain/main lives in SDL2main
+        target_link_libraries(kolobok PRIVATE SDL2::SDL2main)
+    endif()
+    if(MSVC)
+        # the sources are UTF-8 without BOM, the Russian literals must stay UTF-8
+        target_compile_options(kolobok PRIVATE /utf-8)
+    endif()
 
-    add_custom_command(TARGET dizzy POST_BUILD
+    add_custom_command(TARGET kolobok POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy_directory
         ${CMAKE_SOURCE_DIR}/assets
-        $<TARGET_FILE_DIR:dizzy>/assets
+        $<TARGET_FILE_DIR:kolobok>/assets
     )
 endif()
 

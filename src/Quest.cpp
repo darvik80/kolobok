@@ -3,6 +3,7 @@
 #include "Texture.h"
 #include "Font.h"
 #include "FileIO.h"
+#include "Lang.h"
 #include <nlohmann/json.hpp>
 #include <algorithm>
 #include <cmath>
@@ -21,7 +22,7 @@ namespace {
     uint32_t readingMs(const std::vector<std::string> &lines) {
         size_t chars = 0;
         for (auto &l: lines) {
-            chars += l.size() / 2;
+            chars += std::count_if(l.begin(), l.end(), [](char c) { return (c & 0xC0) != 0x80; });
         }
         return std::clamp<uint32_t>(uint32_t(1500 + 55 * chars), 2000, 7000);
     }
@@ -260,9 +261,9 @@ void QuestState::drawMenu(GameContext &ctx) const {
     SDL_SetRenderDrawBlendMode(ctx.renderer, SDL_BLENDMODE_NONE);
     SDL_SetRenderDrawColor(ctx.renderer, 0xc8, 0x9b, 0x3c, 0xff);
     SDL_RenderDrawRect(ctx.renderer, &box);
-    const char *title = "КВЕСТЫ (F2): ВВЕРХ, ВНИЗ, ENTER - ПРЫЖОК";
+    auto title = tr("КВЕСТЫ (F2): ВВЕРХ, ВНИЗ, ENTER - ПРЫЖОК");
     ctx.font->draw(ctx, title, box.x + (box.w - ctx.font->width(title, SIZE)) / 2, box.y + 6, SIZE);
-    static const char *names[] = {"НЕ НАЧАТ", "АКТИВЕН", "ВЫПОЛНЕН"};
+    const std::string names[] = {tr("НЕ НАЧАТ"), tr("АКТИВЕН"), tr("ВЫПОЛНЕН")};
     static const SDL_Color colors[] = {{0x70, 0x68, 0x80, 0xff}, {0xe8, 0xc0, 0x30, 0xff}, {0x5c, 0xc8, 0x4a, 0xff}};
     int y = box.y + 24;
     for (int i = 0; i < (int) quests.size(); ++i, y += ROW) {
@@ -276,7 +277,7 @@ void QuestState::drawMenu(GameContext &ctx) const {
         SDL_SetRenderDrawColor(ctx.renderer, colors[s].r, colors[s].g, colors[s].b, 0xff);
         SDL_RenderFillRect(ctx.renderer, &mark);
         ctx.font->draw(ctx, quests[i].id, box.x + 24, y, SIZE);
-        ctx.font->draw(ctx, quests[i].name, box.x + 110, y, SIZE);
+        ctx.font->draw(ctx, tr(quests[i].name), box.x + 110, y, SIZE);
         ctx.font->draw(ctx, names[s], box.x + box.w - 10 - ctx.font->width(names[s], SIZE), y, SIZE);
     }
 }
@@ -303,7 +304,7 @@ bool QuestState::check(std::string_view condition) const {
 
 std::string QuestState::nameOf(const std::string &item) const {
     auto it = catalog.find(item);
-    return it == catalog.end() ? item : it->second.name;
+    return it == catalog.end() ? item : tr(it->second.name);
 }
 
 bool QuestState::take(const std::string &item) {
@@ -330,7 +331,7 @@ void QuestState::say(GameContext &ctx, const std::string &who, const std::string
     if (messages.empty()) {
         messageStart = ctx.millis;
     }
-    auto lines = splitList(text, '|');
+    auto lines = splitList(tr(text), '|');
     Message m{who, lines, at, readingMs(lines)};
     m.dialog = who != HERO;
     m.angry = angry;
@@ -398,7 +399,7 @@ void QuestState::drawMessage(GameContext &ctx) const {
     const auto &m = messages.front();
     auto first = m.lines.begin() + std::min<long>(long(m.page) * PAGE_LINES, long(m.lines.size()));
     std::vector<std::string> page(first, first + std::min<long>(PAGE_LINES, m.lines.end() - first));
-    bubble(ctx, m.who, page, m.at, m.who == HERO, m.angry, m.dialog);
+    bubble(ctx, tr(m.who), page, m.at, m.who == HERO, m.angry, m.dialog);
 }
 
 void QuestState::drawSlot(GameContext &ctx, int i, SDL_Rect slot) const {
@@ -441,21 +442,21 @@ void QuestState::drawFinale(GameContext &ctx) const {
     }
     bool all_coins = coinsTotal > 0 && ctx.coins >= coinsTotal;
     std::vector<std::pair<std::string, int>> lines = {
-            {all_coins ? "ПИР НА ВЕСЬ МИР!" : "ПОБЕДА!", 16},
+            {all_coins ? tr("ПИР НА ВЕСЬ МИР!") : tr("ПОБЕДА!"), 16},
             {"", 8},
-            {"Кощей рассыпался прахом, Жар-птица на воле,", 8},
-            {"Навья ночь отступила от Тридевятого царства.", 8},
-            {"Дед и Баба накрыли столы для всего честного народа.", 8},
+            {tr("Кощей рассыпался прахом, Жар-птица на воле,"), 8},
+            {tr("Навья ночь отступила от Тридевятого царства."), 8},
+            {tr("Дед и Баба накрыли столы для всего честного народа."), 8},
             {"", 8},
-            {"И я там был, мёд-пиво пил,", 8},
-            {"по усам текло, а в рот не попало.", 8},
+            {tr("И я там был, мёд-пиво пил,"), 8},
+            {tr("по усам текло, а в рот не попало."), 8},
             {"", 8},
-            {"ЗЛАТО: " + std::to_string(ctx.coins) + " ИЗ " + std::to_string(coinsTotal), 10},
-            {"ГИБЕЛИ: " + std::to_string(deaths), 10},
+            {lang::format(tr("ЗЛАТО: {} ИЗ {}"), {std::to_string(ctx.coins), std::to_string(coinsTotal)}), 10},
+            {lang::format(tr("ГИБЕЛИ: {}"), {std::to_string(deaths)}), 10},
     };
     if (!all_coins) {
         lines.emplace_back("", 8);
-        lines.emplace_back("Собери всё злато - и пир будет на весь мир!", 8);
+        lines.emplace_back(tr("Собери всё злато - и пир будет на весь мир!"), 8);
     }
     int y = 60;
     for (auto &[text, size]: lines) {
@@ -516,6 +517,7 @@ std::error_code QuestLayer::load(GameContext &ctx, std::string_view path) {
                 use.text = str("text");
                 use.done = str("done");
                 use.after = str("after");
+                use.notice = str("notice");
                 use.repeat = flag("repeat");
                 use.win = flag("win");
                 _uses.push_back(std::move(use));
@@ -622,9 +624,10 @@ bool QuestLayer::tryUse(GameContext &ctx, const Use &use) {
                 list += (list.empty() ? "" : ", ") + q.nameOf(m);
             }
             if (!rich) {
-                list += (list.empty() ? "" : ", ") + std::string("злато: ") + std::to_string(use.coins);
+                list += (list.empty() ? "" : ", ") + lang::format(tr("злато: {}"), {std::to_string(use.coins)});
             }
-            q.say(ctx, use.who, "Спасибо, " + q.nameOf(given.front()) + " - кстати!|Ещё бы: " + list + ".", at);
+            q.say(ctx, use.who, lang::format(tr("Спасибо, {} - кстати!|Ещё бы: {}."), {q.nameOf(given.front()), list}),
+                  at);
         } else {
             q.say(ctx, use.who, use.text, at);
         }
@@ -717,14 +720,14 @@ bool QuestLayer::interact(GameContext &ctx, bool putDownToo) {
     if (info != q.catalog.end() && info->second.food > 0 && ctx.energy < GameContext::MAX_ENERGY) {
         ctx.energy = std::min(GameContext::MAX_ENERGY, ctx.energy + info->second.food);
         ctx.healedAt = ctx.millis;
-        q.say(ctx, HERO, "Ам! " + info->second.name + " - сил прибавилось!", hero);
+        q.say(ctx, HERO, lang::format(tr("Ам! {} - сил прибавилось!"), {q.nameOf(chosen)}), hero);
         q.remove(chosen);
         return true;
     }
     if (!putDownToo) {
         return false;
     }
-    q.say(ctx, HERO, "Положил: " + q.nameOf(chosen) + ".", hero);
+    q.say(ctx, HERO, lang::format(tr("Положил: {}."), {q.nameOf(chosen)}), hero);
     putDown(ctx, chosen);
     q.remove(chosen);
     return true;
@@ -743,7 +746,7 @@ bool QuestLayer::pickUp(GameContext &ctx) {
         }
         q.take(item);
         q.messages.clear();
-        q.say(ctx, HERO, "Взял: " + q.nameOf(item) + ".", hero);
+        q.say(ctx, HERO, lang::format(tr("Взял: {}."), {q.nameOf(item)}), hero);
     };
     for (const auto &item: _items) {
         if (ctx.collected.count(item.key) || !q.check(item.showIf) || !SDL_HasIntersection(&item.rect, &r)) {
@@ -824,6 +827,21 @@ void QuestLayer::draw(GameContext &ctx) {
             SDL_Rect rect{d.pos.x - ITEM_SIZE / 2, d.pos.y - ITEM_SIZE, ITEM_SIZE, ITEM_SIZE};
             q.drawIcon(ctx, d.item, SDL_FRect{float(rect.x), float(rect.y), ITEM_SIZE, ITEM_SIZE});
         }
+    }
+    if (!ctx.font || q.dialogOpen()) {
+        return;
+    }
+    for (const auto &use: _uses) {
+        if (use.notice.empty() || !q.check(use.notice)) {
+            continue;
+        }
+        int bob = int(std::lround(std::sin(float(ctx.millis) * 0.006f) * 2.0f));
+        SDL_Rect box{use.rect.x + use.rect.w / 2 - 6, use.rect.y + 2 + bob, 13, 13};
+        SDL_SetRenderDrawColor(ctx.renderer, 0, 0, 0, 255);
+        SDL_RenderFillRect(ctx.renderer, &box);
+        SDL_SetRenderDrawColor(ctx.renderer, 0xf0, 0xc0, 0x30, 255);
+        SDL_RenderDrawRect(ctx.renderer, &box);
+        ctx.font->draw(ctx, "!", box.x + 2, box.y + 2, 9);
     }
 }
 

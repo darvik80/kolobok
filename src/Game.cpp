@@ -17,6 +17,10 @@
 #include <optional>
 #include <cstdio>
 #include <cstdlib>
+#include <map>
+#include <cmath>
+
+#include "Lang.h"
 
 #include <SDL2/SDL_image.h>
 #include <SDL2/SDL_mixer.h>
@@ -70,6 +74,15 @@ bool AutoPilot::parse(int argc, char *argv[]) {
             continue;
         } else if (arg == "--debug") {
             debug = true;
+            continue;
+        } else if (arg == "--lang") {
+            lang = next();
+            continue;
+        } else if (arg == "--view-h") {
+            viewH = std::stoi(next());
+            continue;
+        } else if (arg == "--touch") {
+            touch = true;
             continue;
         } else if (arg == "--fullscreen") {
             fullscreen = true;
@@ -125,7 +138,7 @@ bool Game::create(int argc, char *argv[]) {
         flags |= SDL_WINDOW_FULLSCREEN_DESKTOP;
     }
 #endif
-    _window = SDL_CreateWindow("Dizzy", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, _auto.window.x, _auto.window.y, flags);
+    _window = SDL_CreateWindow("Колобок", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, _auto.window.x, _auto.window.y, flags);
     if (_window == nullptr) {
         SDL_LogCritical(SDL_LOG_CATEGORY_SYSTEM, "Couldn't create SDL Window: %s", SDL_GetError());
         destroy();
@@ -148,8 +161,7 @@ bool Game::create(int argc, char *argv[]) {
         return false;
     }
 
-    SDL_RenderSetLogicalSize(_renderer, VIEW_W, VIEW_H);
-    createScene();
+    fitView();
 
     SDL_LogInfo(SDL_LOG_CATEGORY_SYSTEM, "SDL Renderer created");
 
@@ -165,6 +177,22 @@ bool Game::create(int argc, char *argv[]) {
     }
 
     return true;
+}
+
+void Game::fitView() {
+    if (_auto.viewH > 0) {
+        VIEW_H = std::clamp(_auto.viewH, WORLD_Y + WORLD_H + 8, 360);
+    }
+#ifdef __ANDROID__
+    int w = 0, h = 0;
+    SDL_GetRendererOutputSize(_renderer, &w, &h);
+    if (w > 0 && h > 0 && _auto.viewH <= 0) {
+        // the world spans the whole width; a screen even wider than 20:9 gets bars at the sides
+        VIEW_H = std::clamp(int(std::lround(double(VIEW_W) * h / w)), WORLD_Y + WORLD_H + 8, 360);
+    }
+#endif
+    SDL_RenderSetLogicalSize(_renderer, VIEW_W, VIEW_H);
+    createScene();
 }
 
 void Game::createScene() {
@@ -193,7 +221,13 @@ void Game::screenshot(const std::string &path) {
 }
 
 int Game::run() {
+    lang::init(_auto.lang);
     GameContext ctx{_renderer};
+#ifdef __ANDROID__
+    ctx.touch = true;
+#else
+    ctx.touch = _auto.touch;
+#endif
     ctx.font = std::make_shared<Font>();
     ctx.font->load(ctx, "assets/images/tiles.png");
     ctx.fx = std::make_shared<Texture>();
@@ -284,7 +318,27 @@ int Game::run() {
     int tick = 0;
 
     bool keyLeft = false, keyRight = false, keyJump = false, keyEnter = false;
-    bool touchLeft = false, touchRight = false, touchJump = false, touchEnter = false;
+    // ESC asks first; the world waits for the answer
+    bool askQuit = false;
+    auto drawQuitPrompt = [&]() {
+        SDL_SetRenderDrawBlendMode(_renderer, SDL_BLENDMODE_BLEND);
+        SDL_SetRenderDrawColor(_renderer, 0, 0, 0, 150);
+        SDL_RenderFillRect(_renderer, nullptr);
+        if (!ctx.font) {
+            return;
+        }
+        std::string question = tr("Выйти из игры?");
+        std::string answer = tr("ENTER - да   ESC - нет");
+        int w = std::max(ctx.font->width(question, 12), ctx.font->width(answer, 8)) + 32;
+        SDL_Rect box{(VIEW_W - w) / 2, VIEW_H / 2 - 30, w, 60};
+        SDL_SetRenderDrawColor(_renderer, 0x1a, 0x14, 0x2a, 255);
+        SDL_RenderFillRect(_renderer, &box);
+        SDL_SetRenderDrawColor(_renderer, 0xf0, 0xc0, 0x30, 255);
+        SDL_RenderDrawRect(_renderer, &box);
+        ctx.font->draw(ctx, question, (VIEW_W - ctx.font->width(question, 12)) / 2, box.y + 12, 12);
+        ctx.font->draw(ctx, answer, (VIEW_W - ctx.font->width(answer, 8)) / 2, box.y + 38, 8);
+    };
+    std::map<int64_t, std::pair<float, float>> activeFingers;
 
     while (true) {
         uint32_t now = SDL_GetTicks();
@@ -304,6 +358,9 @@ int Game::run() {
             }
             if (event.type == SDL_RENDER_DEVICE_RESET) {
                 createScene();
+            }
+            if (event.type == SDL_WINDOWEVENT && event.window.event == SDL_WINDOWEVENT_SIZE_CHANGED) {
+                fitView();
             }
 #ifdef __ANDROID__
             if (event.type == SDL_APP_WILLENTERBACKGROUND) {
@@ -328,46 +385,68 @@ int Game::run() {
                 continue;
             }
 #endif
-            if (event.type == SDL_MOUSEBUTTONDOWN || event.type == SDL_MOUSEBUTTONUP || event.type == SDL_MOUSEMOTION) {
-                int x = 0, y = 0;
-                if (event.type == SDL_MOUSEMOTION) {
-                    x = event.motion.x;
-                    y = event.motion.y;
-                    if (!(event.motion.state & SDL_BUTTON_LMASK)) {
-                        touchLeft = false;
-                        touchRight = false;
-                        continue;
-                    }
-                } else {
-                    x = event.button.x;
-                    y = event.button.y;
+            // a tap on a bag slot picks it, on the language badge switches the language
+            auto tap = [&](float x, float y) {
+                auto l = Hud::layout();
+                SDL_Point p{int(x), int(y)};
+                if (SDL_PointInRect(&p, &l.lang)) {
+                    lang::toggle();
+                    return true;
                 }
-
-                if (event.type == SDL_MOUSEBUTTONUP) {
-                    touchLeft = false;
-                    touchRight = false;
-                } else if (event.type == SDL_MOUSEBUTTONDOWN) {
-                    if (x >= 20 && x <= 90 && y >= 285 && y <= 325) {
-                        touchLeft = true;
-                        touchRight = false;
-                    } else if (x >= 100 && x <= 170 && y >= 285 && y <= 325) {
-                        touchRight = true;
-                        touchLeft = false;
-                    } else if (x >= 460 && x <= 530 && y >= 285 && y <= 325) {
-                        touchEnter = true;
-                    } else if (x >= 540 && x <= 620 && y >= 285 && y <= 325) {
-                        touchJump = true;
-                    } else if (y >= WORLD_Y && y < WORLD_Y + WORLD_H) {
-                        touchJump = true;
+                for (int i = 0; i < Hud::BAG_SLOTS; ++i) {
+                    if (SDL_PointInRect(&p, &l.slots[i])) {
+                        ctx.control.slot = i;
+                        return true;
                     }
-                } else if (event.type == SDL_MOUSEMOTION && (event.motion.state & SDL_BUTTON_LMASK)) {
-                    touchLeft = (x >= 20 && x <= 90 && y >= 285 && y <= 325);
-                    touchRight = (x >= 100 && x <= 170 && y >= 285 && y <= 325);
-                    touchEnter = (x >= 460 && x <= 530 && y >= 285 && y <= 325);
-                    touchJump = (x >= 540 && x <= 620 && y >= 285 && y <= 325);
+                }
+                return false;
+            };
+            bool fromTouch = (event.type == SDL_MOUSEMOTION && event.motion.which == SDL_TOUCH_MOUSEID) ||
+                             ((event.type == SDL_MOUSEBUTTONDOWN || event.type == SDL_MOUSEBUTTONUP) &&
+                              event.button.which == SDL_TOUCH_MOUSEID);
+            if (!fromTouch && (event.type == SDL_MOUSEBUTTONDOWN || event.type == SDL_MOUSEBUTTONUP ||
+                               event.type == SDL_MOUSEMOTION)) {
+                // the mouse already comes in logical coordinates
+                float x = event.type == SDL_MOUSEMOTION ? event.motion.x : event.button.x;
+                float y = event.type == SDL_MOUSEMOTION ? event.motion.y : event.button.y;
+                if (event.type == SDL_MOUSEBUTTONDOWN && tap(x, y)) {
+                    continue;
+                }
+                if (event.type == SDL_MOUSEBUTTONUP || (event.type == SDL_MOUSEMOTION && !(event.motion.state & SDL_BUTTON_LMASK))) {
+                    activeFingers.erase(-1);
+                } else {
+                    activeFingers[-1] = {x, y};
+                }
+            }
+            if (event.type == SDL_FINGERDOWN || event.type == SDL_FINGERMOTION || event.type == SDL_FINGERUP) {
+                // fingers come in fractions of the window, the picture may have bars at the sides
+                int w = 0, h = 0;
+                SDL_GetWindowSize(_window, &w, &h);
+                float x = 0, y = 0;
+                SDL_RenderWindowToLogical(_renderer, int(event.tfinger.x * float(w)), int(event.tfinger.y * float(h)), &x, &y);
+                ctx.touch = true;
+                if (event.type == SDL_FINGERUP) {
+                    activeFingers.erase(event.tfinger.fingerId);
+                } else if (event.type == SDL_FINGERDOWN && tap(x, y)) {
+                    continue;
+                } else {
+                    activeFingers[event.tfinger.fingerId] = {x, y};
                 }
             }
 
+            if (askQuit) {
+                if (event.type == SDL_KEYDOWN && !event.key.repeat) {
+                    auto key = event.key.keysym.scancode;
+                    if (key == SDL_SCANCODE_RETURN || key == SDL_SCANCODE_KP_ENTER || key == SDL_SCANCODE_Y) {
+                        Mix_FreeMusic(music);
+                        return 0;
+                    }
+                    if (key == SDL_SCANCODE_ESCAPE || key == SDL_SCANCODE_N) {
+                        askQuit = false;
+                    }
+                }
+                continue;
+            }
             if (event.type == SDL_KEYDOWN || event.type == SDL_KEYUP) {
                 bool down = event.type == SDL_KEYDOWN;
                 if (down && ctx.quest.menuKey(ctx, event.key.keysym.scancode)) {
@@ -417,26 +496,53 @@ int Game::run() {
                             ctx.control.slotStep = 1;
                         }
                         break;
+                    case SDL_SCANCODE_F3:
+                        if (down && !event.key.repeat) {
+                            lang::toggle();
+                        }
+                        break;
                     case SDL_SCANCODE_F11:
                         if (down && !event.key.repeat) {
                             toggleFullscreen();
                         }
                         break;
                     case SDL_SCANCODE_ESCAPE:
-                        Mix_FreeMusic(music);
-                        return 0;
+                        if (down && !event.key.repeat) {
+                            askQuit = true;
+                            keyLeft = keyRight = keyJump = keyEnter = false;
+                            activeFingers.clear();
+                            ctx.control = Control{};
+                        }
+                        break;
                     default:
                         break;
                 }
             }
         }
 
-        ctx.control.moveLeft = keyLeft || touchLeft;
-        ctx.control.moveRight = keyRight || touchRight;
-        ctx.control.jump = keyJump || touchJump;
-        ctx.control.enter = keyEnter || touchEnter;
-        touchJump = false;
-        touchEnter = false;
+        bool touched[TOUCH_KEYS]{};
+        auto layout = Hud::layout();
+        for (const auto &[id, pos]: activeFingers) {
+            SDL_Point p{int(pos.first), int(pos.second)};
+            bool onKey = false;
+            for (int k = 0; k < TOUCH_KEYS; ++k) {
+                if (ctx.touch && SDL_PointInRect(&p, &layout.keys[k])) {
+                    touched[k] = onKey = true;
+                }
+            }
+            // a tap anywhere else in the world is a jump
+            if (!onKey && p.y >= WORLD_Y && p.y < WORLD_Y + WORLD_H) {
+                touched[TOUCH_JUMP] = true;
+            }
+        }
+
+        // the autopilot holds its keys until its next entry
+        if (!_auto.enabled) {
+            ctx.control.moveLeft = keyLeft || touched[TOUCH_LEFT];
+            ctx.control.moveRight = keyRight || touched[TOUCH_RIGHT];
+            ctx.control.jump = keyJump || touched[TOUCH_JUMP];
+            ctx.control.enter = keyEnter || touched[TOUCH_ENTER];
+        }
 
         while (lag >= MS_PER_UPDATE) {
             if (_auto.enabled) {
@@ -448,6 +554,8 @@ int Game::run() {
                                                                                     : c == 'E' ? SDL_SCANCODE_RETURN
                                                                                                : SDL_SCANCODE_UNKNOWN);
                     }
+                } else if (it != _auto.keys.end() && it->second.find('X') != std::string::npos) {
+                    askQuit = true;
                 } else if (it != _auto.keys.end()) {
                     ctx.control.moveLeft = it->second.find('L') != std::string::npos;
                     ctx.control.moveRight = it->second.find('R') != std::string::npos;
@@ -464,7 +572,7 @@ int Game::run() {
             }
 
             // the world waits while the quest menu is open
-            if (!ctx.quest.menu) {
+            if (!ctx.quest.menu && !askQuit) {
                 for (size_t i = 0; i < ctx.objects.size(); ++i) {
                     ctx.objects[i]->update(ctx);
                 }
@@ -482,6 +590,9 @@ int Game::run() {
         if (!_auto.enabled) {
             // animations follow the clock between updates too, on a fast display they stay smooth
             ctx.millis = SDL_GetTicks();
+        } else if (tick < _auto.ticks && !_auto.shots.count(tick - 1)) {
+            // nothing to show: the autopilot only draws the frames it shoots
+            continue;
         }
         if (_scene) {
             SDL_SetRenderTarget(_renderer, _scene);
@@ -503,6 +614,9 @@ int Game::run() {
         }
         SDL_RenderSetViewport(_renderer, nullptr);
         hud.draw(ctx);
+        if (askQuit) {
+            drawQuitPrompt();
+        }
         if (_scene) {
             SDL_SetRenderTarget(_renderer, nullptr);
             SDL_SetRenderDrawColor(_renderer, 0, 0, 0, 255);

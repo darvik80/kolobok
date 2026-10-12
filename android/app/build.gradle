@@ -2,13 +2,21 @@ plugins {
     id 'com.android.application'
 }
 
+// the upload key lives outside the repo; android/keystore.properties (not in git) or KOLOBOK_* variables point to it
+def keystoreProps = new Properties()
+def keystoreFile = rootProject.file('keystore.properties')
+if (keystoreFile.exists()) {
+    keystoreFile.withInputStream { keystoreProps.load(it) }
+}
+def signingValue = { String key, String env -> keystoreProps.getProperty(key) ?: System.getenv(env) }
+
 android {
-    namespace 'ru.darvik.kolobok'
+    namespace 'dev.cogitor.kolobok'
     compileSdk 36
     ndkVersion '27.2.12479018'
 
     defaultConfig {
-        applicationId 'ru.darvik.kolobok'
+        applicationId 'dev.cogitor.kolobok'
         minSdk 24
         targetSdk 36
         versionCode 1
@@ -39,8 +47,23 @@ android {
         assets.srcDirs = [layout.buildDirectory.dir('generated/gameAssets')]
     }
 
+    signingConfigs {
+        release {
+            def store = signingValue('storeFile', 'KOLOBOK_STORE_FILE')
+            if (store) {
+                storeFile file(store)
+                storePassword signingValue('storePassword', 'KOLOBOK_STORE_PASSWORD')
+                keyAlias signingValue('keyAlias', 'KOLOBOK_KEY_ALIAS')
+                keyPassword signingValue('keyPassword', 'KOLOBOK_KEY_PASSWORD')
+            }
+        }
+    }
+
     buildTypes {
         release {
+            if (signingValue('storeFile', 'KOLOBOK_STORE_FILE')) {
+                signingConfig signingConfigs.release
+            }
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
@@ -57,7 +80,8 @@ dependencies {
     implementation 'androidx.appcompat:appcompat:1.7.0'
 }
 
-configurations.configureEach {
+// only the app's own classpaths: lint runs on Kotlin of its own and breaks on an older one
+configurations.matching { it.name.endsWith('CompileClasspath') || it.name.endsWith('RuntimeClasspath') }.configureEach {
     resolutionStrategy.eachDependency { details ->
         if (details.requested.group == 'org.jetbrains.kotlin') {
             details.useVersion '1.8.22'

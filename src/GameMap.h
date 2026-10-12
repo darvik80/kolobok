@@ -48,7 +48,7 @@ private:
     std::string _sound;
     std::unique_ptr<TileSet> _tileSet;
     // Back: decoration only; Main: decoration that also collides; Deco: decoration over Main;
-    // Front: drawn over Dizzy
+    // Front: drawn over Kolobok
     Layer _back;
     Layer _main;
     Layer _deco;

@@ -395,7 +395,7 @@ void GameMap::update(GameContext &ctx) {
         ctx.audio->fire(closeness);
     }
 
-    // coins are picked up with a smaller box than they are drawn, Dizzy has to really touch them
+    // coins are picked up with a smaller box than they are drawn, Kolobok has to really touch them
     for (auto it = _coins.begin(); it != _coins.end();) {
         SDL_Rect touch{it->rect.x + 3, it->rect.y + 3, it->rect.w - 6, it->rect.h - 6};
         if (SDL_HasIntersection(&touch, &ctx.playerRect)) {

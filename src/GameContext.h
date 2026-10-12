@@ -52,9 +52,11 @@ struct GameContext {
     AnimationStrategySingle strategySingle;
     std::vector<std::shared_ptr<GameObject>> objects;
 
+    // the screen has been touched (always on Android): the on-screen buttons are shown
+    bool touch{false};
     SDL_Color background{0x51, 0xa2, 0xf3, 0xff};
     std::shared_ptr<Font> font;
-    // Player hitbox, NPCs use it to notice Dizzy
+    // Player hitbox, NPCs use it to notice Kolobok
     SDL_Rect playerRect{};
     // an enemy touches the hero this tick, and where it stands
     bool danger{false};
@@ -64,7 +66,7 @@ struct GameContext {
     int energy{MAX_ENERGY};
     // when an apple or a pie last gave him strength: the bar flashes for a moment
     uint32_t healedAt{0};
-    // Whether Dizzy may walk off the screen edge to a neighbour screen
+    // Whether Kolobok may walk off the screen edge to a neighbour screen
     bool exitLeft{false};
     bool exitRight{false};
 
@@ -108,9 +110,10 @@ void drawFlame(GameContext &ctx, SDL_FPoint base, float height, float seed);
 // A coin turning around its vertical axis; turns counts full turns, the fraction is the angle
 void drawCoin(GameContext &ctx, SDL_FRect dst, float turns);
 
-// Logical screen (16:9): a status bar, the 640x240 world, the bag panel
+// Logical screen: a status bar, the 640x240 world, the bag panel. 16:9 on desktop; on a phone
+// wider than that the height follows the screen so the world fills its width (Hud's compact layout)
 constexpr int VIEW_W = 640;
-constexpr int VIEW_H = 360;
+inline int VIEW_H = 360;
 constexpr int WORLD_Y = 40;
 constexpr int WORLD_H = 240;
 // texels per logical pixel of the frame before it is scaled to the window, as in the HD assets

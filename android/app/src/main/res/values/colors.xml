@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#F5A623</color>
+    <!-- the sky of tools/android_icons.py -->
+    <color name="ic_launcher_sky_top">#78C4F5</color>
+    <color name="ic_launcher_sky_bottom">#3484D6</color>
 </resources>

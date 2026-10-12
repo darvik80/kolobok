@@ -71,7 +71,7 @@ class Player : public GameObject {
     // ticks left of the blinking after an enemy's touch
     int _hurtTicks{0};
     Hazard _death{HAZARD_NONE};
-    // where Dizzy floats after falling into water
+    // where Kolobok floats after falling into water
     int _floatY{0};
     float _sinkY{0.0f};
     std::vector<Particle> _particles;
@@ -130,9 +130,9 @@ public:
 
     [[nodiscard]] bool isDead() const { return _dead; }
 
-    // Teleports Dizzy and makes the position his respawn point
+    // Teleports Kolobok and makes the position his respawn point
     void placeAt(int x, int y);
 
-    // Puts Dizzy at the screen edge he came through, keeping his height and motion
+    // Puts Kolobok at the screen edge he came through, keeping his height and motion
     void enterScreen(GameContext &ctx, bool fromLeft);
 };

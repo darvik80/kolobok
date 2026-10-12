@@ -9,7 +9,7 @@ namespace {
     constexpr float CELL_H = 24.0f;
     constexpr float HOP_TIME = 0.42f;
     constexpr float HOP_HEIGHT = 8.0f;
-    // how close Dizzy may come before an animal reacts, and how far it wants him to be
+    // how close Kolobok may come before an animal reacts, and how far it wants him to be
     constexpr float SHY_X = 44.0f;
     constexpr float SHY_Y = 30.0f;
     constexpr float SAFE_X = 90.0f;
@@ -100,7 +100,7 @@ void Critter::walk() {
         if (_x <= _spec.minX || _x >= _spec.maxX) {
             _x = std::clamp(_x, _spec.minX, _spec.maxX);
             if (_fleeing) {
-                // cornered: dashes back past Dizzy
+                // cornered: dashes back past Kolobok
                 _dir = -_dir;
                 return;
             }
@@ -149,7 +149,7 @@ void Critter::hop() {
     float next = _x + float(_dir) * _spec.speed;
     if (next < _spec.minX || next > _spec.maxX) {
         if (_fleeing) {
-            // cornered: one big leap back over Dizzy
+            // cornered: one big leap back over Kolobok
             _dir = -_dir;
             _leap = true;
             _state = AIR;

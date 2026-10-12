@@ -31,6 +31,7 @@ void ScreenManager::loadScreens() {
             "assets/hd/mountains.json",
             // the castle outside, the gate is a door to its halls
             "assets/hd/castle_moat.json",
+            "assets/hd/kalinov.json",
             "assets/hd/castle.json",
             "assets/hd/hall.json",
             "assets/hd/hall_throne.json",
@@ -40,6 +41,7 @@ void ScreenManager::loadScreens() {
             "assets/hd/boloto.json",
             // rooms of the story (tools/quests.py), reached by their doors only
             "assets/hd/izba_inside.json",
+            "assets/hd/reka.json",
     };
 }
 

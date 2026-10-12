@@ -3,7 +3,7 @@
     oak meadow:   meadow -> meadow_edge -> meadow_creek
     dark forest:  darkforest -> darkforest_thicket -> darkforest_glade   (+ the gate to the Halloween region)
     snowy pass:   mountains_foot -> mountains
-    castle:       castle_moat -> castle (gate, a door) <-> hall -> hall_throne
+    castle:       castle_moat (a path to reka) -> kalinov -> castle (gate, a door) <-> hall -> hall_throne
 
 The screens of a region share their props and critters, each has its own landmark and keeps free room
 for the quests: the spots are marked `# quest spot:` below. The backdrops are 16:9 paintings
@@ -474,8 +474,74 @@ def castle_moat(packer, Map):
     m.critter('rat', 440, 520, GROUND)
 
     m.person('ivan', 56, 56, GROUND)
+    # the path down to the frog's backwater
+    m.block('Back', 'sign', 12, REKA_SIGN)
+    m.door(REKA_SIGN * 16 - 4, GROUND - 40, 32, 40, 'reka', (40, STAND))
     return m, m.to_json('castle_moat_bg.png', (4, STAND), '#3b2a5a',
                         props=[('title', 'ЗАМКОВЫЙ РОВ'), ('ambient', 'petals'), ('sound', 'breeze')])
+
+
+REKA_SIGN = 18
+RIVER = range(13, 27)
+
+
+def kalinov(packer, Map):
+    """КАЛИНОВ МОСТ: the bridge over the Smorodina river; Zmey Gorynych stands on it (quests.py)."""
+    m = Map(packer)
+    m.ground('g_cs', [c for c in range(W) if c not in RIVER])
+    m.water('cs_moat', RIVER)
+    for c in range(RIVER[0] - 1, RIVER[-1] + 2):
+        m.put('Main', 12, c, packer.tile('cs_plank'))
+    # quest spot: the middle of the bridge - Gorynych blocks the way to Koschei
+
+    m.block('Back', 'cs_skull', 12, 2)
+    m.block('Back', 'cs_sack', 12, 5)
+    m.platform('cs_ledge', 10, 7, 8)
+    m.block('Back', 'cs_barrel', 12, 31)
+    m.platform('cs_ledge', 10, 33, 35)
+    m.block('Back', 'cs_gargoyle', 12, 38)
+
+    m.coin(12, 4)
+    m.coin(9, 7)
+    m.coin(9, 8)
+    m.coin(10, 14)
+    m.coin(10, 25)
+    m.coin(9, 33)
+    m.coin(9, 34)
+    m.coin(9, 35)
+    m.coin(12, 37)
+
+    m.critter('bat', 300, 520, 60)
+    return m, m.to_json('kalinov_bg.png', (4, STAND), '#2a1f44',
+                        props=[('title', 'КАЛИНОВ МОСТ'), ('ambient', 'petals'), ('sound', 'wind')])
+
+
+def reka(packer, Map):
+    """ЛЯГУШАЧЬЯ ЗАВОДЬ: the Frog Princess and Sadko on the bank, a pearl on the islet over the water;
+    reached by the path from the castle moat."""
+    m = Map(packer)
+    water = range(20, 32)
+    m.ground('g_cs', [c for c in range(W) if c not in water])
+    m.water('cs_moat', water)
+    m.block('Back', 'sign', 12, 1)
+    m.door(12, GROUND - 40, 32, 40, 'castle_moat', (REKA_SIGN * 16 - 4, STAND))
+    # quest spot: the water cols 20-31 - the kerchief bridge; the islet cols 32-39 - the pearl
+
+    m.platform('cs_ledge', 10, 4, 6)
+    m.platform('cs_ledge', 8, 9, 10)
+    m.block('Back', 'cs_crate', 12, 15)
+
+    m.coin(9, 4)
+    m.coin(9, 5)
+    m.coin(9, 6)
+    m.coin(7, 9)
+    m.coin(7, 10)
+    m.coin(12, 17)
+
+    m.critter('frog', 520, 600, GROUND)
+    return m, m.to_json('reka_bg.png', (40, STAND), '#3b2a5a',
+                        props=[('title', 'ЛЯГУШАЧЬЯ ЗАВОДЬ'), ('ambient', 'petals'), ('sound', 'breeze'),
+                               ('exitLeft', False), ('exitRight', False)])
 
 
 def castle(packer, Map, gate):
@@ -534,8 +600,8 @@ def hall(packer, Map, gate_x):
     m.block('Back', 'cs_chest', 6, 16)
     # quest spot: the chest on the ledge row 7 cols 15-17 - a locked chest for a key
     m.hang('Back', 'cs_chandelier', 0, 20)
+    # one tile only: the hero's jump spans 42 px, over two tiles the take-off window is 3 px (here and in the throne hall)
     m.block('Main', 'cs_spikes', 12, 21)
-    m.block('Main', 'cs_spikes', 12, 22)
     m.block('Back', 'cs_bookshelf', 12, 26)
     m.block('Back', 'cs_table', 12, 29)
     m.block('Back', 'cs_candle', 11, 29)
@@ -571,7 +637,6 @@ def hall_throne(packer, Map):
     m.platform('cs_ledge', 6, 16, 18)
     m.hang('Back', 'cs_chandelier', 0, 20)
     m.block('Main', 'cs_spikes', 12, 21)
-    m.block('Main', 'cs_spikes', 12, 22)
     m.block('Back', 'torch', 10, 25)
     # the cage is painted with a dark back: the Firebird is drawn over it, inside its frame
     m.block('Back', 'cs_cage', 12, 27)
@@ -620,11 +685,13 @@ def build(packer, Map, oak, gate):
         'mountains_foot': (*mountains_foot(packer, Map), sibling('mountains_foot', 0.5, main['mountains'])),
         'mountains': (*mountains(packer, Map), main['mountains']),
         'castle_moat': (*castle_moat(packer, Map), sibling('castle_moat', 0.6, main['castle'])),
+        'kalinov': (*kalinov(packer, Map), sibling('kalinov', 0.55, main['castle'])),
         'castle': (m_castle, l_castle, main['castle']),
         'hall': (*hall(packer, Map, gate_x), main['hall']),
         'hall_throne': (*hall_throne(packer, Map), sibling('hall_throne', 0.1, main['hall'])),
+        'reka': (*reka(packer, Map), sibling('reka', 0.75, main['castle'])),
     }
-    closed = {'castle': (True, False), 'hall': (False, True), 'hall_throne': (True, False)}
+    closed = {'castle': (True, False), 'hall': (False, True), 'hall_throne': (True, False), 'reka': (False, False)}
     for name, (m, level, bg) in screens.items():
         left, right = closed.get(name, (True, True))
         crossings(name, m, left, right)

@@ -1,11 +1,42 @@
 #pragma once
 
+#include <SDL2/SDL.h>
+#include <string>
+
 struct GameContext;
 
-// Status bar above the world (screen name, coins) and the bag panel below it
+// On-screen buttons of the touch controls
+enum TouchKey {
+    TOUCH_LEFT,
+    TOUCH_RIGHT,
+    TOUCH_ENTER,
+    TOUCH_JUMP,
+    TOUCH_KEYS
+};
+
+// Status bar above the world (screen name, coins, strength) and the bag panel below it.
+// A screen wider than 16:9 leaves no room under the world: the compact layout puts the bag
+// into the status bar, the screen name into a passing banner and the buttons over the world.
 class Hud {
 public:
     static constexpr int BAG_SLOTS = 6;
 
+    struct Layout {
+        bool compact{false};
+        SDL_Rect lang{};
+        SDL_Rect slots[BAG_SLOTS]{};
+        SDL_Rect keys[TOUCH_KEYS]{};
+    };
+    static Layout layout();
+
     void draw(GameContext &ctx);
+
+private:
+    void banner(GameContext &ctx, const std::string &text, uint32_t since, int y);
+
+    std::string _title;
+    uint32_t _titleAt{0};
+    int _selected{-1};
+    size_t _bagSize{0};
+    uint32_t _selectedAt{0};
 };
