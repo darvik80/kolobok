@@ -41,6 +41,8 @@ if(ANDROID)
     set(JSON_BuildTests OFF CACHE BOOL "" FORCE)
     add_subdirectory(${TP}/json EXCLUDE_FROM_ALL)
 
+    # the in-tree mixer defines the umbrella alias; the Conan package only exports -static
+    set(MIXER_LIB SDL3_mixer::SDL3_mixer)
     add_library(main SHARED ${SRCS_G})
     target_link_libraries(main PRIVATE android log)
     set(GAME_TARGET main)
@@ -52,6 +54,7 @@ else()
 
     add_executable(kolobok ${SRCS_G})
     set(GAME_TARGET kolobok)
+    set(MIXER_LIB SDL3_mixer::SDL3_mixer-static)
     if(MSVC)
         # the sources are UTF-8 without BOM, the Russian literals must stay UTF-8
         target_compile_options(kolobok PRIVATE /utf-8)
@@ -69,6 +72,6 @@ endif()
 target_link_libraries(${GAME_TARGET} PRIVATE
     SDL3::SDL3
     SDL3_image::SDL3_image
-    SDL3_mixer::SDL3_mixer
+    ${MIXER_LIB}
     nlohmann_json::nlohmann_json
 )
