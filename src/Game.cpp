@@ -4,6 +4,7 @@
 
 #include "Game.h"
 #include "GameContext.h"
+#include "Gamepad.h"
 #include "Player.h"
 #include "GameMap.h"
 #include "ScreenManager.h"
@@ -72,6 +73,9 @@ bool AutoPilot::parse(int argc, char *argv[]) {
         } else if (arg == "--list-quests") {
             listQuests = true;
             continue;
+        } else if (arg == "--pads") {
+            pads = true;
+            continue;
         } else if (arg == "--debug") {
             debug = true;
             continue;
@@ -129,6 +133,19 @@ bool Game::create(int argc, char *argv[]) {
         return false;
     }
     SDL_LogInfo(SDL_LOG_CATEGORY_SYSTEM, "SDL Init success");
+
+    if (SDL_InitSubSystem(SDL_INIT_GAMECONTROLLER) < 0) {
+        SDL_LogWarn(SDL_LOG_CATEGORY_SYSTEM, "No gamepad support: %s", SDL_GetError());
+    } else {
+        // the plug and pull of a pad are events like any other
+        SDL_JoystickEventState(SDL_ENABLE);
+        SDL_GameControllerEventState(SDL_ENABLE);
+    }
+
+    if (_auto.pads) {
+        listPads();
+        std::exit(0);
+    }
 
     uint32_t flags = SDL_WINDOW_SHOWN | SDL_WINDOW_RESIZABLE;
 #ifdef __ANDROID__
@@ -318,6 +335,9 @@ int Game::run() {
     int tick = 0;
 
     bool keyLeft = false, keyRight = false, keyJump = false, keyEnter = false;
+    Gamepad gamepad;
+    // a pad that was plugged in before the game started is waiting in the device list, not in the queue
+    gamepad.acquire();
     // ESC asks first; the world waits for the answer
     bool askQuit = false;
     auto drawQuitPrompt = [&]() {
@@ -328,7 +348,7 @@ int Game::run() {
             return;
         }
         std::string question = tr("Выйти из игры?");
-        std::string answer = tr("ENTER - да   ESC - нет");
+        std::string answer = gamepad.connected() ? tr("A - да   B - нет") : tr("ENTER - да   ESC - нет");
         int w = std::max(ctx.font->width(question, 12), ctx.font->width(answer, 8)) + 32;
         SDL_Rect box{(VIEW_W - w) / 2, VIEW_H / 2 - 30, w, 60};
         SDL_SetRenderDrawColor(_renderer, 0x1a, 0x14, 0x2a, 255);
@@ -434,6 +454,8 @@ int Game::run() {
                 }
             }
 
+            gamepad.handleEvent(event);
+
             if (askQuit) {
                 if (event.type == SDL_KEYDOWN && !event.key.repeat) {
                     auto key = event.key.keysym.scancode;
@@ -443,6 +465,18 @@ int Game::run() {
                     }
                     if (key == SDL_SCANCODE_ESCAPE || key == SDL_SCANCODE_N) {
                         askQuit = false;
+                    }
+                }
+                if (event.type == SDL_CONTROLLERBUTTONDOWN && event.cbutton.which == gamepad.id()) {
+                    switch (padAction((SDL_GameControllerButton) event.cbutton.button, PadContext::quitQuestion)) {
+                        case PadAction::quitYes:
+                            Mix_FreeMusic(music);
+                            return 0;
+                        case PadAction::quitNo:
+                            askQuit = false;
+                            break;
+                        default:
+                            break;
                     }
                 }
                 continue;
@@ -518,6 +552,37 @@ int Game::run() {
                         break;
                 }
             }
+            if (event.type == SDL_CONTROLLERBUTTONDOWN && event.cbutton.which == gamepad.id() && !_auto.enabled) {
+                auto action = padAction((SDL_GameControllerButton) event.cbutton.button,
+                                        ctx.quest.menu ? PadContext::questMenu : PadContext::play);
+                switch (action) {
+                    case PadAction::menuUp:
+                    case PadAction::menuDown:
+                    case PadAction::menuConfirm:
+                    case PadAction::menuCancel:
+                        // the quest list only understands keys
+                        ctx.quest.menuKey(ctx, padMenuScancode(action));
+                        ctx.control = Control{};
+                        break;
+                    case PadAction::quit:
+                        askQuit = true;
+                        keyLeft = keyRight = keyJump = keyEnter = false;
+                        activeFingers.clear();
+                        ctx.control = Control{};
+                        break;
+                    case PadAction::language:
+                        lang::toggle();
+                        break;
+                    case PadAction::slotPrev:
+                        ctx.control.slotStep = -1;
+                        break;
+                    case PadAction::slotNext:
+                        ctx.control.slotStep = 1;
+                        break;
+                    default:
+                        break;
+                }
+            }
         }
 
         bool touched[TOUCH_KEYS]{};
@@ -538,10 +603,13 @@ int Game::run() {
 
         // the autopilot holds its keys until its next entry
         if (!_auto.enabled) {
-            ctx.control.moveLeft = keyLeft || touched[TOUCH_LEFT];
-            ctx.control.moveRight = keyRight || touched[TOUCH_RIGHT];
-            ctx.control.jump = keyJump || touched[TOUCH_JUMP];
-            ctx.control.enter = keyEnter || touched[TOUCH_ENTER];
+            // the stick is polled, not event driven: it has no repeats and no dead keys,
+            // and a pad that was pulled out holds nothing anymore
+            PadHeld held = padHeld(gamepad.controller());
+            ctx.control.moveLeft = keyLeft || touched[TOUCH_LEFT] || held.left;
+            ctx.control.moveRight = keyRight || touched[TOUCH_RIGHT] || held.right;
+            ctx.control.jump = keyJump || touched[TOUCH_JUMP] || held.jump;
+            ctx.control.enter = keyEnter || touched[TOUCH_ENTER] || held.use;
         }
 
         while (lag >= MS_PER_UPDATE) {
@@ -655,6 +723,32 @@ int Game::run() {
             SDL_Delay(delta);
         }
 #endif
+    }
+}
+
+void Game::listPads() {
+    int n = SDL_NumJoysticks();
+    std::printf("video driver: %s, joystick devices: %d\n", SDL_GetCurrentVideoDriver(), n);
+    for (int i = 0; i < n; ++i) {
+        SDL_Joystick *j = SDL_JoystickOpen(i);
+        if (!j) {
+            std::printf("%d: cannot open: %s\n", i, SDL_GetError());
+            continue;
+        }
+        std::printf("%d: %s  controller=%s  buttons=%d axes=%d balls=%d hats=%d\n", i,
+                    SDL_JoystickName(j), SDL_IsGameController(i) ? "yes" : "NO",
+                    SDL_JoystickNumButtons(j), SDL_JoystickNumAxes(j),
+                    SDL_JoystickNumBalls(j), SDL_JoystickNumHats(j));
+        constexpr int GUID_SIZE = 33;
+        char guid[GUID_SIZE];
+        SDL_JoystickGetGUIDString(SDL_JoystickGetGUID(j), guid, sizeof(guid));
+        std::printf("   guid=%s  vendor=0x%04x product=0x%04x\n", guid,
+                    SDL_JoystickGetDeviceVendor(i), SDL_JoystickGetDeviceProduct(i));
+        if (!SDL_IsGameController(i)) {
+            std::printf("   the game cannot drive this one: put the pad in XInput/Android mode,"
+                        " or give its mapping in the SDL_GAMECONTROLLERCONFIG variable\n");
+        }
+        SDL_JoystickClose(j);
     }
 }
 

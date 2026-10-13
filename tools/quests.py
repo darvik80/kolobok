@@ -89,16 +89,16 @@ def around(x, w=16, top=GROUND - 36, bottom=GROUND):
 # ---------------------------------------------------------------- the village and the oak meadow
 
 def meadow(q, m, oak):
-    q.use('ded_sol', *around(184), who='Дед', gives='sol',
+    q.use('ded_sol', *around(252), who='Дед', gives='sol',
           done='Возьми соль, Колобок.|Служивый у костра на опушке|кашу варить затеял - снеси ему.',
           after='Катись, катись, Колобок!|Собери смерть Кощееву.')
     # Baba's stove: a decoy bun for the fox, then the tow for spinning, then the pies for the bear
-    q.use('obmanka', *around(240), who='Баба', needs='muka,smetana', gives='obmanka',
+    q.use('obmanka', *around(312), who='Баба', needs='muka,smetana', gives='obmanka',
           text='Испеку тебе братца-обманку -|Лисе подсунуть. Неси муки|да сметаны!',
           done='Вот тебе колобок-обманка!|Румяный, точь-в-точь ты.|Лисе его брось.')
-    q.use('kudel', *around(240), who='Баба', requires='obmanka', gives='kudel',
+    q.use('kudel', *around(312), who='Баба', requires='obmanka', gives='kudel',
           done='И кудельку возьми -|Кикимора на болоте|клубочек спрядёт, коли веретено найдёшь.')
-    q.use('korob', *around(240), who='Баба', requires='kudel', gives='korob',
+    q.use('korob', *around(312), who='Баба', requires='kudel', gives='korob',
           done='А вот короб с пирожками.|Медведь на перевале до них охоч -|залезь в короб, он и пронесёт.',
           after='Ступай, Колобок, ступай.|Лисе не верь!')
     q.item('krupa', 360, GROUND)

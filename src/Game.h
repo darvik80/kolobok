@@ -17,6 +17,8 @@
 // Story setup, for playing as well: --quest kasha (jump to a quest, --list-quests prints them),
 // --give, --flag(s), --coins, --energy, --debug (F2 quest menu in a release build)
 // --lang ru|en; a phone on desktop: --view-h 288 (the logical height of a 20:9 screen), --touch (the buttons)
+// Gamepad checks: --pads lists the joystick devices SDL sees and says whether a mapping fits;
+// the mapping and the hot plug of the pad are tested without hardware by pad_test (tools/pad_test.sh)
 struct AutoPilot {
     bool fullscreen{false};
     SDL_Point window{1280, 720};
@@ -41,6 +43,8 @@ struct AutoPilot {
     std::string lang;
     int viewH{0};
     bool touch{false};
+    // --pads: print what SDL sees on the joystick devices and exit
+    bool pads{false};
 
     bool parse(int argc, char *argv[]);
 };
@@ -67,6 +71,9 @@ public:
     int run();
 
     void destroy();
+
+    // every joystick device SDL knows: name, buttons, axes, hats, and whether a controller mapping fits
+    void listPads();
 
     virtual ~Game();
 };

@@ -3,6 +3,8 @@ project(kolobok)
 
 set(CMAKE_CXX_STANDARD 20)
 
+enable_testing()
+
 file(GLOB SRCS_G CONFIGURE_DEPENDS
         ${CMAKE_SOURCE_DIR}/src/*.cpp
         )
@@ -72,6 +74,15 @@ else()
         ${CMAKE_SOURCE_DIR}/assets
         $<TARGET_FILE_DIR:kolobok>/assets
     )
+
+    # the pad mapping and hot plug, against a virtual SDL gamepad: tools/pad_test.sh
+    add_executable(pad_test ${CMAKE_SOURCE_DIR}/tests/pad_test.cpp ${CMAKE_SOURCE_DIR}/src/Gamepad.cpp)
+    target_include_directories(pad_test PRIVATE ${CMAKE_SOURCE_DIR}/src)
+    target_link_libraries(pad_test PRIVATE SDL2::SDL2)
+    if(MSVC)
+        target_compile_options(pad_test PRIVATE /utf-8)
+    endif()
+    add_test(NAME pad_test COMMAND pad_test)
 endif()
 
 target_link_libraries(${GAME_TARGET} PRIVATE

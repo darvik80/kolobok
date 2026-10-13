@@ -86,9 +86,10 @@ def meadow(packer, Map, oak):
         m.platform('ledge', row, col, col + 1)
         m.coin(row - 1, col)
 
-    m.block('Back', 'flowers', 12, 17)
-    m.block('Back', 'bush_big', 12, 20)
-    # quest spot: open grass cols 22-25 - a place for a visitor or a quest item on the ground
+    # Ded and Baba's hut, its door at x ~280 between them
+    m.block('Back', 'ded_izba', 12, 14)
+    m.block('Back', 'bush_big', 12, 22)
+    # quest spot: open grass cols 23-25 - a place for a visitor or a quest item on the ground
     m.platform('ledge', 11, 26, 27)
     m.platform('ledge', 9, 29, 31)
     # quest spot: the sunny ledge row 9 cols 29-31 - an item to reach by jumping
@@ -98,7 +99,7 @@ def meadow(packer, Map, oak):
 
     m.coin(oak['deck_row'] - 1, ring_cols[0] + 1)
     m.coin(12, 13)
-    m.coin(12, 19)
+    m.coin(12, 21)
     m.coin(12, 24)
     m.coin(10, 26)
     m.coin(8, 29)
@@ -110,8 +111,8 @@ def meadow(packer, Map, oak):
     m.critter('squirrel', ring_cols[0] * 16 + 8, (ring_cols[-1] + 1) * 16 - 8, oak['deck_y'])
     m.critter('hedgehog', 380, 520, GROUND)
 
-    m.person('ded', 184, 184, GROUND)
-    m.person('baba', 240, 240, GROUND)
+    m.person('ded', 252, 252, GROUND)
+    m.person('baba', 312, 312, GROUND)
     return m, m.to_json('meadow_bg.png', (4, STAND), '#7fb8e8',
                         props=[('title', 'ДУБОВЫЙ ЛУГ'), ('ambient', 'leaves'), ('sound', 'forest')])
 
@@ -136,8 +137,11 @@ def meadow_edge(packer, Map):
     m.hang('Back', 'lantern', 6, 21)
     # quest spot: the lantern ledge row 6 cols 20-22 - a high item (e.g. a magic ball of thread)
 
-    m.block('Back', 'grass_tall', 12, 24)
-    # quest spot: open ground cols 26-30 by the fire - a quest-giver can sit here
+    m.block('Back', 'grass_tall', 12, 23)
+    # the soldier's kasha: a pot on a tripod over a fire that doesn't burn
+    m.block('Back', 'hearth', 12, 25)
+    m.block('Back', 'kasha_pot', 12, 25)
+    # quest spot: open ground cols 27-30 by the pot - the soldier stands here
     m.platform('ledge', 11, 31, 32)
     m.platform('ledge', 9, 34, 35)
     m.block('Back', 'mushrooms', 12, 33)

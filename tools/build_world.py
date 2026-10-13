@@ -1167,9 +1167,12 @@ def build_tileset(fx_cells):
     packer.add('campfire', logs, damage=True, hazard='fire',
                collision=lambda r, c: ((px(9), px(3), px(7), px(13)) if c == 0 else (0, px(3), px(7), px(13)))
                if r == 1 else None)
+    # the same fire to cook on, out of the hero's way: it doesn't burn
+    packer.add('hearth', logs)
     box = logs.getbbox()
-    packer.light('campfire', logs, '#ff9a40', 46, flame=16, crackle=True,
-                 spot=((box[0] + box[2]) / 2, box[1] + (box[3] - box[1]) * 0.3))
+    for name in ('campfire', 'hearth'):
+        packer.light(name, logs, '#ff9a40', 46, flame=16, crackle=True,
+                     spot=((box[0] + box[2]) / 2, box[1] + (box[3] - box[1]) * 0.3))
 
     # -- meadow
     forest = Sheet('forest', 'forest_tiles_raw.jpg')
@@ -1204,6 +1207,10 @@ def build_tileset(fx_cells):
                 'collision': (lo - c * T, deck - deck_row * T, hi - lo, px(4)), 'damage': False, 'material': 'wood'}
             ring_cols.append(c)
     oak_info = {'deck_row': deck_row, 'deck_y': deck / S, 'ring_cols': ring_cols}
+    home = grid_cells(key_out(Image.open(HD_SRC / 'meadow_home.jpg')), 2, 2)
+    packer.add('ded_izba', on_tiles(fit_height(home[0, 0], px(92))))
+    # the pot hangs low enough over a campfire for its flame to lick the bottom
+    packer.add('kasha_pot', on_tiles(fit_height(home[0, 1], px(40))))
 
     # -- dark forest
     dark = Sheet('dark', 'darkforest_tiles_raw.jpg')

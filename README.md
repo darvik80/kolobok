@@ -77,6 +77,13 @@ setx GITEA_TOKEN "<token with write:package>"   # once
 Arrows walk, Space jumps, Enter talks and uses, 1-6/Q/E pick a thing in the bag, F3 switches RU/EN,
 F11 toggles fullscreen. `kolobok --list-quests` and `kolobok --quest <id>` jump to a quest (see `docs/scenario.md`).
 
+A gamepad works too (Xbox layout): stick or D-pad walk, A jumps, X talks and uses, LB/RB cycle the bag,
+Back switches RU/EN, Start asks to quit (A yes, B no); in the debug quest menu the D-pad moves, A jumps, B leaves.
+
+`kolobok --pads` lists the sticks SDL sees and says which of them the game can drive — a pad in the
+wrong mode (DirectInput instead of XInput) shows `controller=NO` there and stays silent in the game.
+The mapping and the hot plug are tested without hardware: `.\build.ps1` then `bash tools/pad_test.sh`.
+
 Stuck? The walkthrough, told as a fairy tale: [docs/walkthrough.md](docs/walkthrough.md) (Russian).
 
 ## Languages
