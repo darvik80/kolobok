@@ -3,7 +3,7 @@
 //
 
 #include "Texture.h"
-#include <SDL2/SDL_image.h>
+#include <SDL3_image/SDL_image.h>
 #include <algorithm>
 #include <cmath>
 
@@ -15,30 +15,40 @@ std::error_code Texture::load(GameContext& ctx, std::string_view path, std::opti
     }
 
     if (colorKey) {
-        SDL_SetColorKey(surface, SDL_TRUE, SDL_MapRGB(surface->format, colorKey->r, colorKey->g, colorKey->b));
+        SDL_SetSurfaceColorKey(surface, true, SDL_MapSurfaceRGB(surface, colorKey->r, colorKey->g, colorKey->b));
     }
     _texture = SDL_CreateTextureFromSurface(ctx.renderer, surface);
-    SDL_FreeSurface(surface);
+    SDL_DestroySurface(surface);
     if (!_texture) {
         SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "Unable to create texture from %s! SDL Error: %s", path.data(), SDL_GetError());
         return std::make_error_code(std::errc::invalid_argument);
     }
-    if (SDL_QueryTexture(_texture, nullptr, nullptr, &_width, &_height)) {
+    float w, h;
+    if (!SDL_GetTextureSize(_texture, &w, &h)) {
         SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "Failed to record metadata for a newly loaded image file %s! SDL Error: %s", path.data(), SDL_GetError());
         return std::make_error_code(std::errc::invalid_argument);
     }
+    _width = int(w);
+    _height = int(h);
 
     return {};
 }
 
-void Texture::draw(GameContext& ctx, SDL_Rect src, SDL_Rect dst, SDL_RendererFlip flip) {
-    if (SDL_RenderCopyEx(ctx.renderer, _texture, &src, &dst, 0.0, nullptr, flip)) {
-        SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "Unable to render image, %s", SDL_GetError());
+void Texture::draw(GameContext& ctx, SDL_Rect src, SDL_FRect dst, SDL_FlipMode flip) {
+    SDL_FRect fsrc = toFRect(src);
+    if (flip == SDL_FLIP_NONE) {
+        if (!SDL_RenderTexture(ctx.renderer, _texture, &fsrc, &dst)) {
+            SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "Unable to render image: %s", SDL_GetError());
+        }
+    } else {
+        if (!SDL_RenderTextureRotated(ctx.renderer, _texture, &fsrc, &dst, 0.0, nullptr, flip)) {
+            SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "Unable to render image: %s", SDL_GetError());
+        }
     }
 }
 
 std::error_code Texture::createGlow(GameContext& ctx, int size) {
-    SDL_Surface *surface = SDL_CreateRGBSurfaceWithFormat(0, size, size, 32, SDL_PIXELFORMAT_RGBA32);
+    SDL_Surface *surface = SDL_CreateSurface(size, size, SDL_PIXELFORMAT_RGBA32);
     if (!surface) {
         return std::make_error_code(std::errc::not_enough_memory);
     }
@@ -49,11 +59,11 @@ std::error_code Texture::createGlow(GameContext& ctx, int size) {
             float d = std::hypot((float) x + 0.5f - r, (float) y + 0.5f - r) / r;
             float a = d < 1.0f ? (1.0f - d) * (1.0f - d) : 0.0f;
             auto v = Uint8(std::lround(255.0f * a));
-            pixels[y * surface->pitch / 4 + x] = SDL_MapRGBA(surface->format, 255, 255, 255, v);
+            pixels[y * surface->pitch / 4 + x] = SDL_MapSurfaceRGBA(surface, 255, 255, 255, v);
         }
     }
     _texture = SDL_CreateTextureFromSurface(ctx.renderer, surface);
-    SDL_FreeSurface(surface);
+    SDL_DestroySurface(surface);
     if (!_texture) {
         return std::make_error_code(std::errc::invalid_argument);
     }
@@ -64,7 +74,7 @@ std::error_code Texture::createGlow(GameContext& ctx, int size) {
 }
 
 std::error_code Texture::createFlame(GameContext& ctx, int width, int height) {
-    SDL_Surface *surface = SDL_CreateRGBSurfaceWithFormat(0, width, height, 32, SDL_PIXELFORMAT_RGBA32);
+    SDL_Surface *surface = SDL_CreateSurface(width, height, SDL_PIXELFORMAT_RGBA32);
     if (!surface) {
         return std::make_error_code(std::errc::not_enough_memory);
     }
@@ -79,11 +89,11 @@ std::error_code Texture::createFlame(GameContext& ctx, int width, int height) {
             float u = std::fabs(((float) x + 0.5f) / (float) width * 2.0f - 1.0f);
             float a = half > 0.0f ? std::max(0.0f, 1.0f - u / half) : 0.0f;
             a = std::pow(a, 0.7f) * std::min(1.0f, v / 0.08f);
-            pixels[y * surface->pitch / 4 + x] = SDL_MapRGBA(surface->format, 255, 255, 255, Uint8(std::lround(255.0f * a)));
+            pixels[y * surface->pitch / 4 + x] = SDL_MapSurfaceRGBA(surface, 255, 255, 255, Uint8(std::lround(255.0f * a)));
         }
     }
     _texture = SDL_CreateTextureFromSurface(ctx.renderer, surface);
-    SDL_FreeSurface(surface);
+    SDL_DestroySurface(surface);
     if (!_texture) {
         return std::make_error_code(std::errc::invalid_argument);
     }
@@ -95,13 +105,8 @@ std::error_code Texture::createFlame(GameContext& ctx, int width, int height) {
 }
 
 void Texture::draw(GameContext& ctx, SDL_Rect src, SDL_FRect dst, double angle, SDL_FPoint center) {
-    if (SDL_RenderCopyExF(ctx.renderer, _texture, &src, &dst, angle, &center, SDL_FLIP_NONE)) {
-        SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "Unable to render image, %s", SDL_GetError());
-    }
-}
-
-void Texture::draw(GameContext& ctx, SDL_Rect src, SDL_FRect dst, SDL_RendererFlip flip) {
-    if (SDL_RenderCopyExF(ctx.renderer, _texture, &src, &dst, 0.0, nullptr, flip)) {
+    SDL_FRect fsrc = toFRect(src);
+    if (!SDL_RenderTextureRotated(ctx.renderer, _texture, &fsrc, &dst, angle, &center, SDL_FLIP_NONE)) {
         SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "Unable to render image, %s", SDL_GetError());
     }
 }
@@ -119,9 +124,7 @@ void Texture::setColor(Uint8 r, Uint8 g, Uint8 b) {
 }
 
 void Texture::setSmooth() {
-#if SDL_VERSION_ATLEAST(2, 0, 12)
-    SDL_SetTextureScaleMode(_texture, SDL_ScaleModeLinear);
-#endif
+    SDL_SetTextureScaleMode(_texture, SDL_SCALEMODE_LINEAR);
 }
 
 Texture::~Texture() {

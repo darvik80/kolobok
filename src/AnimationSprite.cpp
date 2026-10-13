@@ -9,11 +9,7 @@ AnimationSprite::AnimationSprite(Texture::Ptr refTexture, std::vector<SDL_Rect>&
 
 }
 
-void AnimationSprite::draw(GameContext &ctx, SDL_Rect rect) {
-    _refTexture->draw(ctx, _frames[_curFrame], rect, _flip);
-}
-
-void AnimationSprite::draw(GameContext &ctx, SDL_FRect rect) {
+void AnimationSprite::draw(GameContext &ctx, const SDL_FRect &rect) {
     _refTexture->draw(ctx, _frames[_curFrame], rect, _flip);
 }
 

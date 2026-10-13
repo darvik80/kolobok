@@ -28,13 +28,11 @@ public:
     // A white teardrop flame, wide at the bottom and tapering to a tip; added like the glow
     std::error_code createFlame(GameContext& ctx, int width, int height);
 
-    void draw(GameContext& ctx, SDL_Rect src, SDL_Rect dst, SDL_RendererFlip flip = SDL_FLIP_NONE);
+    // dst in world/screen pixels (SDL_FRect); src is a rectangle of the atlas in texels
+    void draw(GameContext& ctx, SDL_Rect src, SDL_FRect dst, SDL_FlipMode flip = SDL_FLIP_NONE);
 
     // turned by angle degrees around center (relative to dst)
     void draw(GameContext& ctx, SDL_Rect src, SDL_FRect dst, double angle, SDL_FPoint center);
-
-    // sub-pixel placement: the scene is rendered several texels per world pixel
-    void draw(GameContext& ctx, SDL_Rect src, SDL_FRect dst, SDL_RendererFlip flip = SDL_FLIP_NONE);
 
     void setAlpha(Uint8 alpha);
 

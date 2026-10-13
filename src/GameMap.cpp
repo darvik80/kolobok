@@ -398,7 +398,7 @@ void GameMap::update(GameContext &ctx) {
     // coins are picked up with a smaller box than they are drawn, Kolobok has to really touch them
     for (auto it = _coins.begin(); it != _coins.end();) {
         SDL_Rect touch{it->rect.x + 3, it->rect.y + 3, it->rect.w - 6, it->rect.h - 6};
-        if (SDL_HasIntersection(&touch, &ctx.playerRect)) {
+        if (SDL_HasRectIntersection(&touch, &ctx.playerRect)) {
             ++ctx.coins;
             ctx.collected.insert(it->key);
             _sparkles.push_back(Sparkle{it->rect.x, it->rect.y, ctx.millis});
@@ -409,7 +409,7 @@ void GameMap::update(GameContext &ctx) {
     }
     for (auto it = _apples.begin(); it != _apples.end();) {
         SDL_Rect touch{it->rect.x + 3, it->rect.y + 3, it->rect.w - 6, it->rect.h - 6};
-        if (SDL_HasIntersection(&touch, &ctx.playerRect)) {
+        if (SDL_HasRectIntersection(&touch, &ctx.playerRect)) {
             ctx.energy = std::min(GameContext::MAX_ENERGY, ctx.energy + APPLE_ENERGY);
             ctx.healedAt = ctx.millis;
             ctx.collected.insert(it->key);
@@ -437,7 +437,7 @@ Npc *GameMap::talkTarget(const SDL_Rect &player, bool fresh) {
 
 const GameMap::Door *GameMap::doorAt(const SDL_Rect &rect) const {
     for (const auto &door: _doors) {
-        if (SDL_HasIntersection(&door.rect, &rect)) {
+        if (SDL_HasRectIntersection(&door.rect, &rect)) {
             return &door;
         }
     }
@@ -489,7 +489,8 @@ void GameMap::draw(GameContext &ctx) {
     }
     if (_backdrop) {
         _backdrop->draw(ctx, SDL_Rect{0, 0, _backdrop->getWidth(), _backdrop->getHeight()},
-                        SDL_Rect{0, 0, _width * _tileSet->getTileWidth(), _height * _tileSet->getTileHeight()});
+                        SDL_FRect{0, 0, float(_width * _tileSet->getTileWidth()),
+                                  float(_height * _tileSet->getTileHeight())});
     }
     drawLayer(ctx, _back);
     drawLayer(ctx, _main);
@@ -527,12 +528,13 @@ void GameMap::draw(GameContext &ctx) {
             uint32_t glint = ms % 2200u;
             if (glint < SPARKLE_FRAME_MS * 8) {
                 ctx.fx->draw(ctx, ctx.fxRect(FX_SPARKLE, int(glint / SPARKLE_FRAME_MS)),
-                             SDL_Rect{apple.rect.x + apple.rect.w - 8, apple.rect.y - 4, 10, 10});
+                             SDL_FRect{float(apple.rect.x + apple.rect.w - 8), float(apple.rect.y - 4), 10, 10});
             }
         }
         for (const auto &s: _sparkles) {
             int frame = int((ctx.millis - s.start) / SPARKLE_FRAME_MS);
-            ctx.fx->draw(ctx, ctx.fxRect(FX_SPARKLE, frame), SDL_Rect{s.x, s.y, SPARKLE_SIZE, SPARKLE_SIZE});
+            ctx.fx->draw(ctx, ctx.fxRect(FX_SPARKLE, frame),
+                         SDL_FRect{float(s.x), float(s.y), float(SPARKLE_SIZE), float(SPARKLE_SIZE)});
         }
     }
 }
@@ -554,7 +556,7 @@ void GameMap::drawOverlay(GameContext &ctx) {
         int y = door->rect.y - SIZE - 4;
         SDL_SetRenderDrawBlendMode(ctx.renderer, SDL_BLENDMODE_BLEND);
         SDL_SetRenderDrawColor(ctx.renderer, 0, 0, 0, 160);
-        SDL_Rect bg{x - 2, y - 2, w + 4, SIZE + 4};
+        SDL_FRect bg{float(x - 2), float(y - 2), float(w + 4), float(SIZE + 4)};
         SDL_RenderFillRect(ctx.renderer, &bg);
         SDL_SetRenderDrawBlendMode(ctx.renderer, SDL_BLENDMODE_NONE);
         ctx.font->draw(ctx, hint, x, y, SIZE);

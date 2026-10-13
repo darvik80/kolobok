@@ -197,7 +197,7 @@ void TileSet::draw(GameContext &ctx, size_t tileId, int x, int y) {
     float progress;
     auto &tile = _tiles.at(tileId).frameAt(ctx.millis + phase, next, progress);
     SDL_Rect src = tile.frame;
-    SDL_Rect dst{x, y, src.w / _scale, src.h / _scale};
+    SDL_FRect dst{float(x), float(y), float(src.w / _scale), float(src.h / _scale)};
     float opacity = _blend[tileId];
     if (!next || opacity <= 0.0f) {
         _texture->draw(ctx, src, dst);

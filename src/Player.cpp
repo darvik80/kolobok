@@ -541,7 +541,7 @@ void Player::drawParticles(GameContext &ctx) {
         }
         SDL_SetRenderDrawColor(ctx.renderer, p.color.r, p.color.g, p.color.b, alpha);
         SDL_FRect rect{p.x - p.size / 2, p.y - p.size / 2, p.size, p.size};
-        SDL_RenderFillRectF(ctx.renderer, &rect);
+        SDL_RenderFillRect(ctx.renderer, &rect);
     }
 }
 
@@ -586,7 +586,7 @@ void Player::draw(GameContext &ctx) {
         SDL_SetRenderDrawBlendMode(ctx.renderer, SDL_BLENDMODE_BLEND);
         SDL_SetRenderDrawColor(ctx.renderer, 120, 4, 12, 230);
         SDL_FRect puddle{(float) (cx - w / 2), (float) feet - 1.4f, (float) w, 1.4f};
-        SDL_RenderFillRectF(ctx.renderer, &puddle);
+        SDL_RenderFillRect(ctx.renderer, &puddle);
     }
 
     // the walk is 1.5 px a tick: drawn at whole pixels Kolobok would go in uneven 1 and 2 px steps

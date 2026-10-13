@@ -169,7 +169,7 @@ void Npc::update(GameContext &ctx) {
     if (_angry && (_state == SHOWN || _state == WALKING || _state == PAUSED)) {
         // a body a little smaller than the picture: only a real touch kills
         SDL_Rect hit{int(b.x) + 1, int(b.y) + 1, int(b.w) - 2, int(b.h) - 2};
-        if (SDL_HasIntersection(&hit, &p)) {
+        if (SDL_HasRectIntersection(&hit, &p)) {
             ctx.danger = true;
             ctx.dangerX = _x;
         }
@@ -248,8 +248,7 @@ void Npc::drawOverlay(GameContext &ctx) const {
     }
     // a little speech cloud with three dots rippling: ENTER to talk
     SDL_FRect b = body();
-    SDL_Rect cloud{int(_x) - 8, int(b.y) - 16, 16, 9};
-    cloud.x = std::clamp(cloud.x, 2, SCREEN_WIDTH - cloud.w - 2);
+    SDL_FRect cloud{std::clamp(_x - 8.0f, 2.0f, float(SCREEN_WIDTH) - 18.0f), b.y - 16.0f, 16.0f, 9.0f};
     SDL_SetRenderDrawColor(ctx.renderer, 0, 0, 0, 255);
     SDL_RenderFillRect(ctx.renderer, &cloud);
     if (_angry) {
@@ -257,12 +256,12 @@ void Npc::drawOverlay(GameContext &ctx) const {
     } else {
         SDL_SetRenderDrawColor(ctx.renderer, 0xf0, 0xf0, 0xf0, 255);
     }
-    SDL_RenderDrawRect(ctx.renderer, &cloud);
-    SDL_Rect tail{cloud.x + 5, cloud.y + cloud.h, 2, 2};
+    SDL_RenderRect(ctx.renderer, &cloud);
+    SDL_FRect tail{cloud.x + 5, cloud.y + cloud.h, 2, 2};
     SDL_RenderFillRect(ctx.renderer, &tail);
     for (int i = 0; i < 3; ++i) {
         float wave = std::sin(_clock * 6.0f - float(i) * 1.1f);
-        SDL_Rect dot{cloud.x + 3 + i * 4, cloud.y + 4 - (wave > 0.3f ? 1 : 0), 2, 2};
+        SDL_FRect dot{cloud.x + 3 + i * 4, cloud.y + 4 - (wave > 0.3f ? 1.0f : 0.0f), 2, 2};
         auto shade = Uint8(wave > 0.3f ? 255 : 150);
         SDL_SetRenderDrawColor(ctx.renderer, shade, shade, shade, 255);
         SDL_RenderFillRect(ctx.renderer, &dot);

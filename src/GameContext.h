@@ -4,7 +4,7 @@
 
 #pragma once
 
-#include <SDL2/SDL.h>
+#include <SDL3/SDL.h>
 #include <memory>
 #include <set>
 #include <string>
@@ -16,6 +16,11 @@ struct GameContext;
 class Font;
 class Texture;
 class Audio;
+
+// SDL3 renders through floats: a proper conversion, not a byte reinterpretation
+inline SDL_FRect toFRect(const SDL_Rect &r) {
+    return {float(r.x), float(r.y), float(r.w), float(r.h)};
+}
 
 class AnimationStrategy {
 public:

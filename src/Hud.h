@@ -1,6 +1,6 @@
 #pragma once
 
-#include <SDL2/SDL.h>
+#include <SDL3/SDL.h>
 #include <string>
 
 struct GameContext;
@@ -23,9 +23,10 @@ public:
 
     struct Layout {
         bool compact{false};
-        SDL_Rect lang{};
-        SDL_Rect slots[BAG_SLOTS]{};
-        SDL_Rect keys[TOUCH_KEYS]{};
+        SDL_FRect lang{};
+        SDL_FRect music{};
+        SDL_FRect slots[BAG_SLOTS]{};
+        SDL_FRect keys[TOUCH_KEYS]{};
     };
     static Layout layout();
 

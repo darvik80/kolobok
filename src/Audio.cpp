@@ -1,15 +1,10 @@
 #include "Audio.h"
-#include <SDL2/SDL.h>
+#include <SDL3/SDL.h>
 #include <algorithm>
 #include <cmath>
 
 namespace {
-    // two channels for ambience loops to cross-fade between, one for the fire
-    constexpr int AMBIENCE_A = 0;
-    constexpr int AMBIENCE_B = 1;
-    constexpr int FIRE = 2;
-    constexpr int RESERVED = 3;
-    constexpr int FADE_MS = 900;
+    constexpr float FADE_SEC = 0.9f;
 
     struct Loop {
         const char *name;
@@ -36,57 +31,59 @@ namespace {
             {MATERIAL_STONE, "concrete", 0.4f},
             {MATERIAL_SNOW, "snow", 0.5f},
     };
-
-    int volumeOf(float v) {
-        return std::clamp(int(std::lround(v * MIX_MAX_VOLUME)), 0, MIX_MAX_VOLUME);
-    }
 }
 
-Mix_Chunk *Audio::load(const std::string &file) {
-    auto *chunk = Mix_LoadWAV(("assets/sfx/" + file).c_str());
-    if (!chunk) {
-        SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "Unable to load sound %s: %s", file.c_str(), Mix_GetError());
+MIX_Audio *Audio::load(MIX_Mixer *mixer, const std::string &file) {
+    auto *audio = MIX_LoadAudio(mixer, ("assets/sfx/" + file).c_str(), false);
+    if (!audio) {
+        SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "Unable to load sound %s: %s", file.c_str(), SDL_GetError());
     }
-    return chunk;
+    return audio;
 }
 
-Audio::Audio() {
-    Mix_AllocateChannels(16);
-    Mix_ReserveChannels(RESERVED);
+Audio::Audio(MIX_Mixer *mixer) : _mixer(mixer) {
     for (const auto &loop: LOOPS) {
-        if (auto *chunk = load(loop.file)) {
-            Mix_VolumeChunk(chunk, volumeOf(loop.volume));
-            _loops[loop.name] = chunk;
+        if (auto *audio = load(_mixer, loop.file)) {
+            _loopAudio[loop.name] = audio;
         }
     }
     for (const auto &steps: STEPS) {
         for (int i = 0; i < 5; ++i) {
-            if (auto *chunk = load("footstep_" + std::string(steps.name) + "_00" + std::to_string(i) + ".ogg")) {
-                Mix_VolumeChunk(chunk, volumeOf(steps.volume));
-                _steps[steps.material].push_back(chunk);
+            if (auto *audio = load(_mixer, "footstep_" + std::string(steps.name) + "_00" + std::to_string(i) + ".ogg")) {
+                _stepAudio[steps.material].push_back(audio);
             }
         }
     }
-    if ((_fire = load("crackling_flames.ogg"))) {
-        Mix_VolumeChunk(_fire, volumeOf(FIRE_VOLUME));
-        Mix_Volume(FIRE, 0);
-        Mix_PlayChannel(FIRE, _fire, -1);
-        _fireVolume = 0;
+    if ((_fireAudio = load(_mixer, "crackling_flames.ogg"))) {
+        _fireTrack = MIX_CreateTrack(_mixer);
+        if (_fireTrack) {
+            MIX_SetTrackAudio(_fireTrack, _fireAudio);
+            MIX_SetTrackGain(_fireTrack, 0.0f);
+            MIX_PlayTrack(_fireTrack, 0);
+        }
     }
 }
 
 Audio::~Audio() {
-    Mix_HaltChannel(-1);
-    for (auto &[name, chunk]: _loops) {
-        Mix_FreeChunk(chunk);
+    stopMusic();
+    if (_ambienceTrack) {
+        MIX_StopTrack(_ambienceTrack, 0);
+        MIX_DestroyTrack(_ambienceTrack);
     }
-    for (auto &[material, chunks]: _steps) {
-        for (auto *chunk: chunks) {
-            Mix_FreeChunk(chunk);
+    if (_fireTrack) {
+        MIX_StopTrack(_fireTrack, 0);
+        MIX_DestroyTrack(_fireTrack);
+    }
+    for (auto &[name, audio]: _loopAudio) {
+        MIX_DestroyAudio(audio);
+    }
+    for (auto &[material, audios]: _stepAudio) {
+        for (auto *audio: audios) {
+            MIX_DestroyAudio(audio);
         }
     }
-    if (_fire) {
-        Mix_FreeChunk(_fire);
+    if (_fireAudio) {
+        MIX_DestroyAudio(_fireAudio);
     }
 }
 
@@ -95,49 +92,104 @@ void Audio::ambience(const std::string &name) {
         return;
     }
     _ambience = name;
-    if (_ambienceChannel >= 0) {
-        Mix_FadeOutChannel(_ambienceChannel, FADE_MS);
+
+    // Stop current ambience track
+    if (_ambienceTrack) {
+        MIX_DestroyTrack(_ambienceTrack);
+        _ambienceTrack = nullptr;
     }
-    auto it = _loops.find(name);
-    if (it == _loops.end()) {
-        _ambienceChannel = -1;
+
+    auto it = _loopAudio.find(name);
+    if (it == _loopAudio.end()) {
         return;
     }
-    _ambienceChannel = _ambienceChannel == AMBIENCE_A ? AMBIENCE_B : AMBIENCE_A;
-    Mix_HaltChannel(_ambienceChannel);
-    Mix_Volume(_ambienceChannel, MIX_MAX_VOLUME);
-    Mix_FadeInChannel(_ambienceChannel, it->second, -1, FADE_MS);
+
+    _ambienceTrack = MIX_CreateTrack(_mixer);
+    if (_ambienceTrack) {
+        MIX_SetTrackAudio(_ambienceTrack, it->second);
+        MIX_SetTrackLoops(_ambienceTrack, -1);
+        _ambienceVolume = it->second == _loopAudio["forest"] ? LOOPS[0].volume : 
+                         it->second == _loopAudio["night"] ? LOOPS[1].volume :
+                         it->second == _loopAudio["wind"] ? LOOPS[2].volume :
+                         it->second == _loopAudio["breeze"] ? LOOPS[3].volume :
+                         it->second == _loopAudio["dungeon"] ? LOOPS[4].volume : 0.5f;
+        MIX_SetTrackGain(_ambienceTrack, _ambienceVolume);
+        MIX_PlayTrack(_ambienceTrack, 0);
+    }
 }
 
 void Audio::fire(float closeness) {
-    if (!_fire) {
+    if (!_fireTrack) {
         return;
     }
     // squared: the crackle fades in only when Kolobok really comes close
-    int volume = volumeOf(closeness * closeness);
-    if (volume != _fireVolume) {
+    float volume = closeness * closeness * FIRE_VOLUME;
+    if (std::fabs(volume - _fireVolume) > 0.01f) {
         _fireVolume = volume;
-        Mix_Volume(FIRE, volume);
+        MIX_SetTrackGain(_fireTrack, volume);
     }
 }
 
 void Audio::step(Material material, bool heavy) {
-    auto it = _steps.find(material);
-    if (it == _steps.end() || it->second.empty()) {
+    auto it = _stepAudio.find(material);
+    if (it == _stepAudio.end() || it->second.empty()) {
         return;
     }
     // never the same sample twice in a row
-    auto &chunks = it->second;
+    auto &audios = it->second;
     _seed ^= _seed << 13;
     _seed ^= _seed >> 17;
     _seed ^= _seed << 5;
-    int i = int(_seed % chunks.size());
-    if (i == _lastStep && chunks.size() > 1) {
-        i = (i + 1) % int(chunks.size());
+    int i = int(_seed % audios.size());
+    if (i == _lastStep && audios.size() > 1) {
+        i = (i + 1) % int(audios.size());
     }
     _lastStep = i;
-    int channel = Mix_PlayChannel(-1, chunks[i], 0);
-    if (channel >= 0) {
-        Mix_Volume(channel, heavy ? MIX_MAX_VOLUME : volumeOf(0.8f));
+    
+    MIX_Track *track = MIX_CreateTrack(_mixer);
+    if (track) {
+        MIX_SetTrackAudio(track, audios[i]);
+        MIX_SetTrackGain(track, heavy ? 1.0f : 0.8f);
+        MIX_PlayTrack(track, 0);
+        // Track will be destroyed when it finishes playing
+    }
+}
+
+void Audio::startMusic() {
+    if (_musicTrack) {
+        return;
+    }
+    _musicAudio = MIX_LoadAudio(_mixer, "assets/music/main.ogg", false);
+    if (_musicAudio) {
+        _musicTrack = MIX_CreateTrack(_mixer);
+        if (_musicTrack) {
+            MIX_SetTrackAudio(_musicTrack, _musicAudio);
+            MIX_SetTrackLoops(_musicTrack, -1);
+            MIX_SetTrackGain(_musicTrack, 0.4f);
+            MIX_PlayTrack(_musicTrack, 0);
+        }
+    }
+}
+
+void Audio::stopMusic() {
+    if (_musicTrack) {
+        MIX_StopTrack(_musicTrack, 0);
+        MIX_DestroyTrack(_musicTrack);
+        _musicTrack = nullptr;
+    }
+    if (_musicAudio) {
+        MIX_DestroyAudio(_musicAudio);
+        _musicAudio = nullptr;
+    }
+}
+
+void Audio::toggleMusic() {
+    _musicEnabled = !_musicEnabled;
+    if (_musicTrack) {
+        if (_musicEnabled) {
+            MIX_ResumeTrack(_musicTrack);
+        } else {
+            MIX_PauseTrack(_musicTrack);
+        }
     }
 }

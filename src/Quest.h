@@ -1,6 +1,6 @@
 #pragma once
 
-#include <SDL2/SDL.h>
+#include <SDL3/SDL.h>
 #include <map>
 #include <memory>
 #include <set>
@@ -142,7 +142,7 @@ struct QuestState {
     void drawMessage(GameContext &ctx) const;
 
     // the bag slot i in the HUD
-    void drawSlot(GameContext &ctx, int i, SDL_Rect slot) const;
+    void drawSlot(GameContext &ctx, int i, const SDL_FRect &slot) const;
 
     // the feast over the whole screen once the Firebird is free
     void drawFinale(GameContext &ctx) const;

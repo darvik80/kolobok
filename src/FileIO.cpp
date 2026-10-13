@@ -1,13 +1,13 @@
 #include "FileIO.h"
-#include <SDL2/SDL.h>
+#include <SDL3/SDL.h>
 
 std::optional<std::string> readFile(std::string_view path) {
-    SDL_RWops *rw = SDL_RWFromFile(std::string(path).c_str(), "rb");
-    if (!rw) return std::nullopt;
-    Sint64 size = SDL_RWsize(rw);
+    SDL_IOStream *io = SDL_IOFromFile(std::string(path).c_str(), "rb");
+    if (!io) return std::nullopt;
+    Sint64 size = SDL_GetIOSize(io);
     std::string data(size > 0 ? size_t(size) : 0, '\0');
-    size_t got = size > 0 ? SDL_RWread(rw, data.data(), 1, data.size()) : 0;
-    SDL_RWclose(rw);
+    size_t got = size > 0 ? SDL_ReadIO(io, data.data(), data.size()) : 0;
+    SDL_CloseIO(io);
     if (got != data.size()) return std::nullopt;
     return data;
 }

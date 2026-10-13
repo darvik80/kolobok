@@ -1,6 +1,6 @@
 #include "Lang.h"
 #include "FileIO.h"
-#include <SDL2/SDL.h>
+#include <SDL3/SDL.h>
 #include <set>
 #include <unordered_map>
 
@@ -25,18 +25,19 @@ namespace {
             return;
         }
         std::string text = nlohmann::json{{"lang", g_english ? "en" : "ru"}}.dump();
-        if (SDL_RWops *rw = SDL_RWFromFile(path.c_str(), "wb")) {
-            SDL_RWwrite(rw, text.data(), 1, text.size());
-            SDL_RWclose(rw);
+        if (SDL_IOStream *io = SDL_IOFromFile(path.c_str(), "wb")) {
+            SDL_WriteIO(io, text.data(), text.size());
+            SDL_CloseIO(io);
         }
     }
 
     bool systemEnglish() {
-        SDL_Locale *locales = SDL_GetPreferredLocales();
-        if (!locales) {
+        int count = 0;
+        SDL_Locale **locales = SDL_GetPreferredLocales(&count);
+        if (!locales || count == 0) {
             return false;
         }
-        std::string language = locales[0].language ? locales[0].language : "";
+        std::string language = locales[0] && locales[0]->language ? locales[0]->language : "";
         SDL_free(locales);
         // "C" and the like say nothing about the player
         bool known = language.size() == 2;
@@ -59,8 +60,8 @@ namespace lang {
         }
         auto path = settingsPath();
         if (!path.empty()) {
-            if (SDL_RWops *rw = SDL_RWFromFile(path.c_str(), "rb")) {
-                SDL_RWclose(rw);
+            if (SDL_IOStream *io = SDL_IOFromFile(path.c_str(), "rb")) {
+                SDL_CloseIO(io);
                 if (auto json = readJson(path)) {
                     g_english = json->value("lang", "ru") == "en";
                     return;

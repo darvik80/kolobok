@@ -79,7 +79,8 @@ void Font::draw(GameContext &ctx, std::string_view utf8, int x, int y, int size)
                     _margin + (id / _columns) * (TILE + _spacing),
                     TILE, TILE
             };
-            _texture->draw(ctx, src, SDL_Rect{x, y, size, size});
+            SDL_FRect dst{float(x), float(y), float(size), float(size)};
+            _texture->draw(ctx, src, dst);
         }
         x += size;
     }

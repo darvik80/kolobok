@@ -1,3 +1,4 @@
+#define _USE_MATH_DEFINES
 //
 // Created by Ivan Kishchenko on 26.09.2021.
 //

@@ -40,9 +40,9 @@ namespace {
             // room for the ENTER arrow after the last word
             w += 8;
         }
-        SDL_Rect box{int(at.x) - w / 2 - 6, int(at.y) - h - 14, w + 12, h + 8};
-        box.x = std::clamp(box.x, 2, SCREEN_WIDTH - box.w - 2);
-        box.y = std::max(box.y, 2);
+        SDL_FRect box{at.x - float(w) / 2 - 6, at.y - float(h) - 14, float(w + 12), float(h + 8)};
+        box.x = std::clamp(box.x, 2.0f, float(SCREEN_WIDTH) - box.w - 2.0f);
+        box.y = std::max(box.y, 2.0f);
         SDL_SetRenderDrawColor(ctx.renderer, 0, 0, 0, 255);
         SDL_RenderFillRect(ctx.renderer, &box);
         // the hero speaks in gold, the others in the red frame of the friends
@@ -53,25 +53,25 @@ namespace {
         } else {
             SDL_SetRenderDrawColor(ctx.renderer, 0xd0, 0x20, 0x20, 255);
         }
-        SDL_RenderDrawRect(ctx.renderer, &box);
-        SDL_Rect inner{box.x + 2, box.y + 2, box.w - 4, box.h - 4};
+        SDL_RenderRect(ctx.renderer, &box);
+        SDL_FRect inner{box.x + 2, box.y + 2, box.w - 4, box.h - 4};
         SDL_SetRenderDrawColor(ctx.renderer, 0xf0, 0xf0, 0xf0, 255);
-        SDL_RenderDrawRect(ctx.renderer, &inner);
-        int y = box.y + 5;
+        SDL_RenderRect(ctx.renderer, &inner);
+        float y = box.y + 5;
         if (!who.empty()) {
-            ctx.font->draw(ctx, who, box.x + box.w / 2 - ctx.font->width(who, TEXT_SIZE) / 2, y, TEXT_SIZE);
+            ctx.font->draw(ctx, who, int(box.x + box.w / 2 - float(ctx.font->width(who, TEXT_SIZE)) / 2), int(y), TEXT_SIZE);
             y += LINE_HEIGHT + 2;
         }
         for (auto &line: lines) {
-            ctx.font->draw(ctx, line, box.x + 6, y, TEXT_SIZE);
+            ctx.font->draw(ctx, line, int(box.x) + 6, int(y), TEXT_SIZE);
             y += LINE_HEIGHT;
         }
         if (enter && ctx.millis % 900 < 600) {
             // a small arrow down in the corner
             SDL_SetRenderDrawColor(ctx.renderer, 0xf0, 0xc8, 0x50, 255);
-            int ax = box.x + box.w - 9, ay = box.y + box.h - 6;
+            float ax = box.x + box.w - 9, ay = box.y + box.h - 6;
             for (int i = 0; i < 3; ++i) {
-                SDL_RenderDrawLine(ctx.renderer, ax + i, ay + i, ax + 4 - i, ay + i);
+                SDL_RenderLine(ctx.renderer, ax + i, ay + i, ax + 4 - i, ay + i);
             }
         }
     }
@@ -83,7 +83,7 @@ namespace {
         int y = bottom - SIZE - 4;
         SDL_SetRenderDrawBlendMode(ctx.renderer, SDL_BLENDMODE_BLEND);
         SDL_SetRenderDrawColor(ctx.renderer, 0, 0, 0, 160);
-        SDL_Rect bg{x - 2, y - 2, w + 4, SIZE + 4};
+        SDL_FRect bg{float(x - 2), float(y - 2), float(w + 4), float(SIZE + 4)};
         SDL_RenderFillRect(ctx.renderer, &bg);
         SDL_SetRenderDrawBlendMode(ctx.renderer, SDL_BLENDMODE_NONE);
         ctx.font->draw(ctx, text, x, y, SIZE);
@@ -254,31 +254,31 @@ void QuestState::drawMenu(GameContext &ctx) const {
     constexpr int SIZE = 8;
     constexpr int ROW = 11;
     int h = int(quests.size()) * ROW + 36;
-    SDL_Rect box{70, std::max(2, (VIEW_H - h) / 2), VIEW_W - 140, h};
+    SDL_FRect box{70.0f, float(std::max(2, (VIEW_H - h) / 2)), float(VIEW_W - 140), float(h)};
     SDL_SetRenderDrawBlendMode(ctx.renderer, SDL_BLENDMODE_BLEND);
     SDL_SetRenderDrawColor(ctx.renderer, 0x10, 0x0c, 0x18, 235);
     SDL_RenderFillRect(ctx.renderer, &box);
     SDL_SetRenderDrawBlendMode(ctx.renderer, SDL_BLENDMODE_NONE);
     SDL_SetRenderDrawColor(ctx.renderer, 0xc8, 0x9b, 0x3c, 0xff);
-    SDL_RenderDrawRect(ctx.renderer, &box);
+    SDL_RenderRect(ctx.renderer, &box);
     auto title = tr("КВЕСТЫ (F2): ВВЕРХ, ВНИЗ, ENTER - ПРЫЖОК");
-    ctx.font->draw(ctx, title, box.x + (box.w - ctx.font->width(title, SIZE)) / 2, box.y + 6, SIZE);
+    ctx.font->draw(ctx, title, int(box.x + (box.w - float(ctx.font->width(title, SIZE))) / 2), int(box.y) + 6, SIZE);
     const std::string names[] = {tr("НЕ НАЧАТ"), tr("АКТИВЕН"), tr("ВЫПОЛНЕН")};
     static const SDL_Color colors[] = {{0x70, 0x68, 0x80, 0xff}, {0xe8, 0xc0, 0x30, 0xff}, {0x5c, 0xc8, 0x4a, 0xff}};
-    int y = box.y + 24;
+    float y = box.y + 24;
     for (int i = 0; i < (int) quests.size(); ++i, y += ROW) {
         if (i == menuIndex) {
-            SDL_Rect row{box.x + 4, y - 2, box.w - 8, ROW};
+            SDL_FRect row{box.x + 4, y - 2, box.w - 8, ROW};
             SDL_SetRenderDrawColor(ctx.renderer, 0x4a, 0x36, 0x20, 0xff);
             SDL_RenderFillRect(ctx.renderer, &row);
         }
         auto s = status(i);
-        SDL_Rect mark{box.x + 10, y + 1, 6, 6};
+        SDL_FRect mark{box.x + 10, y + 1, 6, 6};
         SDL_SetRenderDrawColor(ctx.renderer, colors[s].r, colors[s].g, colors[s].b, 0xff);
         SDL_RenderFillRect(ctx.renderer, &mark);
-        ctx.font->draw(ctx, quests[i].id, box.x + 24, y, SIZE);
-        ctx.font->draw(ctx, tr(quests[i].name), box.x + 110, y, SIZE);
-        ctx.font->draw(ctx, names[s], box.x + box.w - 10 - ctx.font->width(names[s], SIZE), y, SIZE);
+        ctx.font->draw(ctx, quests[i].id, int(box.x) + 24, int(y), SIZE);
+        ctx.font->draw(ctx, tr(quests[i].name), int(box.x) + 110, int(y), SIZE);
+        ctx.font->draw(ctx, names[s], int(box.x + box.w - 10 - float(ctx.font->width(names[s], SIZE))), int(y), SIZE);
     }
 }
 
@@ -402,16 +402,16 @@ void QuestState::drawMessage(GameContext &ctx) const {
     bubble(ctx, tr(m.who), page, m.at, m.who == HERO, m.angry, m.dialog);
 }
 
-void QuestState::drawSlot(GameContext &ctx, int i, SDL_Rect slot) const {
+void QuestState::drawSlot(GameContext &ctx, int i, const SDL_FRect &slot) const {
     if (i < (int) bag.size()) {
-        drawIcon(ctx, bag[i], SDL_FRect{float(slot.x + 2), float(slot.y + 2), float(slot.w - 4), float(slot.h - 4)});
+        drawIcon(ctx, bag[i], SDL_FRect{slot.x + 2, slot.y + 2, slot.w - 4, slot.h - 4});
     }
     if (i == selected) {
         SDL_SetRenderDrawColor(ctx.renderer, 0xf0, 0xc8, 0x50, 0xff);
-        SDL_Rect frame{slot.x - 1, slot.y - 1, slot.w + 2, slot.h + 2};
-        SDL_RenderDrawRect(ctx.renderer, &frame);
-        SDL_Rect frame2{slot.x - 2, slot.y - 2, slot.w + 4, slot.h + 4};
-        SDL_RenderDrawRect(ctx.renderer, &frame2);
+        SDL_FRect frame{slot.x - 1, slot.y - 1, slot.w + 2, slot.h + 2};
+        SDL_RenderRect(ctx.renderer, &frame);
+        SDL_FRect frame2{slot.x - 2, slot.y - 2, slot.w + 4, slot.h + 4};
+        SDL_RenderRect(ctx.renderer, &frame2);
     }
 }
 
@@ -423,7 +423,7 @@ void QuestState::drawFinale(GameContext &ctx) const {
     auto alpha = Uint8(std::clamp(t / 1.5f, 0.0f, 1.0f) * 235.0f);
     SDL_SetRenderDrawBlendMode(ctx.renderer, SDL_BLENDMODE_BLEND);
     SDL_SetRenderDrawColor(ctx.renderer, 0x1b, 0x10, 0x08, alpha);
-    SDL_Rect all{0, 0, VIEW_W, VIEW_H};
+    SDL_FRect all{0, 0, float(VIEW_W), float(VIEW_H)};
     SDL_RenderFillRect(ctx.renderer, &all);
     SDL_SetRenderDrawBlendMode(ctx.renderer, SDL_BLENDMODE_NONE);
     if (t < 1.0f) {
@@ -550,7 +550,7 @@ const QuestLayer::Use *QuestLayer::useAt(const GameContext &ctx, bool &ready, bo
     const auto &q = ctx.quest;
     const Use *open = nullptr, *locked = nullptr, *done = nullptr;
     for (const auto &use: _uses) {
-        if (!SDL_HasIntersection(&use.rect, &r)) {
+        if (!SDL_HasRectIntersection(&use.rect, &r)) {
             continue;
         }
         bool finished = !use.repeat && q.has(use.flag);
@@ -581,7 +581,7 @@ const QuestLayer::Use *QuestLayer::useAt(const GameContext &ctx, bool &ready, bo
 
 const QuestLayer::Door *QuestLayer::doorAt(const GameContext &ctx) const {
     for (const auto &door: _doors) {
-        if (SDL_HasIntersection(&door.rect, &ctx.playerRect)) {
+        if (SDL_HasRectIntersection(&door.rect, &ctx.playerRect)) {
             return &door;
         }
     }
@@ -678,7 +678,7 @@ bool QuestLayer::talkUse(GameContext &ctx, const std::string &name) {
     auto r = reach(ctx);
     const auto &q = ctx.quest;
     for (const auto &use: _uses) {
-        if (use.who != name || !SDL_HasIntersection(&use.rect, &r)) {
+        if (use.who != name || !SDL_HasRectIntersection(&use.rect, &r)) {
             continue;
         }
         bool finished = !use.repeat && q.has(use.flag);
@@ -749,7 +749,7 @@ bool QuestLayer::pickUp(GameContext &ctx) {
         q.say(ctx, HERO, lang::format(tr("Взял: {}."), {q.nameOf(item)}), hero);
     };
     for (const auto &item: _items) {
-        if (ctx.collected.count(item.key) || !q.check(item.showIf) || !SDL_HasIntersection(&item.rect, &r)) {
+        if (ctx.collected.count(item.key) || !q.check(item.showIf) || !SDL_HasRectIntersection(&item.rect, &r)) {
             continue;
         }
         ctx.collected.insert(item.key);
@@ -759,7 +759,7 @@ bool QuestLayer::pickUp(GameContext &ctx) {
     auto &dropped = q.dropped[_path];
     for (size_t i = 0; i < dropped.size(); ++i) {
         SDL_Rect rect{dropped[i].pos.x - ITEM_SIZE / 2, dropped[i].pos.y - ITEM_SIZE, ITEM_SIZE, ITEM_SIZE};
-        if (!SDL_HasIntersection(&rect, &r)) {
+        if (!SDL_HasRectIntersection(&rect, &r)) {
             continue;
         }
         auto item = dropped[i].item;
@@ -791,7 +791,7 @@ void QuestLayer::update(GameContext &ctx) {
 std::list<GameObjectAttributes> QuestLayer::collision(GameContext &ctx, SDL_Rect rect) {
     std::list<GameObjectAttributes> out;
     for (const auto &prop: _props) {
-        if (prop.solid && ctx.quest.check(prop.showIf) && SDL_HasIntersection(&prop.rect, &rect)) {
+        if (prop.solid && ctx.quest.check(prop.showIf) && SDL_HasRectIntersection(&prop.rect, &rect)) {
             out.emplace_back();
         }
     }
@@ -806,12 +806,12 @@ void QuestLayer::draw(GameContext &ctx) {
                                                  float(prop.rect.h)}, Uint8(255 * prop.alpha));
         }
     }
-    auto glint = [&](SDL_Rect rect, int seed) {
+    auto glint = [&](const SDL_Rect &rect, int seed) {
         // now and then a glint shows that the thing can be taken
         uint32_t ms = (ctx.millis + uint32_t(seed) * 977u) % 2600u;
         if (ctx.fx && ms < 400) {
             ctx.fx->draw(ctx, ctx.fxRect(FX_SPARKLE, int(ms / 50)),
-                         SDL_Rect{rect.x + rect.w / 2 - 2, rect.y - 4, 12, 12});
+                         SDL_FRect{float(rect.x + rect.w / 2 - 2), float(rect.y - 4), 12.0f, 12.0f});
         }
     };
     for (const auto &item: _items) {
@@ -836,12 +836,12 @@ void QuestLayer::draw(GameContext &ctx) {
             continue;
         }
         int bob = int(std::lround(std::sin(float(ctx.millis) * 0.006f) * 2.0f));
-        SDL_Rect box{use.rect.x + use.rect.w / 2 - 6, use.rect.y + 2 + bob, 13, 13};
+        SDL_FRect box{float(use.rect.x + use.rect.w / 2 - 6), float(use.rect.y + 2 + bob), 13.0f, 13.0f};
         SDL_SetRenderDrawColor(ctx.renderer, 0, 0, 0, 255);
         SDL_RenderFillRect(ctx.renderer, &box);
         SDL_SetRenderDrawColor(ctx.renderer, 0xf0, 0xc0, 0x30, 255);
-        SDL_RenderDrawRect(ctx.renderer, &box);
-        ctx.font->draw(ctx, "!", box.x + 2, box.y + 2, 9);
+        SDL_RenderRect(ctx.renderer, &box);
+        ctx.font->draw(ctx, "!", int(box.x) + 2, int(box.y) + 2, 9);
     }
 }
 
@@ -862,7 +862,7 @@ void QuestLayer::drawOverlay(GameContext &ctx) {
             hint(ctx, "ENTER", cx, top);
         } else {
             for (const auto &item: _items) {
-                if (!ctx.collected.count(item.key) && q.check(item.showIf) && SDL_HasIntersection(&item.rect, &r)) {
+                if (!ctx.collected.count(item.key) && q.check(item.showIf) && SDL_HasRectIntersection(&item.rect, &r)) {
                     hint(ctx, "ENTER: " + q.nameOf(item.item), cx, top);
                     break;
                 }

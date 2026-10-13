@@ -12,9 +12,9 @@ class Kolobok(ConanFile):
     generators = 'CMakeDeps'
 
     def requirements(self):
-        self.requires('sdl/2.32.10')
-        self.requires('sdl_image/2.8.8')
-        self.requires('sdl_mixer/2.8.1')
+        self.requires('sdl/[>=3.0.0]')
+        self.requires('sdl_image/[>=3.0.0]')
+        self.requires('sdl_mixer/[>=3.0.0]')
         self.requires('nlohmann_json/3.12.0')
 
     def build_requirements(self):

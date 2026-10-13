@@ -23,8 +23,8 @@
 
 #include "Lang.h"
 
-#include <SDL2/SDL_image.h>
-#include <SDL2/SDL_mixer.h>
+#include <SDL3_image/SDL_image.h>
+#include <SDL3_mixer/SDL_mixer.h>
 
 bool AutoPilot::parse(int argc, char *argv[]) {
     for (int i = 1; i < argc; ++i) {
@@ -120,7 +120,7 @@ bool Game::create(int argc, char *argv[]) {
         std::exit(story.quests.empty() ? 1 : 0);
     }
 
-    SDL_LogSetAllPriority(_auto.enabled ? SDL_LOG_PRIORITY_WARN : SDL_LOG_PRIORITY_INFO);
+    SDL_SetLogPriorities(_auto.enabled ? SDL_LOG_PRIORITY_WARN : SDL_LOG_PRIORITY_INFO);
 
 #ifdef __ANDROID__
     SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "1");
@@ -128,18 +128,20 @@ bool Game::create(int argc, char *argv[]) {
     SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight");
 #endif
 
-    if (SDL_Init(SDL_INIT_VIDEO) < 0) {
+    SDL_SetAppMetadata("Колобок", "0.4", "com.cogitor.kolobok");
+
+    if (!SDL_Init(SDL_INIT_VIDEO)) {
         SDL_LogCritical(SDL_LOG_CATEGORY_SYSTEM, "Couldn't initialize SDL: %s", SDL_GetError());
         return false;
     }
     SDL_LogInfo(SDL_LOG_CATEGORY_SYSTEM, "SDL Init success");
 
-    if (SDL_InitSubSystem(SDL_INIT_GAMECONTROLLER) < 0) {
+    if (!SDL_InitSubSystem(SDL_INIT_GAMEPAD)) {
         SDL_LogWarn(SDL_LOG_CATEGORY_SYSTEM, "No gamepad support: %s", SDL_GetError());
     } else {
         // the plug and pull of a pad are events like any other
-        SDL_JoystickEventState(SDL_ENABLE);
-        SDL_GameControllerEventState(SDL_ENABLE);
+        SDL_SetJoystickEventsEnabled(true);
+        SDL_SetGamepadEventsEnabled(true);
     }
 
     if (_auto.pads) {
@@ -147,15 +149,15 @@ bool Game::create(int argc, char *argv[]) {
         std::exit(0);
     }
 
-    uint32_t flags = SDL_WINDOW_SHOWN | SDL_WINDOW_RESIZABLE;
+    uint32_t flags = SDL_WINDOW_RESIZABLE;
 #ifdef __ANDROID__
     flags |= SDL_WINDOW_FULLSCREEN;
 #else
     if (_auto.fullscreen && !_auto.enabled) {
-        flags |= SDL_WINDOW_FULLSCREEN_DESKTOP;
+        flags |= SDL_WINDOW_FULLSCREEN;
     }
 #endif
-    _window = SDL_CreateWindow("Колобок", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, _auto.window.x, _auto.window.y, flags);
+    _window = SDL_CreateWindow("Колобок", _auto.window.x, _auto.window.y, flags);
     if (_window == nullptr) {
         SDL_LogCritical(SDL_LOG_CATEGORY_SYSTEM, "Couldn't create SDL Window: %s", SDL_GetError());
         destroy();
@@ -164,14 +166,7 @@ bool Game::create(int argc, char *argv[]) {
 
     SDL_LogInfo(SDL_LOG_CATEGORY_SYSTEM, "SDL Window created");
 
-    uint32_t rendererFlags = SDL_RENDERER_ACCELERATED | SDL_RENDERER_TARGETTEXTURE;
-    if (!_auto.enabled) {
-        rendererFlags |= SDL_RENDERER_PRESENTVSYNC;
-    }
-    _renderer = SDL_CreateRenderer(_window, -1, rendererFlags);
-    if (!_renderer) {
-        _renderer = SDL_CreateRenderer(_window, -1, SDL_RENDERER_SOFTWARE);
-    }
+    _renderer = SDL_CreateRenderer(_window, nullptr);
     if (!_renderer) {
         SDL_LogCritical(SDL_LOG_CATEGORY_SYSTEM, "Failed to create renderer: %s", SDL_GetError());
         destroy();
@@ -182,15 +177,17 @@ bool Game::create(int argc, char *argv[]) {
 
     SDL_LogInfo(SDL_LOG_CATEGORY_SYSTEM, "SDL Renderer created");
 
-    int imgFlags = IMG_INIT_PNG | IMG_INIT_JPG;
-    if (!(IMG_Init(imgFlags) & imgFlags)) {
-        SDL_LogCritical(SDL_LOG_CATEGORY_SYSTEM, "Couldn't initialize SDL_Image: %s", SDL_GetError());
-        destroy();
-        return false;
-    }
+    // SDL3_image initializes automatically, no explicit init needed
 
-    if (Mix_OpenAudio(44100, MIX_DEFAULT_FORMAT, 2, 2048) < 0) {
-        SDL_LogWarn(SDL_LOG_CATEGORY_SYSTEM, "SDL_mixer could not initialize! SDL_mixer Error: %s", Mix_GetError());
+    // Initialize SDL_mixer
+    if (!MIX_Init()) {
+        SDL_LogWarn(SDL_LOG_CATEGORY_SYSTEM, "SDL_mixer could not initialize! SDL_mixer Error: %s", SDL_GetError());
+    } else {
+        _mixer = MIX_CreateMixerDevice(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, nullptr);
+        if (!_mixer) {
+            SDL_LogWarn(SDL_LOG_CATEGORY_SYSTEM, "MIX_CreateMixerDevice failed: %s", SDL_GetError());
+            MIX_Quit();
+        }
     }
 
     return true;
@@ -202,13 +199,13 @@ void Game::fitView() {
     }
 #ifdef __ANDROID__
     int w = 0, h = 0;
-    SDL_GetRendererOutputSize(_renderer, &w, &h);
+    SDL_GetCurrentRenderOutputSize(_renderer, &w, &h);
     if (w > 0 && h > 0 && _auto.viewH <= 0) {
         // the world spans the whole width; a screen even wider than 20:9 gets bars at the sides
         VIEW_H = std::clamp(int(std::lround(double(VIEW_W) * h / w)), WORLD_Y + WORLD_H + 8, 360);
     }
 #endif
-    SDL_RenderSetLogicalSize(_renderer, VIEW_W, VIEW_H);
+    SDL_SetRenderLogicalPresentation(_renderer, VIEW_W, VIEW_H, SDL_LOGICAL_PRESENTATION_LETTERBOX);
     createScene();
 }
 
@@ -223,18 +220,19 @@ void Game::createScene() {
         return;
     }
 #if SDL_VERSION_ATLEAST(2, 0, 12)
-    SDL_SetTextureScaleMode(_scene, SDL_ScaleModeLinear);
+    SDL_SetTextureScaleMode(_scene, SDL_SCALEMODE_LINEAR);
 #endif
 }
 
 void Game::screenshot(const std::string &path) {
     int w, h;
-    SDL_GetRendererOutputSize(_renderer, &w, &h);
-    SDL_Surface *surface = SDL_CreateRGBSurfaceWithFormat(0, w, h, 32, SDL_PIXELFORMAT_ARGB8888);
-    if (SDL_RenderReadPixels(_renderer, nullptr, SDL_PIXELFORMAT_ARGB8888, surface->pixels, surface->pitch) == 0) {
+    SDL_GetCurrentRenderOutputSize(_renderer, &w, &h);
+    SDL_Rect rect = {0, 0, w, h};
+    SDL_Surface *surface = SDL_RenderReadPixels(_renderer, &rect);
+    if (surface) {
         IMG_SavePNG(surface, path.c_str());
+        SDL_DestroySurface(surface);
     }
-    SDL_FreeSurface(surface);
 }
 
 int Game::run() {
@@ -262,12 +260,8 @@ int Game::run() {
     if (ctx.flame->createFlame(ctx, 48, 96)) {
         ctx.flame.reset();
     }
-    int frequency, channels;
-    Uint16 format;
-    if (Mix_QuerySpec(&frequency, &format, &channels)) {
-        ctx.audio = std::make_shared<Audio>();
-        // the tune stays under the sounds of the world
-        Mix_VolumeMusic(MIX_MAX_VOLUME * 2 / 5);
+    if (_mixer) {
+        ctx.audio = std::make_shared<Audio>(_mixer);
     }
 
     ctx.quest.loadCatalog(ctx);
@@ -325,13 +319,12 @@ int Game::run() {
     Hud hud;
     std::stable_sort(ctx.objects.begin(), ctx.objects.end(), OrderedLess<GameObject>());
 
-    Mix_Music *music = _auto.enabled ? nullptr : Mix_LoadMUS("assets/music/main.ogg");
-    if (music) {
-        Mix_PlayMusic(music, -1);
+    if (!_auto.enabled && _mixer) {
+        ctx.audio->startMusic();
     }
 
     const uint32_t MS_PER_UPDATE = 1000 / 60;
-    uint32_t lastTime = SDL_GetTicks(), lag = 0;
+    uint64_t lastTime = SDL_GetTicks(), lag = 0;
     int tick = 0;
 
     bool keyLeft = false, keyRight = false, keyJump = false, keyEnter = false;
@@ -350,51 +343,46 @@ int Game::run() {
         std::string question = tr("Выйти из игры?");
         std::string answer = gamepad.connected() ? tr("A - да   B - нет") : tr("ENTER - да   ESC - нет");
         int w = std::max(ctx.font->width(question, 12), ctx.font->width(answer, 8)) + 32;
-        SDL_Rect box{(VIEW_W - w) / 2, VIEW_H / 2 - 30, w, 60};
+        SDL_FRect box{float((VIEW_W - w) / 2), float(VIEW_H / 2 - 30), float(w), 60.0f};
         SDL_SetRenderDrawColor(_renderer, 0x1a, 0x14, 0x2a, 255);
         SDL_RenderFillRect(_renderer, &box);
         SDL_SetRenderDrawColor(_renderer, 0xf0, 0xc0, 0x30, 255);
-        SDL_RenderDrawRect(_renderer, &box);
-        ctx.font->draw(ctx, question, (VIEW_W - ctx.font->width(question, 12)) / 2, box.y + 12, 12);
-        ctx.font->draw(ctx, answer, (VIEW_W - ctx.font->width(answer, 8)) / 2, box.y + 38, 8);
+        SDL_RenderRect(_renderer, &box);
+        ctx.font->draw(ctx, question, (VIEW_W - ctx.font->width(question, 12)) / 2, int(box.y) + 12, 12);
+        ctx.font->draw(ctx, answer, (VIEW_W - ctx.font->width(answer, 8)) / 2, int(box.y) + 38, 8);
     };
     std::map<int64_t, std::pair<float, float>> activeFingers;
 
     while (true) {
-        uint32_t now = SDL_GetTicks();
+        uint64_t now = SDL_GetTicks();
         lag += (now - lastTime);
         lastTime = now;
         if (_auto.enabled) {
             lag = MS_PER_UPDATE;
         }
         // prevent huge lag spike after returning from background
-        lag = std::min(lag, 250u);
+        lag = std::min(lag, uint64_t(250));
 
         SDL_Event event;
         while (SDL_PollEvent(&event)) {
-            if (event.type == SDL_QUIT) {
-                Mix_FreeMusic(music);
+            if (event.type == SDL_EVENT_QUIT) {
                 return 0;
             }
-            if (event.type == SDL_RENDER_DEVICE_RESET) {
+            if (event.type == SDL_EVENT_RENDER_DEVICE_RESET) {
                 createScene();
             }
-            if (event.type == SDL_WINDOWEVENT && event.window.event == SDL_WINDOWEVENT_SIZE_CHANGED) {
+            if (event.type == SDL_EVENT_WINDOW_RESIZED) {
                 fitView();
             }
 #ifdef __ANDROID__
-            if (event.type == SDL_APP_WILLENTERBACKGROUND) {
-                Mix_PauseMusic();
-                Mix_Pause(-1);
+            if (event.type == SDL_EVENT_WILL_ENTER_BACKGROUND) {
                 ctx.control = Control{};
             }
-            if (event.type == SDL_APP_DIDENTERFOREGROUND) {
-                Mix_ResumeMusic();
-                Mix_Resume(-1);
+            if (event.type == SDL_EVENT_DID_ENTER_FOREGROUND) {
                 lastTime = SDL_GetTicks();
                 lag = 0;
             }
-            if (event.type == SDL_KEYDOWN && event.key.keysym.scancode == SDL_SCANCODE_AC_BACK) {
+            if (event.type == SDL_EVENT_KEY_DOWN && event.key.scancode == SDL_SCANCODE_AC_BACK) {
                 if (ctx.quest.menu) {
                     ctx.quest.menuKey(ctx, SDL_SCANCODE_ESCAPE);
                 } else if (ctx.quest.dialogOpen()) {
@@ -408,69 +396,72 @@ int Game::run() {
             // a tap on a bag slot picks it, on the language badge switches the language
             auto tap = [&](float x, float y) {
                 auto l = Hud::layout();
-                SDL_Point p{int(x), int(y)};
-                if (SDL_PointInRect(&p, &l.lang)) {
+                SDL_FPoint p{x, y};
+                if (SDL_PointInRectFloat(&p, &l.lang)) {
                     lang::toggle();
                     return true;
                 }
+                if (SDL_PointInRectFloat(&p, &l.music)) {
+                    ctx.audio->toggleMusic();
+                    return true;
+                }
                 for (int i = 0; i < Hud::BAG_SLOTS; ++i) {
-                    if (SDL_PointInRect(&p, &l.slots[i])) {
+                    if (SDL_PointInRectFloat(&p, &l.slots[i])) {
                         ctx.control.slot = i;
                         return true;
                     }
                 }
                 return false;
             };
-            bool fromTouch = (event.type == SDL_MOUSEMOTION && event.motion.which == SDL_TOUCH_MOUSEID) ||
-                             ((event.type == SDL_MOUSEBUTTONDOWN || event.type == SDL_MOUSEBUTTONUP) &&
+            bool fromTouch = (event.type == SDL_EVENT_MOUSE_MOTION && event.motion.which == SDL_TOUCH_MOUSEID) ||
+                             ((event.type == SDL_EVENT_MOUSE_BUTTON_DOWN || event.type == SDL_EVENT_MOUSE_BUTTON_UP) &&
                               event.button.which == SDL_TOUCH_MOUSEID);
-            if (!fromTouch && (event.type == SDL_MOUSEBUTTONDOWN || event.type == SDL_MOUSEBUTTONUP ||
-                               event.type == SDL_MOUSEMOTION)) {
+            if (!fromTouch && (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN || event.type == SDL_EVENT_MOUSE_BUTTON_UP ||
+                               event.type == SDL_EVENT_MOUSE_MOTION)) {
                 // the mouse already comes in logical coordinates
-                float x = event.type == SDL_MOUSEMOTION ? event.motion.x : event.button.x;
-                float y = event.type == SDL_MOUSEMOTION ? event.motion.y : event.button.y;
-                if (event.type == SDL_MOUSEBUTTONDOWN && tap(x, y)) {
+                float x = event.type == SDL_EVENT_MOUSE_MOTION ? event.motion.x : event.button.x;
+                float y = event.type == SDL_EVENT_MOUSE_MOTION ? event.motion.y : event.button.y;
+                if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN && tap(x, y)) {
                     continue;
                 }
-                if (event.type == SDL_MOUSEBUTTONUP || (event.type == SDL_MOUSEMOTION && !(event.motion.state & SDL_BUTTON_LMASK))) {
+                if (event.type == SDL_EVENT_MOUSE_BUTTON_UP || (event.type == SDL_EVENT_MOUSE_MOTION && !(event.motion.state & SDL_BUTTON_LMASK))) {
                     activeFingers.erase(-1);
                 } else {
                     activeFingers[-1] = {x, y};
                 }
             }
-            if (event.type == SDL_FINGERDOWN || event.type == SDL_FINGERMOTION || event.type == SDL_FINGERUP) {
+            if (event.type == SDL_EVENT_FINGER_DOWN || event.type == SDL_EVENT_FINGER_MOTION || event.type == SDL_EVENT_FINGER_UP) {
                 // fingers come in fractions of the window, the picture may have bars at the sides
                 int w = 0, h = 0;
                 SDL_GetWindowSize(_window, &w, &h);
                 float x = 0, y = 0;
-                SDL_RenderWindowToLogical(_renderer, int(event.tfinger.x * float(w)), int(event.tfinger.y * float(h)), &x, &y);
+                SDL_RenderCoordinatesFromWindow(_renderer, event.tfinger.x * float(w), event.tfinger.y * float(h), &x, &y);
                 ctx.touch = true;
-                if (event.type == SDL_FINGERUP) {
-                    activeFingers.erase(event.tfinger.fingerId);
-                } else if (event.type == SDL_FINGERDOWN && tap(x, y)) {
+                int64_t fingerId = int64_t(event.tfinger.fingerID);
+                if (event.type == SDL_EVENT_FINGER_UP) {
+                    activeFingers.erase(fingerId);
+                } else if (event.type == SDL_EVENT_FINGER_DOWN && tap(x, y)) {
                     continue;
                 } else {
-                    activeFingers[event.tfinger.fingerId] = {x, y};
+                    activeFingers[fingerId] = {x, y};
                 }
             }
 
             gamepad.handleEvent(event);
 
             if (askQuit) {
-                if (event.type == SDL_KEYDOWN && !event.key.repeat) {
-                    auto key = event.key.keysym.scancode;
+                if (event.type == SDL_EVENT_KEY_DOWN && !event.key.repeat) {
+                    auto key = event.key.scancode;
                     if (key == SDL_SCANCODE_RETURN || key == SDL_SCANCODE_KP_ENTER || key == SDL_SCANCODE_Y) {
-                        Mix_FreeMusic(music);
                         return 0;
                     }
                     if (key == SDL_SCANCODE_ESCAPE || key == SDL_SCANCODE_N) {
                         askQuit = false;
                     }
                 }
-                if (event.type == SDL_CONTROLLERBUTTONDOWN && event.cbutton.which == gamepad.id()) {
-                    switch (padAction((SDL_GameControllerButton) event.cbutton.button, PadContext::quitQuestion)) {
+                if (event.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN && event.gbutton.which == gamepad.id()) {
+                    switch (padAction((SDL_GamepadButton) event.gbutton.button, PadContext::quitQuestion)) {
                         case PadAction::quitYes:
-                            Mix_FreeMusic(music);
                             return 0;
                         case PadAction::quitNo:
                             askQuit = false;
@@ -481,13 +472,13 @@ int Game::run() {
                 }
                 continue;
             }
-            if (event.type == SDL_KEYDOWN || event.type == SDL_KEYUP) {
-                bool down = event.type == SDL_KEYDOWN;
-                if (down && ctx.quest.menuKey(ctx, event.key.keysym.scancode)) {
+            if (event.type == SDL_EVENT_KEY_DOWN || event.type == SDL_EVENT_KEY_UP) {
+                bool down = event.type == SDL_EVENT_KEY_DOWN;
+                if (down && ctx.quest.menuKey(ctx, event.key.scancode)) {
                     ctx.control = Control{};
                     continue;
                 }
-                switch (event.key.keysym.scancode) {
+                switch (event.key.scancode) {
                     case SDL_SCANCODE_LEFT:
                     case SDL_SCANCODE_Z:
                         keyLeft = down;
@@ -501,7 +492,7 @@ int Game::run() {
                         keyJump = down;
                         break;
                     case SDL_SCANCODE_RETURN:
-                        if (down && (event.key.keysym.mod & KMOD_ALT)) {
+                        if (down && (event.key.mod & SDL_KMOD_ALT)) {
                             if (!event.key.repeat) {
                                 toggleFullscreen();
                             }
@@ -516,7 +507,7 @@ int Game::run() {
                     case SDL_SCANCODE_5:
                     case SDL_SCANCODE_6:
                         if (down) {
-                            ctx.control.slot = event.key.keysym.scancode - SDL_SCANCODE_1;
+                            ctx.control.slot = event.key.scancode - SDL_SCANCODE_1;
                         }
                         break;
                     case SDL_SCANCODE_Q:
@@ -533,6 +524,11 @@ int Game::run() {
                     case SDL_SCANCODE_F3:
                         if (down && !event.key.repeat) {
                             lang::toggle();
+                        }
+                        break;
+                    case SDL_SCANCODE_M:
+                        if (down && !event.key.repeat) {
+                            ctx.audio->toggleMusic();
                         }
                         break;
                     case SDL_SCANCODE_F11:
@@ -552,8 +548,8 @@ int Game::run() {
                         break;
                 }
             }
-            if (event.type == SDL_CONTROLLERBUTTONDOWN && event.cbutton.which == gamepad.id() && !_auto.enabled) {
-                auto action = padAction((SDL_GameControllerButton) event.cbutton.button,
+            if (event.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN && event.gbutton.which == gamepad.id() && !_auto.enabled) {
+                auto action = padAction((SDL_GamepadButton) event.gbutton.button,
                                         ctx.quest.menu ? PadContext::questMenu : PadContext::play);
                 switch (action) {
                     case PadAction::menuUp:
@@ -588,10 +584,10 @@ int Game::run() {
         bool touched[TOUCH_KEYS]{};
         auto layout = Hud::layout();
         for (const auto &[id, pos]: activeFingers) {
-            SDL_Point p{int(pos.first), int(pos.second)};
+            SDL_FPoint p{float(pos.first), float(pos.second)};
             bool onKey = false;
             for (int k = 0; k < TOUCH_KEYS; ++k) {
-                if (ctx.touch && SDL_PointInRect(&p, &layout.keys[k])) {
+                if (ctx.touch && SDL_PointInRectFloat(&p, &layout.keys[k])) {
                     touched[k] = onKey = true;
                 }
             }
@@ -664,14 +660,14 @@ int Game::run() {
         }
         if (_scene) {
             SDL_SetRenderTarget(_renderer, _scene);
-            SDL_RenderSetScale(_renderer, SCENE_SCALE, SCENE_SCALE);
+            SDL_SetRenderScale(_renderer, SCENE_SCALE, SCENE_SCALE);
         }
-        SDL_RenderSetViewport(_renderer, nullptr);
+        SDL_SetRenderViewport(_renderer, nullptr);
         SDL_SetRenderDrawColor(_renderer, 0, 0, 0, 255);
         SDL_RenderClear(_renderer);
         // the world keeps its own 640x240 coordinates and is clipped to its band of the screen
         SDL_Rect world{0, WORLD_Y, VIEW_W, WORLD_H};
-        SDL_RenderSetViewport(_renderer, &world);
+        SDL_SetRenderViewport(_renderer, &world);
         SDL_SetRenderDrawColor(_renderer, ctx.background.r, ctx.background.g, ctx.background.b, 255);
         SDL_RenderFillRect(_renderer, nullptr);
         for (auto &obj: ctx.objects) {
@@ -680,7 +676,7 @@ int Game::run() {
         for (auto &obj: ctx.objects) {
             obj->drawOverlay(ctx);
         }
-        SDL_RenderSetViewport(_renderer, nullptr);
+        SDL_SetRenderViewport(_renderer, nullptr);
         hud.draw(ctx);
         if (askQuit) {
             drawQuitPrompt();
@@ -689,7 +685,7 @@ int Game::run() {
             SDL_SetRenderTarget(_renderer, nullptr);
             SDL_SetRenderDrawColor(_renderer, 0, 0, 0, 255);
             SDL_RenderClear(_renderer);
-            SDL_RenderCopy(_renderer, _scene, nullptr, nullptr);
+            SDL_RenderTexture(_renderer, _scene, nullptr, nullptr);
         }
 
         if (_auto.enabled) {
@@ -727,34 +723,34 @@ int Game::run() {
 }
 
 void Game::listPads() {
-    int n = SDL_NumJoysticks();
-    std::printf("video driver: %s, joystick devices: %d\n", SDL_GetCurrentVideoDriver(), n);
-    for (int i = 0; i < n; ++i) {
-        SDL_Joystick *j = SDL_JoystickOpen(i);
+    int count = 0;
+    SDL_JoystickID *joysticks = SDL_GetJoysticks(&count);
+    std::printf("video driver: %s, joystick devices: %d\n", SDL_GetCurrentVideoDriver(), count);
+    for (int i = 0; i < count; ++i) {
+        SDL_JoystickID instanceId = joysticks[i];
+        SDL_Joystick *j = SDL_OpenJoystick(instanceId);
         if (!j) {
             std::printf("%d: cannot open: %s\n", i, SDL_GetError());
             continue;
         }
-        std::printf("%d: %s  controller=%s  buttons=%d axes=%d balls=%d hats=%d\n", i,
-                    SDL_JoystickName(j), SDL_IsGameController(i) ? "yes" : "NO",
-                    SDL_JoystickNumButtons(j), SDL_JoystickNumAxes(j),
-                    SDL_JoystickNumBalls(j), SDL_JoystickNumHats(j));
-        constexpr int GUID_SIZE = 33;
-        char guid[GUID_SIZE];
-        SDL_JoystickGetGUIDString(SDL_JoystickGetGUID(j), guid, sizeof(guid));
-        std::printf("   guid=%s  vendor=0x%04x product=0x%04x\n", guid,
-                    SDL_JoystickGetDeviceVendor(i), SDL_JoystickGetDeviceProduct(i));
-        if (!SDL_IsGameController(i)) {
+        std::printf("%d: %s  gamepad=%s  buttons=%d axes=%d balls=%d hats=%d\n", i,
+                    SDL_GetJoystickName(j), SDL_IsGamepad(instanceId) ? "yes" : "NO",
+                    SDL_GetNumJoystickButtons(j), SDL_GetNumJoystickAxes(j),
+                    SDL_GetNumJoystickBalls(j), SDL_GetNumJoystickHats(j));
+        std::printf("   vendor=0x%04x product=0x%04x\n",
+                    SDL_GetJoystickVendor(j), SDL_GetJoystickProduct(j));
+        if (!SDL_IsGamepad(instanceId)) {
             std::printf("   the game cannot drive this one: put the pad in XInput/Android mode,"
                         " or give its mapping in the SDL_GAMECONTROLLERCONFIG variable\n");
         }
-        SDL_JoystickClose(j);
+        SDL_CloseJoystick(j);
     }
+    SDL_free(joysticks);
 }
 
 void Game::toggleFullscreen() {
-    bool full = SDL_GetWindowFlags(_window) & SDL_WINDOW_FULLSCREEN_DESKTOP;
-    SDL_SetWindowFullscreen(_window, full ? 0 : SDL_WINDOW_FULLSCREEN_DESKTOP);
+    bool full = SDL_GetWindowFlags(_window) & SDL_WINDOW_FULLSCREEN;
+    SDL_SetWindowFullscreen(_window, full ? 0 : SDL_WINDOW_FULLSCREEN);
 }
 
 void Game::destroy() {
@@ -771,10 +767,8 @@ void Game::destroy() {
         SDL_DestroyWindow(_window);
         _window = nullptr;
     }
-    Mix_CloseAudio();
-    Mix_Quit();
-
-    IMG_Quit();
+    if (_mixer) { MIX_DestroyMixer(_mixer); _mixer = nullptr; };
+    MIX_Quit();
 
     SDL_Quit();
 }

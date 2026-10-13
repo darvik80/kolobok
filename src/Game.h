@@ -4,7 +4,8 @@
 
 #pragma once
 
-#include <SDL2/SDL.h>
+#include <SDL3/SDL.h>
+#include <SDL3_mixer/SDL_mixer.h>
 #include <map>
 #include <string>
 #include <vector>
@@ -52,6 +53,7 @@ struct AutoPilot {
 class Game {
     SDL_Window* _window{};
     SDL_Renderer* _renderer{};
+    MIX_Mixer* _mixer{};
     // the frame is drawn here at the HD assets' own resolution, then smoothly scaled to the window
     SDL_Texture* _scene{};
     AutoPilot _auto;
