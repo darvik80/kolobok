@@ -4293,7 +4293,7 @@
    ]
   },
   {
-   "id": 414,
+   "id": 413,
    "properties": [
     {
      "name": "blend",
@@ -4303,7 +4303,7 @@
    ],
    "animation": [
     {
-     "tileid": 414,
+     "tileid": 413,
      "duration": 130
     },
     {
@@ -4319,7 +4319,7 @@
      "duration": 130
     },
     {
-     "tileid": 414,
+     "tileid": 413,
      "duration": 130
     },
     {
@@ -4337,7 +4337,7 @@
    ]
   },
   {
-   "id": 415,
+   "id": 414,
    "properties": [
     {
      "name": "blend",
@@ -4347,7 +4347,7 @@
    ],
    "animation": [
     {
-     "tileid": 415,
+     "tileid": 414,
      "duration": 130
     },
     {
@@ -4363,7 +4363,7 @@
      "duration": 130
     },
     {
-     "tileid": 415,
+     "tileid": 414,
      "duration": 130
     },
     {
@@ -4376,6 +4376,50 @@
     },
     {
      "tileid": 805,
+     "duration": 130
+    }
+   ]
+  },
+  {
+   "id": 445,
+   "properties": [
+    {
+     "name": "blend",
+     "type": "float",
+     "value": 1
+    }
+   ],
+   "animation": [
+    {
+     "tileid": 445,
+     "duration": 130
+    },
+    {
+     "tileid": 832,
+     "duration": 130
+    },
+    {
+     "tileid": 834,
+     "duration": 130
+    },
+    {
+     "tileid": 832,
+     "duration": 130
+    },
+    {
+     "tileid": 445,
+     "duration": 130
+    },
+    {
+     "tileid": 836,
+     "duration": 130
+    },
+    {
+     "tileid": 838,
+     "duration": 130
+    },
+    {
+     "tileid": 836,
      "duration": 130
     }
    ]
@@ -4395,50 +4439,6 @@
      "duration": 130
     },
     {
-     "tileid": 832,
-     "duration": 130
-    },
-    {
-     "tileid": 834,
-     "duration": 130
-    },
-    {
-     "tileid": 832,
-     "duration": 130
-    },
-    {
-     "tileid": 446,
-     "duration": 130
-    },
-    {
-     "tileid": 836,
-     "duration": 130
-    },
-    {
-     "tileid": 838,
-     "duration": 130
-    },
-    {
-     "tileid": 836,
-     "duration": 130
-    }
-   ]
-  },
-  {
-   "id": 447,
-   "properties": [
-    {
-     "name": "blend",
-     "type": "float",
-     "value": 1
-    }
-   ],
-   "animation": [
-    {
-     "tileid": 447,
-     "duration": 130
-    },
-    {
      "tileid": 833,
      "duration": 130
     },
@@ -4451,7 +4451,7 @@
      "duration": 130
     },
     {
-     "tileid": 447,
+     "tileid": 446,
      "duration": 130
     },
     {

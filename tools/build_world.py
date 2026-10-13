@@ -1209,8 +1209,15 @@ def build_tileset(fx_cells):
     oak_info = {'deck_row': deck_row, 'deck_y': deck / S, 'ring_cols': ring_cols}
     home = grid_cells(key_out(Image.open(HD_SRC / 'meadow_home.jpg')), 2, 2)
     packer.add('ded_izba', on_tiles(fit_height(home[0, 0], px(92))))
-    # the pot hangs low enough over a campfire for its flame to lick the bottom
-    packer.add('kasha_pot', on_tiles(fit_height(home[0, 1], px(40))))
+    # smaller than the soldier, two tiles wide like the hearth under it; the tripod's legs are lengthened
+    # so that the pot hangs above the flame
+    pot = fit_height(home[0, 1], px(22))
+    tall = Image.new('RGBA', (pot.width, pot.height + px(11)))
+    tall.paste(pot, (0, 0))
+    leg = pot.crop((0, pot.height - 1, pot.width, pot.height))
+    for y in range(pot.height, tall.height):
+        tall.paste(leg, (0, y))
+    packer.add('kasha_pot', on_tiles(tall, w=2))
 
     # -- dark forest
     dark = Sheet('dark', 'darkforest_tiles_raw.jpg')
