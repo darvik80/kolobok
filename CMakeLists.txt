@@ -69,11 +69,13 @@ else()
         target_compile_options(kolobok PRIVATE /utf-8)
     endif()
 
-    add_custom_command(TARGET kolobok POST_BUILD
+    # on every build, not only when the game relinks: new art alone must reach the exe too
+    add_custom_target(kolobok_assets ALL
         COMMAND ${CMAKE_COMMAND} -E copy_directory
         ${CMAKE_SOURCE_DIR}/assets
         $<TARGET_FILE_DIR:kolobok>/assets
     )
+    add_dependencies(kolobok_assets kolobok)
 
     # the pad mapping and hot plug, against a virtual SDL gamepad: tools/pad_test.sh
     add_executable(pad_test ${CMAKE_SOURCE_DIR}/tests/pad_test.cpp ${CMAKE_SOURCE_DIR}/src/Gamepad.cpp)
