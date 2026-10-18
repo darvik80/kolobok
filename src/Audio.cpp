@@ -59,6 +59,7 @@ Audio::Audio(MIX_Mixer *mixer) : _mixer(mixer) {
         if (_fireTrack) {
             MIX_SetTrackAudio(_fireTrack, _fireAudio);
             MIX_SetTrackGain(_fireTrack, 0.0f);
+            MIX_SetTrackLoops(_fireTrack, -1);
             MIX_PlayTrack(_fireTrack, 0);
         }
     }
@@ -164,9 +165,11 @@ void Audio::startMusic() {
         _musicTrack = MIX_CreateTrack(_mixer);
         if (_musicTrack) {
             MIX_SetTrackAudio(_musicTrack, _musicAudio);
-            MIX_SetTrackLoops(_musicTrack, -1);
             MIX_SetTrackGain(_musicTrack, 0.4f);
-            MIX_PlayTrack(_musicTrack, 0);
+            SDL_PropertiesID opts = SDL_CreateProperties();
+            SDL_SetNumberProperty(opts, MIX_PROP_PLAY_LOOPS_NUMBER, -1);
+            MIX_PlayTrack(_musicTrack, opts);
+            SDL_DestroyProperties(opts);
         }
     }
 }
