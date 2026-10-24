@@ -1,0 +1,1 @@
+ENTER button instead of Action. Hold ENTER to put an item down; a tap no longer drops it.

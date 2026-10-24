@@ -416,17 +416,24 @@ void QuestState::drawSlot(GameContext &ctx, int i, const SDL_FRect &slot) const 
 }
 
 void QuestState::drawFinale(GameContext &ctx) const {
-    if (!won || !ctx.font) {
+    // wonAt==0: loaded a finished save without replaying the flight — no feast card
+    if (!won || !wonAt || !ctx.font) {
         return;
     }
-    float t = float(ctx.millis - wonAt) / 1000.0f;
-    auto alpha = Uint8(std::clamp(t / 1.5f, 0.0f, 1.0f) * 235.0f);
+    // the feast card waits while the Firebird flies (Cutscene::FINALE_FEAST_SEC)
+    float t = float(int64_t(ctx.millis) - int64_t(wonAt)) / 1000.0f;
+    constexpr float FEAST_AT = 5.0f;
+    if (t < FEAST_AT) {
+        return;
+    }
+    float fade = t - FEAST_AT;
+    auto alpha = Uint8(std::clamp(fade / 1.2f, 0.0f, 1.0f) * 235.0f);
     SDL_SetRenderDrawBlendMode(ctx.renderer, SDL_BLENDMODE_BLEND);
     SDL_SetRenderDrawColor(ctx.renderer, 0x1b, 0x10, 0x08, alpha);
     SDL_FRect all{0, 0, float(VIEW_W), float(VIEW_H)};
     SDL_RenderFillRect(ctx.renderer, &all);
     SDL_SetRenderDrawBlendMode(ctx.renderer, SDL_BLENDMODE_NONE);
-    if (t < 1.0f) {
+    if (fade < 1.0f) {
         return;
     }
     if (ctx.glow) {
@@ -463,6 +470,8 @@ void QuestState::drawFinale(GameContext &ctx) const {
         ctx.font->draw(ctx, text, (VIEW_W - ctx.font->width(text, size)) / 2, y, size);
         y += size + 6;
     }
+    auto hint = ctx.touch ? tr("КОСНИСЬ ЭКРАНА, ЧТОБЫ ПРОДОЛЖИТЬ") : tr("ENTER, ПРОБЕЛ - ПРОДОЛЖИТЬ");
+    ctx.font->draw(ctx, hint, (VIEW_W - ctx.font->width(hint, 8)) / 2, VIEW_H - 20, 8);
 }
 
 // ---------------------------------------------------------------- QuestLayer
@@ -856,7 +865,9 @@ void QuestLayer::drawOverlay(GameContext &ctx) {
         auto r = reach(ctx);
         int cx = ctx.playerRect.x + ctx.playerRect.w / 2, top = ctx.playerRect.y - 2;
         bool ready = false;
-        if (auto door = doorAt(ctx)) {
+        if (ctx.dropHoldTicks > 0) {
+            hint(ctx, tr("ДЕРЖИ - ПОЛОЖИТЬ"), cx, top);
+        } else if (auto door = doorAt(ctx)) {
             hint(ctx, "ENTER", door->rect.x + door->rect.w / 2, door->rect.y);
         } else if (auto use = useAt(ctx, ready); use && !q.has(use->flag)) {
             hint(ctx, "ENTER", cx, top);

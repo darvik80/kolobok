@@ -55,7 +55,13 @@ namespace {
                 triangle(renderer, {cx, cy - s}, {cx - s, cy + s}, {cx + s, cy + s}, mark);
                 break;
             default: {
-                auto label = tr("ДЕЙСТВИЕ");
+                if (ctx.dropHoldTicks > 0) {
+                    float t = std::min(1.0f, float(ctx.dropHoldTicks) / float(GameContext::DROP_HOLD_TICKS));
+                    SDL_FRect fill{rect.x + 2, rect.y + rect.h - 2 - (rect.h - 4) * t, rect.w - 4, (rect.h - 4) * t};
+                    SDL_SetRenderDrawColor(renderer, 0xc8, 0x9b, 0x3c, overWorld ? 0x90 : 0xd0);
+                    SDL_RenderFillRect(renderer, &fill);
+                }
+                auto label = tr("ENTER");
                 int size = ctx.font->width(label, 8) <= int(rect.w) - 6 ? 8 : 6;
                 ctx.font->draw(ctx, label, int(rect.x + (rect.w - float(ctx.font->width(label, size))) / 2),
                                int(rect.y + (rect.h - float(size)) / 2), size);
@@ -72,6 +78,7 @@ Hud::Layout Hud::layout() {
     l.compact = bottom < 60;
     l.lang = SDL_FRect{84.0f, float((WORLD_Y - 16) / 2), 24.0f, 16.0f};
     l.music = SDL_FRect{116.0f, float((WORLD_Y - 16) / 2), 24.0f, 16.0f};
+    l.menu = SDL_FRect{148.0f, float((WORLD_Y - 16) / 2), 40.0f, 16.0f};
     if (l.compact) {
         constexpr int SLOT = 28;
         constexpr int GAP = 4;
@@ -79,7 +86,7 @@ Hud::Layout Hud::layout() {
         for (int i = 0; i < BAG_SLOTS; ++i) {
             l.slots[i] = SDL_FRect{float(x0 + i * (SLOT + GAP)), float((WORLD_Y - SLOT) / 2), float(SLOT), float(SLOT)};
         }
-        // over the bottom corners of the world, where the thumbs rest
+        // thumbs: walk left, action then jump on the right (jump outermost)
         constexpr int W = 64;
         constexpr int H = 52;
         int y = VIEW_H - H - 6;
@@ -142,12 +149,21 @@ void Hud::draw(GameContext &ctx) {
     ctx.font->draw(ctx, musicLabel, int(l.music.x + (l.music.w - float(ctx.font->width(musicLabel, 8))) / 2),
                    int(l.music.y) + 4, 8);
 
-    auto title = tr(ctx.title);
+    if (ctx.touch) {
+        SDL_SetRenderDrawColor(renderer, 0x6b, 0x55, 0x80, 0xff);
+        SDL_RenderRect(renderer, &l.menu);
+        auto menuLabel = tr("МЕНЮ");
+        ctx.font->draw(ctx, menuLabel,
+                       int(l.menu.x + (l.menu.w - float(ctx.font->width(menuLabel, 8))) / 2),
+                       int(l.menu.y) + 4, 8);
+    }
+
+    auto title = ctx.title.empty() ? std::string{} : tr(ctx.title);
     if (title != _title) {
         _title = title;
         _titleAt = ctx.millis;
     }
-    if (!l.compact) {
+    if (!l.compact && !title.empty()) {
         int tw = ctx.font->width(title, TEXT);
         int tx = (VIEW_W - tw) / 2;
         int ty = (WORLD_Y - TEXT) / 2;
@@ -195,6 +211,9 @@ void Hud::draw(GameContext &ctx) {
     }
 
     // the bag: the chosen thing is framed in gold and named
+    if (ctx.font) {
+        ctx.font->setColor(255, 255, 255);
+    }
     const auto &quest = ctx.quest;
     std::string chosen = quest.selected < (int) quest.bag.size() ? quest.nameOf(quest.bag[quest.selected]) : "";
     if (quest.selected != _selected || quest.bag.size() != _bagSize) {
@@ -217,8 +236,11 @@ void Hud::draw(GameContext &ctx) {
     } else {
         auto label = tr("КОТОМКА") + (chosen.empty() ? "" : ": " + chosen);
         ctx.font->draw(ctx, label, (VIEW_W - ctx.font->width(label, 8)) / 2, WORLD_Y + WORLD_H + 8, 8);
-        if (!ctx.touch) {
-            auto help = tr("СТРЕЛКИ - ИДТИ  ПРОБЕЛ - ПРЫЖОК  ENTER - ДЕЙСТВИЕ  1-6, Q, E - КОТОМКА  M - МУЗЫКА  F3 - ЯЗЫК  F11 - ЭКРАН");
+        if (ctx.touch) {
+            auto help = tr("МЕНЮ - ПАУЗА И СКАЗКА");
+            ctx.font->draw(ctx, help, (VIEW_W - ctx.font->width(help, 6)) / 2, VIEW_H - 12, 6);
+        } else {
+            auto help = tr("СТРЕЛКИ - ИДТИ  ПРОБЕЛ - ПРЫЖОК  ENTER - ГОВОРИТЬ  ДЕРЖАТЬ ENTER - ПОЛОЖИТЬ  1-6, Q, E - КОТОМКА  M - МУЗЫКА  F3 - ЯЗЫК  F11 - ЭКРАН");
             ctx.font->draw(ctx, help, (VIEW_W - ctx.font->width(help, 6)) / 2, VIEW_H - 12, 6);
         }
     }

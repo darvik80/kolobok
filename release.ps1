@@ -70,7 +70,13 @@ Step 'Windows'
 if (-not $?) { throw 'Windows build failed' }
 
 Step 'Linux (WSL)'
-Native 'Linux build' { wsl --cd $PSScriptRoot -e bash -lc "sed -i 's/\r//' build.sh && ./build.sh" }
+# 0xC00000FD = WSL/WSLg crash (often msrdc); fix: guiApplications=false in %UserProfile%\.wslconfig
+Native 'Linux build' {
+    wsl --cd $PSScriptRoot -e bash -lc "sed -i 's/\r`$//' build.sh && ./build.sh"
+    if ($LASTEXITCODE -eq -1073741571) {
+        Write-Host 'WSL crashed (0xC00000FD). Set guiApplications=false in %UserProfile%\.wslconfig, then: wsl --shutdown' -ForegroundColor Yellow
+    }
+}
 
 Step 'Android'
 Push-Location android

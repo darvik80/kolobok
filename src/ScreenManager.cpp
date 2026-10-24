@@ -42,6 +42,8 @@ void ScreenManager::loadScreens() {
             // rooms of the story (tools/quests.py), reached by their doors only
             "assets/hd/izba_inside.json",
             "assets/hd/reka.json",
+            // title splash: friends from every tale, not on the walk
+            "assets/hd/title.json",
     };
 }
 
@@ -127,9 +129,13 @@ void ScreenManager::update(GameContext &ctx, Player &player) {
     if (quest.jumped) {
         travel();
         _wasDead = false;
+        _dropTicks = 0;
+        ctx.dropHoldTicks = 0;
         return;
     }
-    if (player.isDead() || quest.won) {
+    if (player.isDead() || (quest.won && quest.wonAt)) {
+        _dropTicks = 0;
+        ctx.dropHoldTicks = 0;
         return;
     }
     if (enter) {
@@ -142,6 +148,7 @@ void ScreenManager::update(GameContext &ctx, Player &player) {
             }
             npc.markTalked();
         };
+        bool used = true;
         if (quest.dialogOpen()) {
             quest.advance(ctx);
         } else if (_quest->useComplete(ctx)) {
@@ -153,18 +160,35 @@ void ScreenManager::update(GameContext &ctx, Player &player) {
             if (load(ctx, indexOf(door->target))) {
                 player.placeAt(spawn.x, spawn.y);
             }
+            _dropTicks = 0;
+            ctx.dropHoldTicks = 0;
             return;
         } else if (_quest->interact(ctx, false)) {
         } else if (auto again = _map->talkTarget(ctx.playerRect, false)) {
             talk(*again);
         } else {
-            _quest->interact(ctx);
+            used = false;
         }
+        _dropTicks = (!used && !quest.bag.empty()) ? 1 : 0;
         if (!quest.travel.empty()) {
             travel();
             return;
         }
+    } else if (!ctx.control.enter) {
+        _dropTicks = 0;
+    } else if (_dropTicks > 0) {
+        _dropTicks++;
+        if (_dropTicks >= GameContext::DROP_HOLD_TICKS) {
+            _quest->interact(ctx, true);
+            _dropTicks = 0;
+            if (!quest.travel.empty()) {
+                travel();
+                ctx.dropHoldTicks = 0;
+                return;
+            }
+        }
     }
+    ctx.dropHoldTicks = _dropTicks;
     if (player.centerX() < 0 && ctx.exitLeft) {
         if (_quest->loopAt(ctx, false)) {
             travel();
@@ -178,6 +202,17 @@ void ScreenManager::update(GameContext &ctx, Player &player) {
             player.enterScreen(ctx, true);
         }
     }
+}
+
+std::string ScreenManager::screenName() const {
+    if (_currentScreen < 0 || _currentScreen >= (int) _screens.size()) {
+        return {};
+    }
+    auto &path = _screens[_currentScreen];
+    auto slash = path.rfind('/');
+    auto start = slash == std::string::npos ? 0 : slash + 1;
+    auto end = path.rfind('.');
+    return path.substr(start, end == std::string::npos ? std::string::npos : end - start);
 }
 
 bool ScreenManager::canGoNext() const {

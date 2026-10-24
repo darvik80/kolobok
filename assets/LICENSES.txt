@@ -1,0 +1,18 @@
+Kolobok — third-party licences
+================================
+
+SDL3, SDL3_image, SDL3_mixer
+  zlib License — https://github.com/libsdl-org/SDL/blob/main/LICENSE.txt
+
+nlohmann/json
+  MIT License — https://github.com/nlohmann/json/blob/develop/LICENSE.MIT
+
+Sounds in assets/sfx/
+  Public domain (CC0 1.0). Authors listed in assets/sfx/CREDITS.txt.
+
+Music assets/music/main.ogg
+  "Sunlight on the Meadow" — generated with Google Generative AI
+  (C2PA manifest, SynthID watermark), supplied by the project owner.
+
+Game art in assets/hd/
+  Drawn and packed by the Kolobok project (tools/ + art/hd_src).

@@ -12,6 +12,9 @@
 #include "Hud.h"
 #include "Texture.h"
 #include "Audio.h"
+#include "Save.h"
+#include "Overlay.h"
+#include "Cutscene.h"
 
 #include <algorithm>
 #include <memory>
@@ -19,6 +22,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <map>
+#include <set>
 #include <cmath>
 
 #include "Lang.h"
@@ -76,6 +80,12 @@ bool AutoPilot::parse(int argc, char *argv[]) {
         } else if (arg == "--pads") {
             pads = true;
             continue;
+        } else if (arg == "--no-title") {
+            noTitle = true;
+            continue;
+        } else if (arg == "--cutscene") {
+            cutscene = next();
+            continue;
         } else if (arg == "--debug") {
             debug = true;
             continue;
@@ -128,7 +138,7 @@ bool Game::create(int argc, char *argv[]) {
     SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight");
 #endif
 
-    SDL_SetAppMetadata("Колобок", "0.4", "com.cogitor.kolobok");
+    SDL_SetAppMetadata("Колобок", "0.4.5", "dev.cogitor.kolobok");
 
     if (!SDL_Init(SDL_INIT_VIDEO)) {
         SDL_LogCritical(SDL_LOG_CATEGORY_SYSTEM, "Couldn't initialize SDL: %s", SDL_GetError());
@@ -296,6 +306,17 @@ int Game::run() {
     ScreenManager screenManager;
     screenManager.loadScreens();
     ctx.quest.countCoins(screenManager.screens());
+
+    // autopilot / --quest skip the Continue/New dialog and do not touch the save
+    const bool ignoreSave = _auto.enabled || !_auto.quest.empty();
+    std::optional<SaveData> pendingSave;
+    if (!ignoreSave && Save::exists()) {
+        pendingSave = Save::read();
+        if (!pendingSave) {
+            Save::clear(); // corrupt / unreadable file
+        }
+    }
+
     if (!screenManager.load(ctx, screenManager.indexOf(screen))) {
         return 1;
     }
@@ -331,28 +352,103 @@ int Game::run() {
     Gamepad gamepad;
     // a pad that was plugged in before the game started is waiting in the device list, not in the queue
     gamepad.acquire();
-    // ESC asks first; the world waits for the answer
-    bool askQuit = false;
-    auto drawQuitPrompt = [&]() {
-        SDL_SetRenderDrawBlendMode(_renderer, SDL_BLENDMODE_BLEND);
-        SDL_SetRenderDrawColor(_renderer, 0, 0, 0, 150);
-        SDL_RenderFillRect(_renderer, nullptr);
-        if (!ctx.font) {
+    Overlay overlay;
+    Cutscene cutscene;
+    const SDL_Point playSpawn = spawn;
+    auto keepPlayerOn = [&](const std::string &name, int x, int y) {
+        if (!screenManager.load(ctx, screenManager.indexOf(name))) {
             return;
         }
-        std::string question = tr("Выйти из игры?");
-        std::string answer = gamepad.connected() ? tr("A - да   B - нет") : tr("ENTER - да   ESC - нет");
-        int w = std::max(ctx.font->width(question, 12), ctx.font->width(answer, 8)) + 32;
-        SDL_FRect box{float((VIEW_W - w) / 2), float(VIEW_H / 2 - 30), float(w), 60.0f};
-        SDL_SetRenderDrawColor(_renderer, 0x1a, 0x14, 0x2a, 255);
-        SDL_RenderFillRect(_renderer, &box);
-        SDL_SetRenderDrawColor(_renderer, 0xf0, 0xc0, 0x30, 255);
-        SDL_RenderRect(_renderer, &box);
-        ctx.font->draw(ctx, question, (VIEW_W - ctx.font->width(question, 12)) / 2, int(box.y) + 12, 12);
-        ctx.font->draw(ctx, answer, (VIEW_W - ctx.font->width(answer, 8)) / 2, int(box.y) + 38, 8);
+        if (std::find(ctx.objects.begin(), ctx.objects.end(), player) == ctx.objects.end()) {
+            ctx.objects.emplace_back(player);
+        }
+        std::stable_sort(ctx.objects.begin(), ctx.objects.end(), OrderedLess<GameObject>());
+        player->placeAt(x, y);
+    };
+    bool wantTitle = !ignoreSave && !_auto.noTitle && _auto.cutscene.empty();
+    if (_auto.cutscene == "title") {
+        wantTitle = true;
+    }
+    if (_auto.cutscene == "finale") {
+        ctx.quest.flags.insert("kletka");
+        ctx.quest.flags.insert("koschei");
+        keepPlayerOn("hall_throne", 400, 180);
+        ctx.quest.won = true;
+        ctx.quest.wonAt = 0; // startFinale stamps the real clock on the first update
+        wantTitle = false;
+    }
+    if (wantTitle) {
+        // dedicated splash with friends from every tale — not the playable meadow
+        keepPlayerOn("title", 40, 180);
+        cutscene.startTitle(ctx, *player);
+    } else if (pendingSave) {
+        overlay.openBoot();
+    }
+    bool finaleStarted = false;
+    int lastSavedScreen = screenManager.getCurrentScreen();
+    auto writeSave = [&]() -> bool {
+        // never snapshot the title splash or an unapplied boot choice over a real save
+        if (ignoreSave || cutscene.kind() == CutsceneKind::Title) {
+            return false;
+        }
+        if (overlay.kind() == OverlayKind::Boot && pendingSave) {
+            return false;
+        }
+        if (!Save::write(Save::capture(ctx, screenManager.screenName(), player->getX(), player->getY()))) {
+            SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "Save failed");
+            return false;
+        }
+        lastSavedScreen = screenManager.getCurrentScreen();
+        return true;
+    };
+    auto openPauseMenu = [&]() {
+        writeSave();
+        overlay.openPause();
+    };
+    auto applyLoadedSave = [&](const SaveData &data) {
+        Save::apply(ctx, data);
+        keepPlayerOn(data.screen, data.x, data.y);
+        lastSavedScreen = screenManager.getCurrentScreen();
+        // finished save: do not replay Firebird flight / feast
+        if (data.won) {
+            finaleStarted = true;
+        }
+    };
+    auto startFreshGame = [&]() {
+        Save::clear();
+        pendingSave.reset();
+        finaleStarted = false;
+        cutscene.stop();
+        ctx.coins = 0;
+        ctx.energy = GameContext::MAX_ENERGY;
+        ctx.collected.clear();
+        ctx.quest.flags.clear();
+        ctx.quest.bag.clear();
+        ctx.quest.selected = 0;
+        ctx.quest.dropped.clear();
+        ctx.quest.deaths = 0;
+        ctx.quest.won = false;
+        ctx.quest.wonAt = 0;
+        ctx.quest.messages.clear();
+        ctx.quest.travel.clear();
+        ctx.control = Control{};
+        keepPlayerOn("meadow", playSpawn.x, playSpawn.y);
+        lastSavedScreen = screenManager.getCurrentScreen();
+    };
+    auto endTitle = [&]() {
+        if (!cutscene.trySkipTitle(ctx, *player, playSpawn.x, playSpawn.y)) {
+            return;
+        }
+        // leave the splash: the real game starts on the oak meadow (or a save)
+        keepPlayerOn("meadow", playSpawn.x, playSpawn.y);
+        if (pendingSave) {
+            overlay.openBoot();
+        }
     };
     std::map<int64_t, std::pair<float, float>> activeFingers;
-
+    std::set<int64_t> finaleFingers;
+    bool finaleMouseDown = false;
+    bool finaleInputBlocked = false;
     while (true) {
         uint64_t now = SDL_GetTicks();
         lag += (now - lastTime);
@@ -374,21 +470,70 @@ int Game::run() {
             if (event.type == SDL_EVENT_WINDOW_RESIZED) {
                 fitView();
             }
+            if (!overlay.blocksWorld() && !ctx.quest.menu &&
+                cutscene.kind() == CutsceneKind::Finale && cutscene.feastReady(ctx)) {
+                bool dismiss = false;
+                if (event.type == SDL_EVENT_KEY_DOWN && !event.key.repeat && !(event.key.mod & SDL_KMOD_ALT)) {
+                    auto key = event.key.scancode;
+                    dismiss = key == SDL_SCANCODE_RETURN || key == SDL_SCANCODE_KP_ENTER ||
+                              key == SDL_SCANCODE_SPACE || key == SDL_SCANCODE_ESCAPE || key == SDL_SCANCODE_AC_BACK;
+                }
+                if (event.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN && event.gbutton.which == gamepad.id()) {
+                    auto button = SDL_GamepadButton(event.gbutton.button);
+                    auto action = padAction(button, PadContext::overlay);
+                    dismiss = action == PadAction::menuConfirm || action == PadAction::menuCancel ||
+                              padAction(button, PadContext::play) == PadAction::use;
+                }
+                bool pointer = event.type == SDL_EVENT_FINGER_DOWN || event.type == SDL_EVENT_FINGER_MOTION ||
+                               event.type == SDL_EVENT_FINGER_UP || event.type == SDL_EVENT_MOUSE_BUTTON_DOWN ||
+                               event.type == SDL_EVENT_MOUSE_BUTTON_UP || event.type == SDL_EVENT_MOUSE_MOTION;
+                if (event.type == SDL_EVENT_FINGER_DOWN) {
+                    ctx.touch = true;
+                    finaleFingers.insert(int64_t(event.tfinger.fingerID));
+                } else if (event.type == SDL_EVENT_FINGER_UP) {
+                    dismiss = finaleFingers.erase(int64_t(event.tfinger.fingerID)) > 0;
+                }
+                if ((event.type == SDL_EVENT_MOUSE_BUTTON_DOWN || event.type == SDL_EVENT_MOUSE_BUTTON_UP) &&
+                    event.button.which != SDL_TOUCH_MOUSEID && event.button.button == SDL_BUTTON_LEFT) {
+                    dismiss = event.type == SDL_EVENT_MOUSE_BUTTON_UP && finaleMouseDown;
+                    finaleMouseDown = event.type == SDL_EVENT_MOUSE_BUTTON_DOWN;
+                }
+                if (dismiss && cutscene.trySkipFinale(ctx)) {
+                    keyLeft = keyRight = keyJump = keyEnter = false;
+                    activeFingers.clear();
+                    finaleFingers.clear();
+                    finaleMouseDown = false;
+                    finaleInputBlocked = true;
+                    writeSave();
+                    continue;
+                }
+                if (pointer) {
+                    continue;
+                }
+            }
 #ifdef __ANDROID__
             if (event.type == SDL_EVENT_WILL_ENTER_BACKGROUND) {
                 ctx.control = Control{};
+                writeSave();
             }
             if (event.type == SDL_EVENT_DID_ENTER_FOREGROUND) {
                 lastTime = SDL_GetTicks();
                 lag = 0;
             }
-            if (event.type == SDL_EVENT_KEY_DOWN && event.key.scancode == SDL_SCANCODE_AC_BACK) {
-                if (ctx.quest.menu) {
+            if (event.type == SDL_EVENT_KEY_DOWN && !event.key.repeat && event.key.scancode == SDL_SCANCODE_AC_BACK) {
+                if (overlay.blocksWorld()) {
+                    bool quitGame = false, doSave = false, loadSave = false, newGame = false;
+                    overlay.key(ctx, SDL_SCANCODE_ESCAPE, &quitGame, &doSave, &loadSave, &newGame);
+                    if (quitGame) {
+                        writeSave();
+                        return 0;
+                    }
+                } else if (ctx.quest.menu) {
                     ctx.quest.menuKey(ctx, SDL_SCANCODE_ESCAPE);
                 } else if (ctx.quest.dialogOpen()) {
                     ctx.quest.advance(ctx);
                 } else {
-                    SDL_MinimizeWindow(_window);
+                    openPauseMenu();
                 }
                 continue;
             }
@@ -405,6 +550,14 @@ int Game::run() {
                     ctx.audio->toggleMusic();
                     return true;
                 }
+                if (ctx.touch && SDL_PointInRectFloat(&p, &l.menu)) {
+                    if (cutscene.kind() == CutsceneKind::Title) {
+                        endTitle();
+                    } else if (!overlay.blocksWorld()) {
+                        openPauseMenu();
+                    }
+                    return true;
+                }
                 for (int i = 0; i < Hud::BAG_SLOTS; ++i) {
                     if (SDL_PointInRectFloat(&p, &l.slots[i])) {
                         ctx.control.slot = i;
@@ -413,6 +566,24 @@ int Game::run() {
                 }
                 return false;
             };
+            auto applyOverlayFlags = [&](bool quitGame, bool doSave, bool loadSave, bool newGame) -> bool {
+                if (doSave && writeSave()) {
+                    overlay.markSaved(ctx.millis);
+                }
+                if (loadSave && pendingSave) {
+                    applyLoadedSave(*pendingSave);
+                    pendingSave.reset();
+                }
+                if (newGame) {
+                    startFreshGame();
+                }
+                if (quitGame) {
+                    writeSave();
+                    return true;
+                }
+                return false;
+            };
+
             bool fromTouch = (event.type == SDL_EVENT_MOUSE_MOTION && event.motion.which == SDL_TOUCH_MOUSEID) ||
                              ((event.type == SDL_EVENT_MOUSE_BUTTON_DOWN || event.type == SDL_EVENT_MOUSE_BUTTON_UP) &&
                               event.button.which == SDL_TOUCH_MOUSEID);
@@ -421,6 +592,15 @@ int Game::run() {
                 // the mouse already comes in logical coordinates
                 float x = event.type == SDL_EVENT_MOUSE_MOTION ? event.motion.x : event.button.x;
                 float y = event.type == SDL_EVENT_MOUSE_MOTION ? event.motion.y : event.button.y;
+                if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN && overlay.blocksWorld() && ctx.touch) {
+                    bool quitGame = false, doSave = false, loadSave = false, newGame = false;
+                    if (overlay.touch(ctx, x, y, &quitGame, &doSave, &loadSave, &newGame)) {
+                        if (applyOverlayFlags(quitGame, doSave, loadSave, newGame)) {
+                            return 0;
+                        }
+                        continue;
+                    }
+                }
                 if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN && tap(x, y)) {
                     continue;
                 }
@@ -430,6 +610,7 @@ int Game::run() {
                     activeFingers[-1] = {x, y};
                 }
             }
+
             if (event.type == SDL_EVENT_FINGER_DOWN || event.type == SDL_EVENT_FINGER_MOTION || event.type == SDL_EVENT_FINGER_UP) {
                 // fingers come in fractions of the window, the picture may have bars at the sides
                 int w = 0, h = 0;
@@ -440,34 +621,77 @@ int Game::run() {
                 int64_t fingerId = int64_t(event.tfinger.fingerID);
                 if (event.type == SDL_EVENT_FINGER_UP) {
                     activeFingers.erase(fingerId);
+                } else if (event.type == SDL_EVENT_FINGER_DOWN && overlay.blocksWorld()) {
+                    bool quitGame = false, doSave = false, loadSave = false, newGame = false;
+                    if (overlay.touch(ctx, x, y, &quitGame, &doSave, &loadSave, &newGame)) {
+                        if (applyOverlayFlags(quitGame, doSave, loadSave, newGame)) {
+                            return 0;
+                        }
+                        continue;
+                    }
                 } else if (event.type == SDL_EVENT_FINGER_DOWN && tap(x, y)) {
                     continue;
-                } else {
+                } else if (event.type == SDL_EVENT_FINGER_DOWN || activeFingers.contains(fingerId)) {
                     activeFingers[fingerId] = {x, y};
                 }
             }
 
             gamepad.handleEvent(event);
 
-            if (askQuit) {
+            auto handleOverlayKey = [&](SDL_Scancode key) {
+                bool quitGame = false, doSave = false, loadSave = false, newGame = false;
+                if (!overlay.key(ctx, key, &quitGame, &doSave, &loadSave, &newGame)) {
+                    return false;
+                }
+                return applyOverlayFlags(quitGame, doSave, loadSave, newGame);
+            };
+
+            if (overlay.blocksWorld()) {
                 if (event.type == SDL_EVENT_KEY_DOWN && !event.key.repeat) {
-                    auto key = event.key.scancode;
-                    if (key == SDL_SCANCODE_RETURN || key == SDL_SCANCODE_KP_ENTER || key == SDL_SCANCODE_Y) {
+                    if (handleOverlayKey(event.key.scancode)) {
                         return 0;
-                    }
-                    if (key == SDL_SCANCODE_ESCAPE || key == SDL_SCANCODE_N) {
-                        askQuit = false;
                     }
                 }
                 if (event.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN && event.gbutton.which == gamepad.id()) {
-                    switch (padAction((SDL_GamepadButton) event.gbutton.button, PadContext::quitQuestion)) {
-                        case PadAction::quitYes:
-                            return 0;
-                        case PadAction::quitNo:
-                            askQuit = false;
-                            break;
-                        default:
-                            break;
+                    auto ctxPad = (overlay.kind() == OverlayKind::QuitAsk ||
+                                   overlay.kind() == OverlayKind::NewGameAsk)
+                                          ? PadContext::quitQuestion
+                                          : PadContext::overlay;
+                    auto action = padAction((SDL_GamepadButton) event.gbutton.button, ctxPad);
+                    SDL_Scancode key = SDL_SCANCODE_UNKNOWN;
+                    if (overlay.kind() == OverlayKind::QuitAsk ||
+                        overlay.kind() == OverlayKind::NewGameAsk) {
+                        if (action == PadAction::quitYes) {
+                            key = SDL_SCANCODE_RETURN;
+                        } else if (action == PadAction::quitNo) {
+                            key = SDL_SCANCODE_ESCAPE;
+                        }
+                    } else if (overlay.kind() == OverlayKind::Story) {
+                        switch (event.gbutton.button) {
+                            case SDL_GAMEPAD_BUTTON_DPAD_UP:
+                                key = SDL_SCANCODE_UP;
+                                break;
+                            case SDL_GAMEPAD_BUTTON_DPAD_DOWN:
+                                key = SDL_SCANCODE_DOWN;
+                                break;
+                            case SDL_GAMEPAD_BUTTON_DPAD_LEFT:
+                                key = SDL_SCANCODE_LEFT;
+                                break;
+                            case SDL_GAMEPAD_BUTTON_DPAD_RIGHT:
+                                key = SDL_SCANCODE_RIGHT;
+                                break;
+                            case SDL_GAMEPAD_BUTTON_EAST:
+                            case SDL_GAMEPAD_BUTTON_START:
+                                key = SDL_SCANCODE_ESCAPE;
+                                break;
+                            default:
+                                break;
+                        }
+                    } else {
+                        key = padMenuScancode(action);
+                    }
+                    if (key != SDL_SCANCODE_UNKNOWN && handleOverlayKey(key)) {
+                        return 0;
                     }
                 }
                 continue;
@@ -489,6 +713,10 @@ int Game::run() {
                         break;
                     case SDL_SCANCODE_SPACE:
                     case SDL_SCANCODE_UP:
+                        if (down && !event.key.repeat && cutscene.kind() == CutsceneKind::Title) {
+                            endTitle();
+                            break;
+                        }
                         keyJump = down;
                         break;
                     case SDL_SCANCODE_RETURN:
@@ -496,6 +724,10 @@ int Game::run() {
                             if (!event.key.repeat) {
                                 toggleFullscreen();
                             }
+                            break;
+                        }
+                        if (down && !event.key.repeat && cutscene.kind() == CutsceneKind::Title) {
+                            endTitle();
                             break;
                         }
                         keyEnter = down;
@@ -538,7 +770,11 @@ int Game::run() {
                         break;
                     case SDL_SCANCODE_ESCAPE:
                         if (down && !event.key.repeat) {
-                            askQuit = true;
+                            if (cutscene.kind() == CutsceneKind::Title) {
+                                endTitle();
+                            } else {
+                                openPauseMenu();
+                            }
                             keyLeft = keyRight = keyJump = keyEnter = false;
                             activeFingers.clear();
                             ctx.control = Control{};
@@ -549,6 +785,16 @@ int Game::run() {
                 }
             }
             if (event.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN && event.gbutton.which == gamepad.id() && !_auto.enabled) {
+                if (cutscene.kind() == CutsceneKind::Title) {
+                    auto action = padAction((SDL_GamepadButton) event.gbutton.button, PadContext::play);
+                    if (action == PadAction::jump || action == PadAction::use || action == PadAction::quit) {
+                        endTitle();
+                        keyLeft = keyRight = keyJump = keyEnter = false;
+                        activeFingers.clear();
+                        ctx.control = Control{};
+                        continue;
+                    }
+                }
                 auto action = padAction((SDL_GamepadButton) event.gbutton.button,
                                         ctx.quest.menu ? PadContext::questMenu : PadContext::play);
                 switch (action) {
@@ -561,7 +807,7 @@ int Game::run() {
                         ctx.control = Control{};
                         break;
                     case PadAction::quit:
-                        askQuit = true;
+                        openPauseMenu();
                         keyLeft = keyRight = keyJump = keyEnter = false;
                         activeFingers.clear();
                         ctx.control = Control{};
@@ -597,15 +843,28 @@ int Game::run() {
             }
         }
 
-        // the autopilot holds its keys until its next entry
-        if (!_auto.enabled) {
+        // the autopilot holds its keys until its next entry; the title demo drives the hero itself
+        PadHeld held = padHeld(gamepad.controller());
+        if (cutscene.kind() == CutsceneKind::Title) {
+            // phone has no Enter: tap the screen / jump / action / use all start the game
+            // (must run even while drivesHero — otherwise Android can never leave the splash)
+            if (keyEnter || keyJump || touched[TOUCH_ENTER] || touched[TOUCH_JUMP] ||
+                touched[TOUCH_LEFT] || touched[TOUCH_RIGHT] || held.use || held.jump) {
+                endTitle();
+            }
+        } else if (!_auto.enabled) {
             // the stick is polled, not event driven: it has no repeats and no dead keys,
             // and a pad that was pulled out holds nothing anymore
-            PadHeld held = padHeld(gamepad.controller());
             ctx.control.moveLeft = keyLeft || touched[TOUCH_LEFT] || held.left;
             ctx.control.moveRight = keyRight || touched[TOUCH_RIGHT] || held.right;
             ctx.control.jump = keyJump || touched[TOUCH_JUMP] || held.jump;
             ctx.control.enter = keyEnter || touched[TOUCH_ENTER] || held.use;
+        }
+        if (finaleInputBlocked) {
+            const bool *keys = SDL_GetKeyboardState(nullptr);
+            finaleInputBlocked = keys[SDL_SCANCODE_RETURN] || keys[SDL_SCANCODE_KP_ENTER] ||
+                                 keys[SDL_SCANCODE_SPACE] || held.use || held.jump;
+            ctx.control = Control{};
         }
 
         while (lag >= MS_PER_UPDATE) {
@@ -619,7 +878,16 @@ int Game::run() {
                                                                                                : SDL_SCANCODE_UNKNOWN);
                     }
                 } else if (it != _auto.keys.end() && it->second.find('X') != std::string::npos) {
-                    askQuit = true;
+                    openPauseMenu();
+                } else if (it != _auto.keys.end() && overlay.blocksWorld()) {
+                    for (char c: it->second) {
+                        SDL_Scancode k = c == 'U' ? SDL_SCANCODE_UP : c == 'D' ? SDL_SCANCODE_DOWN
+                                                                              : c == 'E' ? SDL_SCANCODE_RETURN
+                                                                                         : SDL_SCANCODE_UNKNOWN;
+                        if (k != SDL_SCANCODE_UNKNOWN) {
+                            overlay.key(ctx, k, nullptr, nullptr, nullptr, nullptr);
+                        }
+                    }
                 } else if (it != _auto.keys.end()) {
                     ctx.control.moveLeft = it->second.find('L') != std::string::npos;
                     ctx.control.moveRight = it->second.find('R') != std::string::npos;
@@ -635,12 +903,32 @@ int Game::run() {
                 ctx.millis = SDL_GetTicks();
             }
 
-            // the world waits while the quest menu is open
-            if (!ctx.quest.menu && !askQuit) {
+            // the world waits while the quest menu or an overlay is open
+            if (ctx.quest.menu || overlay.blocksWorld()) {
+                ctx.dropHoldTicks = 0;
+            }
+            if (!ctx.quest.menu && !overlay.blocksWorld()) {
+                if (ctx.quest.jumped) {
+                    cutscene.stop();
+                    finaleStarted = false;
+                    ctx.quest.wonAt = 0;
+                }
+                if (ctx.quest.won && !finaleStarted) {
+                    cutscene.startFinale(ctx);
+                    finaleStarted = true;
+                }
+                if (cutscene.active()) {
+                    cutscene.update(ctx, *player);
+                }
                 for (size_t i = 0; i < ctx.objects.size(); ++i) {
                     ctx.objects[i]->update(ctx);
                 }
                 screenManager.update(ctx, *player);
+                if (!ignoreSave && !cutscene.drivesHero() &&
+                    screenManager.getCurrentScreen() != lastSavedScreen) {
+                    lastSavedScreen = screenManager.getCurrentScreen();
+                    writeSave();
+                }
             }
 
             if (_auto.trace && tick % 5 == 0) {
@@ -673,14 +961,19 @@ int Game::run() {
         for (auto &obj: ctx.objects) {
             obj->draw(ctx);
         }
+        // Firebird + fireworks under speech bubbles / HUD
+        if (cutscene.kind() == CutsceneKind::Finale) {
+            cutscene.draw(ctx);
+        }
         for (auto &obj: ctx.objects) {
             obj->drawOverlay(ctx);
         }
         SDL_SetRenderViewport(_renderer, nullptr);
         hud.draw(ctx);
-        if (askQuit) {
-            drawQuitPrompt();
+        if (cutscene.kind() == CutsceneKind::Title) {
+            cutscene.draw(ctx);
         }
+        overlay.draw(ctx);
         if (_scene) {
             SDL_SetRenderTarget(_renderer, nullptr);
             SDL_SetRenderDrawColor(_renderer, 0, 0, 0, 255);

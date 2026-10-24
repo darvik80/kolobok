@@ -25,6 +25,7 @@ public:
         bool compact{false};
         SDL_FRect lang{};
         SDL_FRect music{};
+        SDL_FRect menu{}; // touch: pause / story / save
         SDL_FRect slots[BAG_SLOTS]{};
         SDL_FRect keys[TOUCH_KEYS]{};
     };

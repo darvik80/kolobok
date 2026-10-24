@@ -54,8 +54,13 @@ fi
 
 step "Libraries and game ($type)"
 # CMake and Ninja come from Conan too (tool_requires); system packages Conan recipes ask for are installed with sudo
-conan build . -s build_type="$type" -s compiler.cppstd=20 --build=missing \
-    -c tools.system.package_manager:mode=install -c tools.system.package_manager:sudo=True
+conan_args=(build . -s "build_type=$type" -s compiler.cppstd=20 --build=missing
+            -c tools.system.package_manager:mode=install -c tools.system.package_manager:sudo=True)
+# WSL NAT sometimes cannot reach center2.conan.io: reuse the local cache offline
+if ! conan "${conan_args[@]}"; then
+    echo "Conan remotes unreachable — retrying with --no-remote" >&2
+    conan "${conan_args[@]}" --no-remote
+fi
 
 exe="$out/kolobok"
 [ -x "$exe" ] || { echo "No $exe after the build" >&2; exit 1; }

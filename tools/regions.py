@@ -671,6 +671,54 @@ def hall_throne(packer, Map):
                         props=[('title', 'ТРОННЫЙ ЗАЛ'), ('ambient', 'dust'), ('sound', 'dungeon'), ('exitRight', False)])
 
 
+# ---------------------------------------------------------------- title splash (not part of the walk)
+
+def title_screen(packer, Map):
+    """A gathering of friends from every region: only used by the title demo, not reachable in play."""
+    m = Map(packer)
+    m.ground('g_meadow', range(W))
+
+    # scenery from meadow + dark forest styles, no hazards
+    m.block('Back', 'bush_big', 12, 0)
+    m.block('Back', 'flowers', 12, 4)
+    m.block('Back', 'stump', 12, 7)
+    m.block('Back', 'df_fern', 12, 10)
+    m.block('Back', 'df_bluebells', 12, 13)
+    m.block('Back', 'grass_tall', 12, 16)
+    m.block('Back', 'fern', 12, 19)
+    m.block('Back', 'mt_cairn', 12, 22)
+    m.block('Back', 'mushrooms', 12, 25)
+    m.block('Back', 'bush_small', 12, 28)
+    m.block('Back', 'df_berries', 12, 31)
+    m.block('Back', 'flowers', 12, 34)
+    m.block('Back', 'grass_tall', 12, 37)
+
+    # friends from meadow, forest, pass, river, halloween — all peaceful on the splash
+    m.person('ded', 56, 56, GROUND, text='Катись, Колобок! Впереди|Тридевятое царство!')
+    m.person('baba', 112, 112, GROUND, text='Пирожков напеку -|только катись с умом!')
+    m.person('sluzhivy', 176, 176, GROUND, text='Каша из топора ждёт.|Здравия желаю!')
+    m.person('emelya', 240, 240, GROUND, mode='stand',
+             text='По щучьему велению...|Эх, встать бы с печи.')
+    m.person('zayats', 300, 300, GROUND, text='Я тебя не съем!|В горах увидимся!')
+    m.person('gus', 352, 352, GROUND, text='Га-га-га! Репки бы...')
+    m.person('leshy', 408, 408, GROUND, text='Без клубочка в лесу|по кругу ходить будешь!')
+    m.person('firebird', 464, 464, GROUND, text='Свободы жду, Колобок!|Кощей в тронном зале.')
+    m.person('ivan', 500, 500, GROUND, text='Лису обходи, Кощея|лови момент!')
+    m.person('sadko', 548, 548, GROUND, text='Гусли-самогуды|Горыныча усыпят!')
+    # guests of honour — no bite on the splash; leave room past 600 for the roam turnaround
+    m.person('yaga', 596, 596, GROUND, mode='stand', hostile=False, facing=-1,
+             text='Фу-фу-фу! Зелье сваришь -|и ладно, катись.')
+    m.person('lisa', 16, 16, GROUND, mode='stand', hostile=False, facing=-1,
+             text='Колобок, сядь на носок...|Шучу! Иль нет?')
+
+    m.critter('hedgehog', 200, 280, GROUND)
+    m.critter('squirrel', 480, 560, GROUND)
+
+    return m, m.to_json('title_bg.png', (300, STAND), '#7fb8e8',
+                        props=[('title', ''), ('ambient', 'leaves'), ('sound', 'forest'),
+                               ('exitLeft', False), ('exitRight', False)])
+
+
 # ---------------------------------------------------------------- all of it
 
 def build(packer, Map, oak, gate):
@@ -694,8 +742,11 @@ def build(packer, Map, oak, gate):
         'hall': (*hall(packer, Map, gate_x), main['hall']),
         'hall_throne': (*hall_throne(packer, Map), sibling('hall_throne', 0.1, main['hall'])),
         'reka': (*reka(packer, Map), sibling('reka', 0.75, main['castle'])),
+        # splash only: friends from every tale, not on the walk
+        'title': (*title_screen(packer, Map), painting('title', 0.35)),
     }
-    closed = {'castle': (True, False), 'hall': (False, True), 'hall_throne': (True, False), 'reka': (False, False)}
+    closed = {'castle': (True, False), 'hall': (False, True), 'hall_throne': (True, False), 'reka': (False, False),
+              'title': (False, False)}
     for name, (m, level, bg) in screens.items():
         left, right = closed.get(name, (True, True))
         crossings(name, m, left, right)

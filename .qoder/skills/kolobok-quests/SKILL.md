@@ -55,4 +55,4 @@ SDL_VIDEODRIVER=offscreen SDL_AUDIODRIVER=dummy ./kolobok --quest <id> \
   `E` (ENTER), `1`-`6` (slot), `M` (F2 menu, then U/D/E), `X` (quit prompt).
 - Extras: `--give a,b`, `--flag a,b`, `--coins N`, `--energy N`, `--lang en`, `--trace`.
 - The last line `quest bag=... flags=... deaths= won=` shows whether the quest's flag got set.
-- ENTER on an empty spot puts the selected item down - mind it in scripts.
+- Hold ENTER (~0.5 s) on an empty spot to put the selected item down; a tap does not throw.

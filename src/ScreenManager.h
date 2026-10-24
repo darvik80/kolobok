@@ -20,6 +20,7 @@ class ScreenManager {
     std::shared_ptr<GameMap> _map;
     std::shared_ptr<QuestLayer> _quest;
     bool _enterHeld{false};
+    int _dropTicks{0};
     bool _wasDead{false};
 
 public:
@@ -40,6 +41,9 @@ public:
     [[nodiscard]] bool canGoPrev() const;
 
     [[nodiscard]] int getCurrentScreen() const { return _currentScreen; }
+
+    // short name without path or .json, e.g. "meadow"
+    [[nodiscard]] std::string screenName() const;
 
     [[nodiscard]] const std::shared_ptr<GameMap> &map() const { return _map; }
 };

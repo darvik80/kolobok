@@ -8,6 +8,7 @@ enum class PadContext {
     play,          // the world moves
     quitQuestion,  // the game asks to leave
     questMenu,     // the quest list of a --debug run
+    overlay,       // pause / story / feedback / boot
 };
 
 enum class PadAction {

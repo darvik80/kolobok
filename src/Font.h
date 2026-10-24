@@ -22,5 +22,8 @@ public:
     // size: glyph height on screen in logical pixels
     void draw(GameContext &ctx, std::string_view utf8, int x, int y, int size) const;
 
+    // tint glyphs (white atlas → multiply); restore to 255,255,255 after special draws
+    void setColor(Uint8 r, Uint8 g, Uint8 b) const;
+
     [[nodiscard]] int width(std::string_view utf8, int size) const;
 };

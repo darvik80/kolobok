@@ -368,7 +368,8 @@ def hall_throne(q, m):
     q.use('kletka', 420, GROUND - 48, 484, GROUND, requires='koschei', keeps='otmychka', who='Жар-птица',
           text='Колобок! Клетка заперта колдовством.|Одолей Кощея - и отмычкой открой!',
           done='Свобода! Спасибо, Колобок!|Летим к Деду и Бабе - на пир!', win=True)
-    q.patch('Жар-птица', text2If='koschei', text2='Кощея нет! Отопри клетку отмычкой!')
+    q.patch('Жар-птица', text2If='koschei', text2='Кощея нет! Отопри клетку отмычкой!',
+            showIf='!kletka')
 
 
 # ---------------------------------------------------------------- the quests, for the debug jump

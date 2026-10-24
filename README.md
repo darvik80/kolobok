@@ -77,6 +77,17 @@ setx GITEA_TOKEN "<token with write:package>"   # once
 Arrows walk, Space jumps, Enter talks and uses, 1-6/Q/E pick a thing in the bag, F3 switches RU/EN,
 F11 toggles fullscreen. `kolobok --list-quests` and `kolobok --quest <id>` jump to a quest (see `docs/scenario.md`).
 
+On a normal start a dedicated title screen plays: friends from every tale gather, Kolobok
+strolls and chats; ENTER starts the game on the oak meadow. `--no-title` skips it.
+
+```text
+kolobok --cutscene title                  # title splash only
+kolobok --cutscene finale                 # Firebird flies, fireworks, then the feast card
+kolobok --cutscene finale --shot 100 out.png --ticks 130   # screenshot mid-flight
+```
+
+The finale also plays when you open the Firebird's cage in the throne hall (`--quest kletka` with the lockpick).
+
 A gamepad works too (Xbox layout): stick or D-pad walk, A jumps, X talks and uses, LB/RB cycle the bag,
 Back switches RU/EN, Start asks to quit (A yes, B no); in the debug quest menu the D-pad moves, A jumps, B leaves.
 

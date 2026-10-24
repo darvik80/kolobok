@@ -1,0 +1,22 @@
+Privacy Policy for Kolobok
+
+Last updated: 2026-10-21
+
+Public URL: https://cogitor.dev/kolobok#page-privacy
+
+Kolobok is an offline fairy-tale game. It does not require an account and does not include ads, analytics, crash reporters or in-app purchases.
+
+What stays on the device
+- Progress is written locally as save.json (screen, position, bag, quest flags, coins, energy).
+- That file is not uploaded. Android backup and device-to-device transfer of app data are disabled.
+- The game declares no INTERNET permission.
+
+What happens only if you ask
+- From the pause menu you may open the game page, the contact form, or your mail app. The game itself does not send a message.
+
+Children
+The game does not collect information from anyone, including children under 13.
+
+Contact
+Ivan Kishchenko / Cogitor — darvik80@gmail.com
+Website: https://cogitor.dev/kolobok

@@ -43,6 +43,7 @@ PadAction padAction(SDL_GamepadButton button, PadContext context) {
                     return none;
             }
         case PadContext::questMenu:
+        case PadContext::overlay:
             switch (button) {
                 case SDL_GAMEPAD_BUTTON_DPAD_UP:
                     return menuUp;

@@ -253,8 +253,8 @@ public:
     // ENTER at someone: what the place of his story (a use with who == name) says, if there is one
     bool talkUse(GameContext &ctx, const std::string &name);
 
-    // ENTER: a door, then giving or using, then picking up, then eating, then (putDownToo) putting down;
-    // true when it did something
+    // ENTER: a door, then giving or using, then picking up, then eating; putting down only if putDownToo
+    // (a held ENTER, not a tap); true when it did something
     bool interact(GameContext &ctx, bool putDownToo = true);
 
     // a screen edge that brings the hero back instead (the Leshy's circles); fills ctx.quest.travel

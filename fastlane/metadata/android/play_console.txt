@@ -1,0 +1,55 @@
+Google Play Console — fill-in sheet for Kolobok (dev.cogitor.kolobok)
+=====================================================================
+
+Store listing
+  Default language: en-US  (also ru-RU)
+  Title EN: Kolobok          Title RU: Колобок
+  Short / full descriptions: fastlane/metadata/android/{en-US,ru-RU}/
+  Hi-res icon: 512×512 PNG (en-US/images/icon.png)
+  Feature graphic: 1024×500 JPG
+  Phone screenshots: 4× 2400×1080 landscape JPG (min. 2)
+  Tablet screenshots: optional (none yet)
+  Website: https://cogitor.dev/kolobok
+  Email: darvik80@gmail.com
+  Privacy policy: https://cogitor.dev/kolobok#page-privacy
+
+App access
+  All features available without a login.
+
+Ads
+  No, my app does not contain ads.
+
+Content rating (IARC questionnaire — typical answers)
+  Cartoon / fantasy violence: mild (hero "dies" and respawns; Koschei, Baba Yaga)
+  User interaction: no UGC, no social, no location
+  Purchases: none
+  Unrestricted internet: no
+  Share location: no
+  Category: Adventure / Platformer
+  Target age: everyone; if asked 6+ is honest. Skip "Designed for Families"
+  unless you want the extra Families review.
+
+News / Data safety
+  Does the app collect or share user data? No.
+  (Local save is not "collected" — it never leaves the device.)
+  Security practices: data is encrypted in transit — N/A (nothing is sent).
+  Users can request deletion — N/A.
+
+App category
+  Game → Adventure (or Arcade / Platformer)
+
+Target audience
+  Not exclusively for children. Age 6+ is fine; avoid "5 and under"
+  so you do not enter Designed for Families by accident.
+
+Release
+  Upload AAB (gradlew bundleRelease), not APK.
+  Enable Play App Signing.
+  New personal developer accounts: closed testing with 12 testers × 14 days
+  before production. Government ID verification required.
+
+Declarations
+  COVID-19: no
+  Government app: no
+  Financial features: no
+  Health: no

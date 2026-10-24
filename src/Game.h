@@ -20,6 +20,8 @@
 // --lang ru|en; a phone on desktop: --view-h 288 (the logical height of a 20:9 screen), --touch (the buttons)
 // Gamepad checks: --pads lists the joystick devices SDL sees and says whether a mapping fits;
 // the mapping and the hot plug of the pad are tested without hardware by pad_test (tools/pad_test.sh)
+// Title / finale: by default a title demo plays on the meadow; --no-title skips it;
+// --cutscene title|finale jumps straight into that scene (for screenshots and checks)
 struct AutoPilot {
     bool fullscreen{false};
     SDL_Point window{1280, 720};
@@ -46,6 +48,9 @@ struct AutoPilot {
     bool touch{false};
     // --pads: print what SDL sees on the joystick devices and exit
     bool pads{false};
+    bool noTitle{false};
+    // "title" or "finale"; empty = normal start
+    std::string cutscene;
 
     bool parse(int argc, char *argv[]);
 };

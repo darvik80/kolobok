@@ -71,6 +71,9 @@ struct GameContext {
     int energy{MAX_ENERGY};
     // when an apple or a pie last gave him strength: the bar flashes for a moment
     uint32_t healedAt{0};
+    // empty-spot ENTER held this many ticks; drop after DROP_HOLD_TICKS so a tap does not throw
+    static constexpr int DROP_HOLD_TICKS = 32; // ~0.5 s
+    int dropHoldTicks{0};
     // Whether Kolobok may walk off the screen edge to a neighbour screen
     bool exitLeft{false};
     bool exitRight{false};

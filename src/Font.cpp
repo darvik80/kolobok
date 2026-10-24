@@ -86,6 +86,12 @@ void Font::draw(GameContext &ctx, std::string_view utf8, int x, int y, int size)
     }
 }
 
+void Font::setColor(Uint8 r, Uint8 g, Uint8 b) const {
+    if (_texture) {
+        _texture->setColor(r, g, b);
+    }
+}
+
 int Font::width(std::string_view utf8, int size) const {
     int count = 0;
     size_t pos = 0;
