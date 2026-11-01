@@ -52,7 +52,7 @@ Emelya scratched the back of his head:
 
 I am happy enough on my stove. Let the wish be his — he is the one who woke me.
 
-He let the pike go, and gave Kolobok the bucket and the pike's word. Kolobok hid the word at the very bottom of his bag: gifts like that are kept for the hardest hour.
+He let the pike go, and gave Kolobok the empty bucket and the pike's word. The bucket would still be needed at the swamp in the Dark Forest. Kolobok hid the word at the very bottom of his bag: gifts like that are kept for the hardest hour.
 
 ## The turnip
 

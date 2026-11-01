@@ -8,8 +8,8 @@
 // Pause menu, boot Continue/New, story reader and feedback screen drawn over the world.
 enum class OverlayKind {
     None,
-    Boot,       // Continue / New game
-    Pause,      // Continue, Story, Feedback, Save, New game, Quit
+    Boot,       // Continue / New game / Quit
+    Pause,      // Continue, Story, Feedback, Save, New game, Hide pads (stick), Quit
     QuitAsk,    // confirm leaving
     NewGameAsk, // confirm restart from the beginning
     Story,
@@ -18,8 +18,12 @@ enum class OverlayKind {
 
 class Overlay {
     OverlayKind _kind{OverlayKind::None};
+    OverlayKind _from{OverlayKind::None};
     int _index{0};
     int _scroll{0};
+    int _scrollDir{0};
+    uint32_t _scrollHeldAt{0};
+    uint32_t _scrollLast{0};
     bool _savedFlash{false};
     uint32_t _savedAt{0};
     std::string _storyLang;
@@ -36,9 +40,8 @@ class Overlay {
     void drawFeedback(GameContext &ctx) const;
     void drawTouchChrome(GameContext &ctx) const;
 
-    // phone chrome strip under the panel (НАЗАД / ВВЕРХ / ВНИЗ / ОК)
+    // phone pads under the panel (same wooden buttons as the game)
     [[nodiscard]] static int touchChromeH(const GameContext &ctx);
-    [[nodiscard]] static SDL_FRect touchBtn(const GameContext &ctx, int which); // 0 back, 1 up, 2 down, 3 ok
 
 public:
     [[nodiscard]] OverlayKind kind() const { return _kind; }
@@ -59,6 +62,9 @@ public:
     bool touch(GameContext &ctx, float x, float y, bool *quitGame, bool *doSave, bool *loadSave, bool *newGame);
 
     void draw(GameContext &ctx) const;
+
+    // story: keep holding up/down to keep scrolling (dir -1 / 0 / +1)
+    void tickScroll(GameContext &ctx, int dir);
 
     void markSaved(uint32_t millis);
 };

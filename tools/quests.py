@@ -128,13 +128,18 @@ def meadow_edge(q, m):
 def meadow_creek(q, m):
     q.item('vedro', 120, GROUND)
     q.item('smetana', 190, GROUND)
-    q.use('pond', 244, GROUND - 40, 284, GROUND, needs='vedro', gives='vedro_vody', repeat=True, who='Колобок',
-          text='Чистый пруд. Ведро бы сюда...', done='Зачерпнул ведро воды.')
+    q.use('pond', 244, GROUND - 40, 284, GROUND, needs='vedro', gives='vedro_vody', requires='!shchuka',
+          repeat=True, who='Колобок', text='Чистый пруд. Ведро бы сюда...', done='Зачерпнул ведро воды.')
+    # after Emelya the empty bucket is for swamp water; leftover pond water can be poured out
+    q.use('pond_dump', 244, GROUND - 40, 284, GROUND, needs='vedro_vody', gives='vedro', requires='shchuka',
+          repeat=True, who='Колобок',
+          text='Емелю водой уже поднял.|Пустое ведро сгодится в лесу, у болота.',
+          done='Вылил воду. В лесу из болота наберёшь.')
     q.patch('Емеля', text2If='shchuka',
             text2='Щука мне желание оставила -|позовёшь её у воды,|скажешь: по щучьему велению!')
     q.use('emelya', *around(232, 14), who='Емеля', needs='vedro_vody', gives='vedro', flag='shchuka',
           text='Хрр... Не будите... Хрр...|(Емелю бы водой окатить)',
-          done='Бр-р-р! Проснулся!|Сбегал к проруби, поймал щуку -|а она: отпусти, исполню желание!|Отпустил. Желание за тобой, Колобок.|Ведро возьми назад.',
+          done='Бр-р-р! Проснулся!|Сбегал к проруби, поймал щуку -|а она: отпусти, исполню желание!|Отпустил. Желание за тобой, Колобок.|Ведро возьми - в лесу у болота пригодится.',
           after='По щучьему велению,|по моему хотению... Хрр...')
     # the giant turnip has grown over the road to the forest
     q.npc('myshka', 536, 536, GROUND, showIf='!repka')

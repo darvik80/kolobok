@@ -21,6 +21,25 @@ std::string Save::path() {
     return dir.empty() ? std::string{} : dir + "save.json";
 }
 
+namespace {
+    std::string settingsFile() {
+        auto dir = prefDir();
+        return dir.empty() ? std::string{} : dir + "settings.json";
+    }
+
+    void writeSettings(nlohmann::json &j) {
+        auto path = settingsFile();
+        if (path.empty()) {
+            return;
+        }
+        auto text = j.dump();
+        if (SDL_IOStream *io = SDL_IOFromFile(path.c_str(), "wb")) {
+            SDL_WriteIO(io, text.data(), text.size());
+            SDL_CloseIO(io);
+        }
+    }
+}
+
 bool Save::exists() {
     auto p = path();
     if (p.empty()) {
@@ -39,6 +58,7 @@ bool Save::write(const SaveData &data) {
     j["x"] = data.x;
     j["y"] = data.y;
     j["coins"] = data.coins;
+    j["coinsFound"] = data.coinsFound;
     j["energy"] = data.energy;
     j["deaths"] = data.deaths;
     j["won"] = data.won;
@@ -98,6 +118,7 @@ std::optional<SaveData> Save::read() {
     data.x = json->value("x", 64);
     data.y = json->value("y", 180);
     data.coins = json->value("coins", 0);
+    data.coinsFound = json->value("coinsFound", data.coins);
     data.energy = json->value("energy", GameContext::MAX_ENERGY);
     data.deaths = json->value("deaths", 0);
     data.won = json->value("won", false);
@@ -148,12 +169,37 @@ void Save::clear() {
     }
 }
 
+bool Save::hidePads() {
+    auto path = settingsFile();
+    if (path.empty()) {
+        return true;
+    }
+    if (auto json = readJson(path)) {
+        return json->value("hidePads", true);
+    }
+    return true;
+}
+
+void Save::setHidePads(bool hide) {
+    auto path = settingsFile();
+    if (path.empty()) {
+        return;
+    }
+    nlohmann::json j;
+    if (auto old = readJson(path)) {
+        j = *old;
+    }
+    j["hidePads"] = hide;
+    writeSettings(j);
+}
+
 SaveData Save::capture(const GameContext &ctx, const std::string &screen, int x, int y) {
     SaveData data;
     data.screen = screen;
     data.x = x;
     data.y = y;
     data.coins = ctx.coins;
+    data.coinsFound = ctx.coinsFound;
     data.energy = ctx.energy;
     data.collected = ctx.collected;
     data.flags = ctx.quest.flags;
@@ -167,6 +213,7 @@ SaveData Save::capture(const GameContext &ctx, const std::string &screen, int x,
 
 void Save::apply(GameContext &ctx, const SaveData &data) {
     ctx.coins = std::max(0, data.coins);
+    ctx.coinsFound = std::max(ctx.coins, data.coinsFound);
     ctx.energy = std::clamp(data.energy, 0, GameContext::MAX_ENERGY);
     ctx.collected = data.collected;
     ctx.quest.flags = data.flags;

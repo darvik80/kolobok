@@ -13,6 +13,7 @@ struct SaveData {
     int x{0};
     int y{0};
     int coins{0};
+    int coinsFound{0};
     int energy{GameContext::MAX_ENERGY};
     std::set<std::string> collected;
     std::set<std::string> flags;
@@ -33,6 +34,10 @@ namespace Save {
     [[nodiscard]] std::optional<SaveData> read();
 
     void clear();
+
+    // settings.json next to the save: hide on-screen pads while a stick is plugged in
+    [[nodiscard]] bool hidePads();
+    void setHidePads(bool hide);
 
     // snapshot from the live world
     [[nodiscard]] SaveData capture(const GameContext &ctx, const std::string &screen, int x, int y);

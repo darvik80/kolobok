@@ -447,7 +447,7 @@ void QuestState::drawFinale(GameContext &ctx) const {
         glow.setColor(255, 255, 255);
         glow.setAlpha(255);
     }
-    bool all_coins = coinsTotal > 0 && ctx.coins >= coinsTotal;
+    bool all_coins = coinsTotal > 0 && ctx.coinsFound >= coinsTotal;
     std::vector<std::pair<std::string, int>> lines = {
             {all_coins ? tr("ПИР НА ВЕСЬ МИР!") : tr("ПОБЕДА!"), 16},
             {"", 8},
@@ -458,7 +458,7 @@ void QuestState::drawFinale(GameContext &ctx) const {
             {tr("И я там был, мёд-пиво пил,"), 8},
             {tr("по усам текло, а в рот не попало."), 8},
             {"", 8},
-            {lang::format(tr("ЗЛАТО: {} ИЗ {}"), {std::to_string(ctx.coins), std::to_string(coinsTotal)}), 10},
+            {lang::format(tr("ЗЛАТО: {} ИЗ {}"), {std::to_string(ctx.coinsFound), std::to_string(coinsTotal)}), 10},
             {lang::format(tr("ГИБЕЛИ: {}"), {std::to_string(deaths)}), 10},
     };
     if (!all_coins) {

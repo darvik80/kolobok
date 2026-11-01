@@ -24,7 +24,12 @@ namespace {
         if (path.empty()) {
             return;
         }
-        std::string text = nlohmann::json{{"lang", g_english ? "en" : "ru"}}.dump();
+        nlohmann::json j;
+        if (auto old = readJson(path)) {
+            j = *old;
+        }
+        j["lang"] = g_english ? "en" : "ru";
+        auto text = j.dump();
         if (SDL_IOStream *io = SDL_IOFromFile(path.c_str(), "wb")) {
             SDL_WriteIO(io, text.data(), text.size());
             SDL_CloseIO(io);

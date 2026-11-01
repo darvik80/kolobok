@@ -59,6 +59,9 @@ struct GameContext {
 
     // the screen has been touched (always on Android): the on-screen buttons are shown
     bool touch{false};
+    // a stick is plugged in; hidePads (on by default) keeps the wooden keys off
+    bool padConnected{false};
+    bool hidePads{true};
     SDL_Color background{0x51, 0xa2, 0xf3, 0xff};
     std::shared_ptr<Font> font;
     // Player hitbox, NPCs use it to notice Kolobok
@@ -85,6 +88,8 @@ struct GameContext {
     std::shared_ptr<Texture> glow;
     // a soft teardrop for live flames
     std::shared_ptr<Texture> flame;
+    // wooden touch pads (assets/hd/touch.png), four cells a row
+    std::shared_ptr<Texture> pad;
     // world sounds, none when the audio device didn't open
     std::shared_ptr<Audio> audio;
 
@@ -94,6 +99,8 @@ struct GameContext {
     // name of the current screen for the status bar
     std::string title;
     int coins{0};
+    // coins ever picked up (spending at Yaga or the smiths does not undo a find)
+    int coinsFound{0};
     // "map path#object id" of every coin already picked up, they stay gone when the screen is reloaded
     std::set<std::string> collected;
     // the story: flags, the bag, messages (Quest.h)

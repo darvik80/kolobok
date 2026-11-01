@@ -400,6 +400,7 @@ void GameMap::update(GameContext &ctx) {
         SDL_Rect touch{it->rect.x + 3, it->rect.y + 3, it->rect.w - 6, it->rect.h - 6};
         if (SDL_HasRectIntersection(&touch, &ctx.playerRect)) {
             ++ctx.coins;
+            ++ctx.coinsFound;
             ctx.collected.insert(it->key);
             _sparkles.push_back(Sparkle{it->rect.x, it->rect.y, ctx.millis});
             it = _coins.erase(it);

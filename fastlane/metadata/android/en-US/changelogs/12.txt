@@ -1,0 +1,6 @@
+• Save your game and continue later, or start over
+• Pause menu: story, feedback, and save
+• New painted on-screen buttons: walk left/right together, action and jump on the right
+• Diagonal jump buttons on top
+• Plug in a gamepad and the on-screen buttons hide; unplug and they come back
+• Larger buttons, easier to tap

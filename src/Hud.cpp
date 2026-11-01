@@ -17,6 +17,18 @@ namespace {
     constexpr uint32_t BANNER_MS = 2500;
     constexpr uint32_t FADE_MS = 400;
 
+    void drawFitted(GameContext &ctx, const std::string &text, int y, int size) {
+        if (!ctx.font || text.empty()) {
+            return;
+        }
+        int maxW = VIEW_W - 8;
+        while (size > 4 && ctx.font->width(text, size) > maxW) {
+            --size;
+        }
+        int w = ctx.font->width(text, size);
+        ctx.font->draw(ctx, text, (VIEW_W - w) / 2, y, size);
+    }
+
     void panel(SDL_Renderer *renderer, SDL_FRect rect, bool goldTop) {
         SDL_SetRenderDrawColor(renderer, 0x1b, 0x14, 0x24, 0xff);
         SDL_RenderFillRect(renderer, &rect);
@@ -25,51 +37,78 @@ namespace {
         SDL_RenderFillRect(renderer, &line);
     }
 
-    void triangle(SDL_Renderer *renderer, SDL_FPoint a, SDL_FPoint b, SDL_FPoint c, SDL_Color color) {
-        SDL_Vertex v[3];
-        SDL_FColor fcolor = {color.r / 255.0f, color.g / 255.0f, color.b / 255.0f, color.a / 255.0f};
-        v[0].position = a; v[0].color = fcolor; v[0].tex_coord = {0.0f, 0.0f};
-        v[1].position = b; v[1].color = fcolor; v[1].tex_coord = {0.0f, 0.0f};
-        v[2].position = c; v[2].color = fcolor; v[2].tex_coord = {0.0f, 0.0f};
-        SDL_RenderGeometry(renderer, nullptr, v, 3, nullptr, 0);
-    }
-
-    void key(GameContext &ctx, const SDL_FRect &rect, TouchKey which, bool overWorld) {
-        auto *renderer = ctx.renderer;
-        SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
-        SDL_SetRenderDrawColor(renderer, 0x1b, 0x14, 0x24, overWorld ? 0x70 : 0xff);
-        SDL_RenderFillRect(renderer, &rect);
-        SDL_SetRenderDrawColor(renderer, 0xc8, 0x9b, 0x3c, overWorld ? 0xa0 : 0xff);
-        SDL_RenderRect(renderer, &rect);
-        SDL_Color mark{0xf0, 0xe0, 0xb0, Uint8(overWorld ? 0xc0 : 0xff)};
-        float cx = rect.x + rect.w / 2, cy = rect.y + rect.h / 2;
-        float s = std::min(rect.w, rect.h) * 0.22f;
+    TouchGfx gfxOf(TouchKey which) {
         switch (which) {
             case TOUCH_LEFT:
-                triangle(renderer, {cx - s, cy}, {cx + s, cy - s}, {cx + s, cy + s}, mark);
-                break;
+                return TOUCH_GFX_LEFT;
             case TOUCH_RIGHT:
-                triangle(renderer, {cx + s, cy}, {cx - s, cy - s}, {cx - s, cy + s}, mark);
-                break;
+                return TOUCH_GFX_RIGHT;
             case TOUCH_JUMP:
-                triangle(renderer, {cx, cy - s}, {cx - s, cy + s}, {cx + s, cy + s}, mark);
-                break;
-            default: {
-                if (ctx.dropHoldTicks > 0) {
-                    float t = std::min(1.0f, float(ctx.dropHoldTicks) / float(GameContext::DROP_HOLD_TICKS));
-                    SDL_FRect fill{rect.x + 2, rect.y + rect.h - 2 - (rect.h - 4) * t, rect.w - 4, (rect.h - 4) * t};
-                    SDL_SetRenderDrawColor(renderer, 0xc8, 0x9b, 0x3c, overWorld ? 0x90 : 0xd0);
-                    SDL_RenderFillRect(renderer, &fill);
-                }
-                auto label = tr("ENTER");
-                int size = ctx.font->width(label, 8) <= int(rect.w) - 6 ? 8 : 6;
-                ctx.font->draw(ctx, label, int(rect.x + (rect.w - float(ctx.font->width(label, size))) / 2),
-                               int(rect.y + (rect.h - float(size)) / 2), size);
-                break;
-            }
+                return TOUCH_GFX_UP;
+            case TOUCH_JUMP_LEFT:
+                return TOUCH_GFX_JUMP_LEFT;
+            case TOUCH_JUMP_RIGHT:
+                return TOUCH_GFX_JUMP_RIGHT;
+            default:
+                return TOUCH_GFX_CIRCLE;
         }
-        SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_NONE);
     }
+}
+
+void Hud::drawPad(GameContext &ctx, SDL_FRect rect, TouchGfx gfx, bool overWorld, const std::string &label,
+                  bool holdFill) {
+    if (!ctx.renderer || rect.w < 2 || rect.h < 2) {
+        return;
+    }
+    // over the world: smaller picture, hitbox stays the whole rect so thumbs still land
+    float side = std::min(rect.w, rect.h) * (overWorld ? 0.9f : 1.0f);
+    float ax = rect.x < float(VIEW_W) * 0.5f ? rect.x : rect.x + rect.w - side;
+    float ay = rect.y + rect.h - side;
+    SDL_FRect art{ax, ay, side, side};
+    SDL_SetRenderDrawBlendMode(ctx.renderer, SDL_BLENDMODE_BLEND);
+    if (ctx.pad) {
+        int cell = ctx.pad->getWidth() / 4;
+        int col = int(gfx) % 4, row = int(gfx) / 4;
+        // see the hero and the map through the wood; menus stay solid
+        ctx.pad->setAlpha(overWorld ? 140 : 255);
+        ctx.pad->draw(ctx, SDL_Rect{col * cell, row * cell, cell, cell}, art);
+        ctx.pad->setAlpha(255);
+    } else {
+        SDL_SetRenderDrawColor(ctx.renderer, 0x1b, 0x14, 0x24, overWorld ? 0x55 : 0xff);
+        SDL_RenderFillRect(ctx.renderer, &art);
+        SDL_SetRenderDrawColor(ctx.renderer, 0xc8, 0x9b, 0x3c, overWorld ? 0x80 : 0xff);
+        SDL_RenderRect(ctx.renderer, &art);
+    }
+    if (holdFill && ctx.dropHoldTicks > 0) {
+        float t = std::min(1.0f, float(ctx.dropHoldTicks) / float(GameContext::DROP_HOLD_TICKS));
+        SDL_FRect fill{art.x + 10, art.y + art.h - 10 - (art.h - 20) * t, art.w - 20, (art.h - 20) * t};
+        SDL_SetRenderDrawColor(ctx.renderer, 0xc8, 0x9b, 0x3c, overWorld ? 0x70 : 0xa0);
+        SDL_RenderFillRect(ctx.renderer, &fill);
+    }
+    if (!label.empty() && ctx.font) {
+        ctx.font->setColor(0xf0, 0xe0, 0xb0);
+        int size = ctx.font->width(label, 8) <= int(art.w) - 12 ? 8 : 6;
+        int tw = ctx.font->width(label, size);
+        bool center = gfx == TOUCH_GFX_CIRCLE || gfx == TOUCH_GFX_PAD;
+        int tx = int(art.x + (art.w - float(tw)) * 0.5f);
+        int ty = center ? int(art.y + (art.h - float(size)) * 0.5f) : int(art.y + art.h - float(size) - 6);
+        ctx.font->draw(ctx, label, tx, ty, size);
+        ctx.font->setColor(255, 255, 255);
+    }
+    SDL_SetRenderDrawBlendMode(ctx.renderer, SDL_BLENDMODE_NONE);
+}
+
+int Hud::touchChromeH() {
+    auto l = layout();
+    // overlay chrome is the main row; jump-direction sits over the world
+    const TouchKey chrome[] = {TOUCH_LEFT, TOUCH_RIGHT, TOUCH_ENTER, TOUCH_JUMP};
+    float top = float(VIEW_H);
+    for (auto k: chrome) {
+        if (l.keys[k].h > 1) {
+            top = std::min(top, l.keys[k].y);
+        }
+    }
+    return std::max(0, VIEW_H - int(top));
 }
 
 Hud::Layout Hud::layout() {
@@ -87,13 +126,17 @@ Hud::Layout Hud::layout() {
             l.slots[i] = SDL_FRect{float(x0 + i * (SLOT + GAP)), float((WORLD_Y - SLOT) / 2), float(SLOT), float(SLOT)};
         }
         // thumbs: walk left, action then jump on the right (jump outermost)
-        constexpr int W = 64;
-        constexpr int H = 52;
-        int y = VIEW_H - H - 6;
-        l.keys[TOUCH_LEFT] = SDL_FRect{float(8), float(y), float(W), float(H)};
-        l.keys[TOUCH_RIGHT] = SDL_FRect{float(8 + W + 6), float(y), float(W), float(H)};
-        l.keys[TOUCH_ENTER] = SDL_FRect{float(VIEW_W - 2 * W - 14), float(y), float(W), float(H)};
-        l.keys[TOUCH_JUMP] = SDL_FRect{float(VIEW_W - W - 8), float(y), float(W), float(H)};
+        constexpr int W = 76;
+        constexpr int H = 64;
+        constexpr int KGAP = 6;
+        int yBot = VIEW_H - H - 4;
+        int yTop = yBot - H - 4;
+        l.keys[TOUCH_LEFT] = SDL_FRect{float(4), float(yBot), float(W), float(H)};
+        l.keys[TOUCH_RIGHT] = SDL_FRect{float(4 + W + KGAP), float(yBot), float(W), float(H)};
+        l.keys[TOUCH_ENTER] = SDL_FRect{float(VIEW_W - 2 * W - 4 - KGAP), float(yBot), float(W), float(H)};
+        l.keys[TOUCH_JUMP] = SDL_FRect{float(VIEW_W - W - 4), float(yBot), float(W), float(H)};
+        l.keys[TOUCH_JUMP_LEFT] = SDL_FRect{float(4), float(yTop), float(W), float(H)};
+        l.keys[TOUCH_JUMP_RIGHT] = SDL_FRect{float(VIEW_W - W - 4), float(yTop), float(W), float(H)};
     } else {
         constexpr int SLOT = 36;
         constexpr int GAP = 8;
@@ -102,10 +145,17 @@ Hud::Layout Hud::layout() {
         for (int i = 0; i < BAG_SLOTS; ++i) {
             l.slots[i] = SDL_FRect{float(x0 + i * (SLOT + GAP)), float(top + 20), float(SLOT), float(SLOT)};
         }
-        l.keys[TOUCH_LEFT] = SDL_FRect{12.0f, float(top + 10), 80.0f, float(bottom - 18)};
-        l.keys[TOUCH_RIGHT] = SDL_FRect{100.0f, float(top + 10), 80.0f, float(bottom - 18)};
-        l.keys[TOUCH_ENTER] = SDL_FRect{float(VIEW_W - 180), float(top + 10), 80.0f, float(bottom - 18)};
-        l.keys[TOUCH_JUMP] = SDL_FRect{float(VIEW_W - 92), float(top + 10), 80.0f, float(bottom - 18)};
+        constexpr int W = 88;
+        int keyH = bottom - 14;
+        int y = top + 8;
+        l.keys[TOUCH_LEFT] = SDL_FRect{8.0f, float(y), float(W), float(keyH)};
+        l.keys[TOUCH_RIGHT] = SDL_FRect{float(8 + W + 8), float(y), float(W), float(keyH)};
+        l.keys[TOUCH_ENTER] = SDL_FRect{float(VIEW_W - 8 - 2 * W - 8), float(y), float(W), float(keyH)};
+        l.keys[TOUCH_JUMP] = SDL_FRect{float(VIEW_W - 8 - W), float(y), float(W), float(keyH)};
+        constexpr int JW = 56;
+        float jy = float(top - JW - 4);
+        l.keys[TOUCH_JUMP_LEFT] = SDL_FRect{8.0f, jy, float(JW), float(JW)};
+        l.keys[TOUCH_JUMP_RIGHT] = SDL_FRect{float(VIEW_W - 8 - JW), jy, float(JW), float(JW)};
     }
     return l;
 }
@@ -126,7 +176,7 @@ void Hud::banner(GameContext &ctx, const std::string &text, uint32_t since, int 
     }
 }
 
-void Hud::draw(GameContext &ctx) {
+void Hud::draw(GameContext &ctx, bool showPads) {
     auto *renderer = ctx.renderer;
     auto l = layout();
     int bottom = VIEW_H - WORLD_Y - WORLD_H;
@@ -236,18 +286,20 @@ void Hud::draw(GameContext &ctx) {
     } else {
         auto label = tr("КОТОМКА") + (chosen.empty() ? "" : ": " + chosen);
         ctx.font->draw(ctx, label, (VIEW_W - ctx.font->width(label, 8)) / 2, WORLD_Y + WORLD_H + 8, 8);
-        if (ctx.touch) {
-            auto help = tr("МЕНЮ - ПАУЗА И СКАЗКА");
-            ctx.font->draw(ctx, help, (VIEW_W - ctx.font->width(help, 6)) / 2, VIEW_H - 12, 6);
-        } else {
-            auto help = tr("СТРЕЛКИ - ИДТИ  ПРОБЕЛ - ПРЫЖОК  ENTER - ГОВОРИТЬ  ДЕРЖАТЬ ENTER - ПОЛОЖИТЬ  1-6, Q, E - КОТОМКА  M - МУЗЫКА  F3 - ЯЗЫК  F11 - ЭКРАН");
-            ctx.font->draw(ctx, help, (VIEW_W - ctx.font->width(help, 6)) / 2, VIEW_H - 12, 6);
+        if (ctx.touch && !showPads) {
+            drawFitted(ctx, tr("МЕНЮ - ПАУЗА И СКАЗКА"), VIEW_H - 12, 6);
+        } else if (!ctx.touch) {
+            drawFitted(ctx, tr("СТРЕЛКИ-ХОД  ПРОБЕЛ-ПРЫЖОК  ENTER-ГОВОРИТЬ  ДЕРЖАТЬ-ПОЛОЖИТЬ  1-6 КОТОМКА  M-МУЗЫКА  F3-ЯЗЫК"),
+                       VIEW_H - 12, 6);
         }
     }
 
-    if (ctx.touch) {
+    if (showPads) {
         for (int k = 0; k < TOUCH_KEYS; ++k) {
-            key(ctx, l.keys[k], TouchKey(k), l.compact);
+            auto which = TouchKey(k);
+            bool hold = which == TOUCH_ENTER;
+            bool overWorld = l.keys[k].y < float(WORLD_Y + WORLD_H);
+            drawPad(ctx, l.keys[k], gfxOf(which), overWorld, hold ? tr("ENTER") : std::string{}, hold);
         }
     }
 

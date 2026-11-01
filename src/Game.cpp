@@ -253,6 +253,7 @@ int Game::run() {
 #else
     ctx.touch = _auto.touch;
 #endif
+    ctx.hidePads = Save::hidePads();
     ctx.font = std::make_shared<Font>();
     ctx.font->load(ctx, "assets/images/tiles.png");
     ctx.fx = std::make_shared<Texture>();
@@ -269,6 +270,12 @@ int Game::run() {
     ctx.flame = std::make_shared<Texture>();
     if (ctx.flame->createFlame(ctx, 48, 96)) {
         ctx.flame.reset();
+    }
+    ctx.pad = std::make_shared<Texture>();
+    if (ctx.pad->load(ctx, "assets/hd/touch.png")) {
+        ctx.pad.reset();
+    } else {
+        ctx.pad->setSmooth();
     }
     if (_mixer) {
         ctx.audio = std::make_shared<Audio>(_mixer);
@@ -420,6 +427,7 @@ int Game::run() {
         finaleStarted = false;
         cutscene.stop();
         ctx.coins = 0;
+        ctx.coinsFound = 0;
         ctx.energy = GameContext::MAX_ENERGY;
         ctx.collected.clear();
         ctx.quest.flags.clear();
@@ -827,37 +835,74 @@ int Game::run() {
             }
         }
 
+        ctx.padConnected = gamepad.connected();
+        bool showPads = ctx.touch && !(ctx.hidePads && ctx.padConnected);
+
         bool touched[TOUCH_KEYS]{};
         auto layout = Hud::layout();
         for (const auto &[id, pos]: activeFingers) {
             SDL_FPoint p{float(pos.first), float(pos.second)};
             bool onKey = false;
-            for (int k = 0; k < TOUCH_KEYS; ++k) {
-                if (ctx.touch && SDL_PointInRectFloat(&p, &layout.keys[k])) {
-                    touched[k] = onKey = true;
+            if (showPads) {
+                for (int k = 0; k < TOUCH_KEYS; ++k) {
+                    if (SDL_PointInRectFloat(&p, &layout.keys[k])) {
+                        touched[k] = onKey = true;
+                    }
                 }
-            }
-            // a tap anywhere else in the world is a jump
-            if (!onKey && p.y >= WORLD_Y && p.y < WORLD_Y + WORLD_H) {
-                touched[TOUCH_JUMP] = true;
+                // a tap anywhere else in the world is a jump
+                if (!onKey && p.y >= WORLD_Y && p.y < WORLD_Y + WORLD_H) {
+                    touched[TOUCH_JUMP] = true;
+                }
             }
         }
 
         // the autopilot holds its keys until its next entry; the title demo drives the hero itself
         PadHeld held = padHeld(gamepad.controller());
+        if (overlay.kind() == OverlayKind::Story) {
+            int dir = 0;
+            const bool *keys = SDL_GetKeyboardState(nullptr);
+            if (keys[SDL_SCANCODE_DOWN] || keys[SDL_SCANCODE_S]) {
+                dir = 1;
+            }
+            if (keys[SDL_SCANCODE_UP] || keys[SDL_SCANCODE_W]) {
+                dir = -1;
+            }
+            if (auto *pad = gamepad.controller()) {
+                if (SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_DPAD_DOWN)) {
+                    dir = 1;
+                }
+                if (SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_DPAD_UP)) {
+                    dir = -1;
+                }
+            }
+            if (ctx.touch && !(ctx.hidePads && ctx.padConnected)) {
+                for (const auto &[id, pos]: activeFingers) {
+                    SDL_FPoint p{float(pos.first), float(pos.second)};
+                    if (SDL_PointInRectFloat(&p, &layout.keys[TOUCH_JUMP])) {
+                        dir = -1;
+                    }
+                    if (SDL_PointInRectFloat(&p, &layout.keys[TOUCH_RIGHT])) {
+                        dir = 1;
+                    }
+                }
+            }
+            overlay.tickScroll(ctx, dir);
+        }
         if (cutscene.kind() == CutsceneKind::Title) {
             // phone has no Enter: tap the screen / jump / action / use all start the game
             // (must run even while drivesHero — otherwise Android can never leave the splash)
             if (keyEnter || keyJump || touched[TOUCH_ENTER] || touched[TOUCH_JUMP] ||
-                touched[TOUCH_LEFT] || touched[TOUCH_RIGHT] || held.use || held.jump) {
+                touched[TOUCH_LEFT] || touched[TOUCH_RIGHT] ||
+                touched[TOUCH_JUMP_LEFT] || touched[TOUCH_JUMP_RIGHT] || held.use || held.jump) {
                 endTitle();
             }
         } else if (!_auto.enabled) {
             // the stick is polled, not event driven: it has no repeats and no dead keys,
             // and a pad that was pulled out holds nothing anymore
-            ctx.control.moveLeft = keyLeft || touched[TOUCH_LEFT] || held.left;
-            ctx.control.moveRight = keyRight || touched[TOUCH_RIGHT] || held.right;
-            ctx.control.jump = keyJump || touched[TOUCH_JUMP] || held.jump;
+            ctx.control.moveLeft = keyLeft || touched[TOUCH_LEFT] || touched[TOUCH_JUMP_LEFT] || held.left;
+            ctx.control.moveRight = keyRight || touched[TOUCH_RIGHT] || touched[TOUCH_JUMP_RIGHT] || held.right;
+            ctx.control.jump = keyJump || touched[TOUCH_JUMP] || touched[TOUCH_JUMP_LEFT] ||
+                               touched[TOUCH_JUMP_RIGHT] || held.jump;
             ctx.control.enter = keyEnter || touched[TOUCH_ENTER] || held.use;
         }
         if (finaleInputBlocked) {
@@ -969,7 +1014,9 @@ int Game::run() {
             obj->drawOverlay(ctx);
         }
         SDL_SetRenderViewport(_renderer, nullptr);
-        hud.draw(ctx);
+        hud.draw(ctx, ctx.touch && overlay.kind() == OverlayKind::None &&
+                              cutscene.kind() != CutsceneKind::Title &&
+                              !(ctx.hidePads && ctx.padConnected));
         if (cutscene.kind() == CutsceneKind::Title) {
             cutscene.draw(ctx);
         }

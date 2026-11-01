@@ -1833,9 +1833,39 @@ def preview(m, tiles, backdrop, hero, fx, path):
     img.save(path)
 
 
+def build_touch():
+    """Wooden pads from art/hd_src/touch_*.jpg -> assets/hd/touch.png (4x2 cells)."""
+    a_path, b_path = HD_SRC / 'touch_a.jpg', HD_SRC / 'touch_b.jpg'
+    if not a_path.exists() or not b_path.exists():
+        print('touch pads missing, skip')
+        return
+    cell = 128
+    a = grid_cells(key_out(Image.open(a_path)), 2, 2)
+    b = grid_cells(key_out(Image.open(b_path)), 2, 2)
+    # row0: left, right, up, down; row1: jump-left, jump-right, circle, blank pad
+    sprites = [a[0, 0], a[0, 1], a[1, 0], b[1, 0], b[0, 0], b[0, 1], a[1, 1], b[1, 1]]
+    sheet = Image.new('RGBA', (cell * 4, cell * 2))
+    for i, sprite in enumerate(sprites):
+        margin = 8
+        k = min((cell - margin) / max(1, sprite.width), (cell - margin) / max(1, sprite.height))
+        w, h = max(1, round(sprite.width * k)), max(1, round(sprite.height * k))
+        small = sprite.resize((w, h), Image.LANCZOS)
+        x = (i % 4) * cell + (cell - w) // 2
+        y = (i // 4) * cell + (cell - h) // 2
+        sheet.paste(small, (x, y), small)
+    OUT.mkdir(parents=True, exist_ok=True)
+    PREVIEW.mkdir(exist_ok=True)
+    sheet.save(OUT / 'touch.png')
+    preview = Image.new('RGBA', sheet.size, (40, 24, 48, 255))
+    preview.alpha_composite(sheet)
+    preview.save(PREVIEW / 'touch.png')
+    print(f'touch pads {sheet.size}')
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     PREVIEW.mkdir(exist_ok=True)
+    build_touch()
 
     hero = build_hero()
     hero.save(OUT / 'hero.png')
@@ -1896,4 +1926,8 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    import sys
+    if '--touch' in sys.argv:
+        build_touch()
+    else:
+        main()

@@ -1,0 +1,5 @@
+• Painted on-screen buttons: walk left/right together, action and jump on the right
+• Diagonal jump buttons on top
+• Larger buttons, easier to tap
+• Plug in a gamepad and the on-screen buttons hide; unplug and they come back
+• Quit from the start screen
