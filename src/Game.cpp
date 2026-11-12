@@ -30,6 +30,34 @@
 #include <SDL3_image/SDL_image.h>
 #include <SDL3_mixer/SDL_mixer.h>
 
+#ifdef __ANDROID__
+#include <SDL3/SDL_system.h>
+#include <jni.h>
+#include <unistd.h>
+
+namespace {
+    // Returning from SDL_main alone often leaves a blank Activity; finish the task for real.
+    void androidQuitProcess() {
+        if (JNIEnv *env = static_cast<JNIEnv *>(SDL_GetAndroidJNIEnv())) {
+            if (jobject activity = static_cast<jobject>(SDL_GetAndroidActivity())) {
+                jclass cls = env->GetObjectClass(activity);
+                jmethodID mid = env->GetMethodID(cls, "finishAndRemoveTask", "()V");
+                if (!mid) {
+                    env->ExceptionClear();
+                    mid = env->GetMethodID(cls, "finish", "()V");
+                }
+                if (mid) {
+                    env->CallVoidMethod(activity, mid);
+                }
+                env->DeleteLocalRef(cls);
+            }
+        }
+        // Activity.finish is async; kill the process so native teardown cannot hang on the surface
+        _exit(0);
+    }
+}
+#endif
+
 bool AutoPilot::parse(int argc, char *argv[]) {
     for (int i = 1; i < argc; ++i) {
         std::string arg = argv[i];
@@ -313,6 +341,7 @@ int Game::run() {
     ScreenManager screenManager;
     screenManager.loadScreens();
     ctx.quest.countCoins(screenManager.screens());
+    ctx.quest.resyncCoinsFound(ctx, screenManager.screens());
 
     // autopilot / --quest skip the Continue/New dialog and do not touch the save
     const bool ignoreSave = _auto.enabled || !_auto.quest.empty();
@@ -392,6 +421,7 @@ int Game::run() {
         overlay.openBoot();
     }
     bool finaleStarted = false;
+    bool seekingGold = false; // after the feast: still hunting the last coins
     int lastSavedScreen = screenManager.getCurrentScreen();
     auto writeSave = [&]() -> bool {
         // never snapshot the title splash or an unapplied boot choice over a real save
@@ -414,17 +444,45 @@ int Game::run() {
     };
     auto applyLoadedSave = [&](const SaveData &data) {
         Save::apply(ctx, data);
+        ctx.quest.resyncCoinsFound(ctx, screenManager.screens());
         keepPlayerOn(data.screen, data.x, data.y);
         lastSavedScreen = screenManager.getCurrentScreen();
+        seekingGold = false;
         // finished save: do not replay Firebird flight / feast
         if (data.won) {
             finaleStarted = true;
+            // epilogue: keep looking for gold if any is still missing
+            seekingGold = !ctx.quest.allCoinsFound(ctx);
+        } else {
+            ctx.quest.checkWin(ctx);
         }
+    };
+    auto goToTitle = [&]() {
+        finaleStarted = false;
+        seekingGold = false;
+        ctx.coins = 0;
+        ctx.coinsFound = 0;
+        ctx.energy = GameContext::MAX_ENERGY;
+        ctx.collected.clear();
+        ctx.quest.flags.clear();
+        ctx.quest.bag.clear();
+        ctx.quest.selected = 0;
+        ctx.quest.dropped.clear();
+        ctx.quest.deaths = 0;
+        ctx.quest.won = false;
+        ctx.quest.wonAt = 0;
+        ctx.quest.messages.clear();
+        ctx.quest.travel.clear();
+        ctx.control = Control{};
+        pendingSave = Save::read();
+        keepPlayerOn("title", 40, 180);
+        cutscene.startTitle(ctx, *player);
     };
     auto startFreshGame = [&]() {
         Save::clear();
         pendingSave.reset();
         finaleStarted = false;
+        seekingGold = false;
         cutscene.stop();
         ctx.coins = 0;
         ctx.coinsFound = 0;
@@ -470,6 +528,10 @@ int Game::run() {
         SDL_Event event;
         while (SDL_PollEvent(&event)) {
             if (event.type == SDL_EVENT_QUIT) {
+                writeSave();
+#ifdef __ANDROID__
+                androidQuitProcess();
+#endif
                 return 0;
             }
             if (event.type == SDL_EVENT_RENDER_DEVICE_RESET) {
@@ -513,6 +575,13 @@ int Game::run() {
                     finaleMouseDown = false;
                     finaleInputBlocked = true;
                     writeSave();
+                    // all gold: celebrate and leave; otherwise choose end vs keep hunting
+                    if (ctx.quest.allCoinsFound(ctx)) {
+                        overlay.openGoldDone();
+                    } else {
+                        seekingGold = true;
+                        overlay.openFeastChoice();
+                    }
                     continue;
                 }
                 if (pointer) {
@@ -530,10 +599,17 @@ int Game::run() {
             }
             if (event.type == SDL_EVENT_KEY_DOWN && !event.key.repeat && event.key.scancode == SDL_SCANCODE_AC_BACK) {
                 if (overlay.blocksWorld()) {
-                    bool quitGame = false, doSave = false, loadSave = false, newGame = false;
-                    overlay.key(ctx, SDL_SCANCODE_ESCAPE, &quitGame, &doSave, &loadSave, &newGame);
+                    bool quitGame = false, doSave = false, loadSave = false, newGame = false, endTale = false;
+                    overlay.key(ctx, SDL_SCANCODE_ESCAPE, &quitGame, &doSave, &loadSave, &newGame, &endTale);
+                    if (endTale) {
+                        writeSave();
+                        goToTitle();
+                    }
                     if (quitGame) {
                         writeSave();
+#ifdef __ANDROID__
+                        androidQuitProcess();
+#endif
                         return 0;
                     }
                 } else if (ctx.quest.menu) {
@@ -574,7 +650,8 @@ int Game::run() {
                 }
                 return false;
             };
-            auto applyOverlayFlags = [&](bool quitGame, bool doSave, bool loadSave, bool newGame) -> bool {
+            auto applyOverlayFlags = [&](bool quitGame, bool doSave, bool loadSave, bool newGame,
+                                         bool endTale) -> bool {
                 if (doSave && writeSave()) {
                     overlay.markSaved(ctx.millis);
                 }
@@ -585,8 +662,15 @@ int Game::run() {
                 if (newGame) {
                     startFreshGame();
                 }
+                if (endTale) {
+                    writeSave();
+                    goToTitle();
+                }
                 if (quitGame) {
                     writeSave();
+#ifdef __ANDROID__
+                    androidQuitProcess();
+#endif
                     return true;
                 }
                 return false;
@@ -597,13 +681,33 @@ int Game::run() {
                               event.button.which == SDL_TOUCH_MOUSEID);
             if (!fromTouch && (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN || event.type == SDL_EVENT_MOUSE_BUTTON_UP ||
                                event.type == SDL_EVENT_MOUSE_MOTION)) {
-                // the mouse already comes in logical coordinates
+                // SDL3: mouse is window pixels; map into VIEW_W×VIEW_H (letterbox / scale)
+                SDL_ConvertEventToRenderCoordinates(_renderer, &event);
                 float x = event.type == SDL_EVENT_MOUSE_MOTION ? event.motion.x : event.button.x;
                 float y = event.type == SDL_EVENT_MOUSE_MOTION ? event.motion.y : event.button.y;
+                if (overlay.kind() == OverlayKind::Story) {
+                    if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN && event.button.button == SDL_BUTTON_LEFT) {
+                        if (overlay.pointerDown(ctx, x, y)) {
+                            activeFingers[-1] = {x, y};
+                            continue;
+                        }
+                    } else if (event.type == SDL_EVENT_MOUSE_MOTION && (event.motion.state & SDL_BUTTON_LMASK)) {
+                        if (overlay.pointerMove(ctx, x, y)) {
+                            activeFingers[-1] = {x, y};
+                            continue;
+                        }
+                    } else if (event.type == SDL_EVENT_MOUSE_BUTTON_UP && event.button.button == SDL_BUTTON_LEFT) {
+                        overlay.pointerUp();
+                    }
+                }
                 if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN && overlay.blocksWorld() && ctx.touch) {
-                    bool quitGame = false, doSave = false, loadSave = false, newGame = false;
-                    if (overlay.touch(ctx, x, y, &quitGame, &doSave, &loadSave, &newGame)) {
-                        if (applyOverlayFlags(quitGame, doSave, loadSave, newGame)) {
+                    bool quitGame = false, doSave = false, loadSave = false, newGame = false, endTale = false;
+                    if (overlay.touch(ctx, x, y, &quitGame, &doSave, &loadSave, &newGame, &endTale)) {
+                        // Story chrome UP/DOWN must stay in activeFingers for hold-to-scroll
+                        if (overlay.kind() == OverlayKind::Story) {
+                            activeFingers[-1] = {x, y};
+                        }
+                        if (applyOverlayFlags(quitGame, doSave, loadSave, newGame, endTale)) {
                             return 0;
                         }
                         continue;
@@ -629,10 +733,23 @@ int Game::run() {
                 int64_t fingerId = int64_t(event.tfinger.fingerID);
                 if (event.type == SDL_EVENT_FINGER_UP) {
                     activeFingers.erase(fingerId);
+                    if (overlay.kind() == OverlayKind::Story) {
+                        overlay.pointerUp();
+                    }
+                } else if (event.type == SDL_EVENT_FINGER_MOTION && overlay.kind() == OverlayKind::Story) {
+                    activeFingers[fingerId] = {x, y};
+                    if (overlay.pointerMove(ctx, x, y)) {
+                        continue;
+                    }
                 } else if (event.type == SDL_EVENT_FINGER_DOWN && overlay.blocksWorld()) {
-                    bool quitGame = false, doSave = false, loadSave = false, newGame = false;
-                    if (overlay.touch(ctx, x, y, &quitGame, &doSave, &loadSave, &newGame)) {
-                        if (applyOverlayFlags(quitGame, doSave, loadSave, newGame)) {
+                    bool quitGame = false, doSave = false, loadSave = false, newGame = false, endTale = false;
+                    bool handled = overlay.touch(ctx, x, y, &quitGame, &doSave, &loadSave, &newGame, &endTale);
+                    // keep the finger: Story UP/DOWN pads scroll while held via tickScroll
+                    if (overlay.kind() == OverlayKind::Story) {
+                        activeFingers[fingerId] = {x, y};
+                    }
+                    if (handled) {
+                        if (applyOverlayFlags(quitGame, doSave, loadSave, newGame, endTale)) {
                             return 0;
                         }
                         continue;
@@ -647,11 +764,11 @@ int Game::run() {
             gamepad.handleEvent(event);
 
             auto handleOverlayKey = [&](SDL_Scancode key) {
-                bool quitGame = false, doSave = false, loadSave = false, newGame = false;
-                if (!overlay.key(ctx, key, &quitGame, &doSave, &loadSave, &newGame)) {
+                bool quitGame = false, doSave = false, loadSave = false, newGame = false, endTale = false;
+                if (!overlay.key(ctx, key, &quitGame, &doSave, &loadSave, &newGame, &endTale)) {
                     return false;
                 }
-                return applyOverlayFlags(quitGame, doSave, loadSave, newGame);
+                return applyOverlayFlags(quitGame, doSave, loadSave, newGame, endTale);
             };
 
             if (overlay.blocksWorld()) {
@@ -662,14 +779,18 @@ int Game::run() {
                 }
                 if (event.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN && event.gbutton.which == gamepad.id()) {
                     auto ctxPad = (overlay.kind() == OverlayKind::QuitAsk ||
-                                   overlay.kind() == OverlayKind::NewGameAsk)
+                                   overlay.kind() == OverlayKind::NewGameAsk ||
+                                   overlay.kind() == OverlayKind::GoldDone)
                                           ? PadContext::quitQuestion
                                           : PadContext::overlay;
                     auto action = padAction((SDL_GamepadButton) event.gbutton.button, ctxPad);
                     SDL_Scancode key = SDL_SCANCODE_UNKNOWN;
                     if (overlay.kind() == OverlayKind::QuitAsk ||
-                        overlay.kind() == OverlayKind::NewGameAsk) {
-                        if (action == PadAction::quitYes) {
+                        overlay.kind() == OverlayKind::NewGameAsk ||
+                        overlay.kind() == OverlayKind::GoldDone) {
+                        if (action == PadAction::quitYes ||
+                            (overlay.kind() == OverlayKind::GoldDone &&
+                             (action == PadAction::menuConfirm || action == PadAction::menuCancel))) {
                             key = SDL_SCANCODE_RETURN;
                         } else if (action == PadAction::quitNo) {
                             key = SDL_SCANCODE_ESCAPE;
@@ -958,9 +1079,18 @@ int Game::run() {
                     finaleStarted = false;
                     ctx.quest.wonAt = 0;
                 }
-                if (ctx.quest.won && !finaleStarted) {
-                    cutscene.startFinale(ctx);
-                    finaleStarted = true;
+                if (cutscene.kind() != CutsceneKind::Title) {
+                    ctx.quest.checkWin(ctx);
+                    if (ctx.quest.won && !finaleStarted) {
+                        cutscene.startFinale(ctx);
+                        finaleStarted = true;
+                        seekingGold = false;
+                    } else if (seekingGold && ctx.quest.allCoinsFound(ctx) &&
+                               overlay.kind() == OverlayKind::None) {
+                        // finished the gold hunt after the feast
+                        writeSave();
+                        overlay.openGoldDone();
+                    }
                 }
                 if (cutscene.active()) {
                     cutscene.update(ctx, *player);

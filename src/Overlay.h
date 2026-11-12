@@ -12,6 +12,8 @@ enum class OverlayKind {
     Pause,      // Continue, Story, Feedback, Save, New game, Hide pads (stick), Quit
     QuitAsk,    // confirm leaving
     NewGameAsk, // confirm restart from the beginning
+    FeastChoice, // after the feast: end the tale or keep hunting gold
+    GoldDone,   // every coin found — confirm and return to the title
     Story,
     Feedback,
 };
@@ -24,6 +26,8 @@ class Overlay {
     int _scrollDir{0};
     uint32_t _scrollHeldAt{0};
     uint32_t _scrollLast{0};
+    bool _scrollDragging{false};
+    float _scrollDragGrab{0}; // pointer Y minus thumb top when the drag started
     bool _savedFlash{false};
     uint32_t _savedAt{0};
     std::string _storyLang;
@@ -40,6 +44,13 @@ class Overlay {
     void drawFeedback(GameContext &ctx) const;
     void drawTouchChrome(GameContext &ctx) const;
 
+    // story panel / scrollbar geometry (view coords)
+    [[nodiscard]] SDL_FRect storyPanel(const GameContext &ctx) const;
+    [[nodiscard]] SDL_FRect storyScrollTrack(const GameContext &ctx) const;
+    [[nodiscard]] SDL_FRect storyScrollThumb(const GameContext &ctx) const;
+    [[nodiscard]] int storyMaxScroll(const GameContext &ctx) const;
+    void setStoryScroll(GameContext &ctx, int line);
+
     // phone pads under the panel (same wooden buttons as the game)
     [[nodiscard]] static int touchChromeH(const GameContext &ctx);
 
@@ -51,19 +62,28 @@ public:
     void openPause();
     void openQuitAsk();
     void openNewGameAsk();
+    void openFeastChoice();
+    void openGoldDone();
     void openStory(GameContext &ctx);
     void openFeedback();
     void close();
 
-    // true when the key was handled; may set *quitGame / *doSave / *loadSave / *newGame
-    bool key(GameContext &ctx, SDL_Scancode key, bool *quitGame, bool *doSave, bool *loadSave, bool *newGame);
+    // true when the key was handled; may set *quitGame / *doSave / *loadSave / *newGame / *endTale
+    bool key(GameContext &ctx, SDL_Scancode key, bool *quitGame, bool *doSave, bool *loadSave, bool *newGame,
+             bool *endTale = nullptr);
 
     // phone: tap on chrome buttons or a menu row; returns true when handled
-    bool touch(GameContext &ctx, float x, float y, bool *quitGame, bool *doSave, bool *loadSave, bool *newGame);
+    bool touch(GameContext &ctx, float x, float y, bool *quitGame, bool *doSave, bool *loadSave, bool *newGame,
+               bool *endTale = nullptr);
+
+    // story scrollbar / panel drag: down, move while held, up (true when the story ate it)
+    bool pointerDown(GameContext &ctx, float x, float y);
+    bool pointerMove(GameContext &ctx, float x, float y);
+    void pointerUp();
 
     void draw(GameContext &ctx) const;
 
-    // story: keep holding up/down to keep scrolling (dir -1 / 0 / +1)
+    // story: keep holding up/down to keep scrolling (dir -1 / 0 / +1); no click-step
     void tickScroll(GameContext &ctx, int dir);
 
     void markSaved(uint32_t millis);

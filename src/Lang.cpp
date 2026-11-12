@@ -10,7 +10,7 @@ namespace {
     std::set<std::string> g_reported;
 
     std::string settingsPath() {
-        char *dir = SDL_GetPrefPath("Kolobok", "Kolobok");
+        char *dir = SDL_GetPrefPath("Cogitor", "Kolobok");
         if (!dir) {
             return {};
         }

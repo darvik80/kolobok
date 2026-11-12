@@ -151,6 +151,44 @@ void QuestState::countCoins(const std::vector<std::string> &screens) {
     }
 }
 
+void QuestState::resyncCoinsFound(GameContext &ctx, const std::vector<std::string> &screens) {
+    int found = 0;
+    for (const auto &path: screens) {
+        auto map = readJson(path);
+        if (!map) {
+            continue;
+        }
+        for (const auto &layer: (*map)["layers"]) {
+            if (layer.value("name", "") != "Items") {
+                continue;
+            }
+            for (const auto &obj: layer["objects"]) {
+                if (obj.value("type", "") != "coin") {
+                    continue;
+                }
+                auto key = path + "#" + std::to_string(obj.value("id", 0));
+                if (ctx.collected.count(key)) {
+                    ++found;
+                }
+            }
+        }
+    }
+    ctx.coinsFound = std::max({ctx.coinsFound, ctx.coins, found});
+}
+
+bool QuestState::allCoinsFound(const GameContext &ctx) const {
+    return coinsTotal > 0 && ctx.coinsFound >= coinsTotal;
+}
+
+void QuestState::checkWin(GameContext &ctx) {
+    // Freeing the Firebird ends the quests; gathering every coin is a separate epilogue.
+    if (won || !has("kletka")) {
+        return;
+    }
+    won = true;
+    wonAt = ctx.millis ? ctx.millis : 1;
+}
+
 void QuestState::loadQuests() {
     auto json = readJson("assets/hd/quests.json");
     if (!json) {
@@ -447,7 +485,7 @@ void QuestState::drawFinale(GameContext &ctx) const {
         glow.setColor(255, 255, 255);
         glow.setAlpha(255);
     }
-    bool all_coins = coinsTotal > 0 && ctx.coinsFound >= coinsTotal;
+    bool all_coins = allCoinsFound(ctx);
     std::vector<std::pair<std::string, int>> lines = {
             {all_coins ? tr("ПИР НА ВЕСЬ МИР!") : tr("ПОБЕДА!"), 16},
             {"", 8},
@@ -461,7 +499,10 @@ void QuestState::drawFinale(GameContext &ctx) const {
             {lang::format(tr("ЗЛАТО: {} ИЗ {}"), {std::to_string(ctx.coinsFound), std::to_string(coinsTotal)}), 10},
             {lang::format(tr("ГИБЕЛИ: {}"), {std::to_string(deaths)}), 10},
     };
-    if (!all_coins) {
+    if (all_coins) {
+        lines.emplace_back("", 8);
+        lines.emplace_back(tr("Всё злато собрано - сказка может закончиться!"), 8);
+    } else {
         lines.emplace_back("", 8);
         lines.emplace_back(tr("Собери всё злато - и пир будет на весь мир!"), 8);
     }
@@ -658,7 +699,7 @@ bool QuestLayer::tryUse(GameContext &ctx, const Use &use) {
     q.say(ctx, use.who, use.done, at);
     if (use.win) {
         q.won = true;
-        q.wonAt = ctx.millis;
+        q.wonAt = ctx.millis ? ctx.millis : 1;
     }
     return true;
 }

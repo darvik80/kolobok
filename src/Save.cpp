@@ -6,7 +6,7 @@
 
 namespace {
     std::string prefDir() {
-        char *dir = SDL_GetPrefPath("Kolobok", "Kolobok");
+        char *dir = SDL_GetPrefPath("Cogitor", "Kolobok");
         if (!dir) {
             return {};
         }

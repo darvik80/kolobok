@@ -5,6 +5,7 @@
 #include "Save.h"
 #include <SDL3/SDL.h>
 #include <algorithm>
+#include <cmath>
 #include <cstring>
 #include <sstream>
 
@@ -49,6 +50,10 @@ namespace {
 
     std::vector<std::string> bootItems() {
         return {tr("Продолжить"), tr("Новая игра"), tr("Выйти")};
+    }
+
+    std::vector<std::string> feastChoiceItems() {
+        return {tr("Завершить сказку"), tr("Собрать всё злато")};
     }
 
     // how many story rows fit in the panel (leave room for hint + phone pads)
@@ -155,10 +160,21 @@ void Overlay::openNewGameAsk() {
     _kind = OverlayKind::NewGameAsk;
 }
 
+void Overlay::openFeastChoice() {
+    _kind = OverlayKind::FeastChoice;
+    _index = 0;
+}
+
+void Overlay::openGoldDone() {
+    _kind = OverlayKind::GoldDone;
+    _index = 0;
+}
+
 void Overlay::openStory(GameContext &ctx) {
     _kind = OverlayKind::Story;
     _scroll = 0;
     _scrollDir = 0;
+    _scrollDragging = false;
     _chapter = 0;
     loadStory(ctx);
 }
@@ -171,12 +187,45 @@ void Overlay::openFeedback() {
 void Overlay::close() {
     _kind = OverlayKind::None;
     _scrollDir = 0;
+    _scrollDragging = false;
     _savedFlash = false;
 }
 
+int Overlay::storyMaxScroll(const GameContext &ctx) const {
+    return std::max(0, int(_lines.size()) - storyVisible(ctx));
+}
+
+void Overlay::setStoryScroll(GameContext &ctx, int line) {
+    _scroll = std::clamp(line, 0, storyMaxScroll(ctx));
+}
+
+SDL_FRect Overlay::storyPanel(const GameContext &ctx) const {
+    return {16, 20, float(VIEW_W - 32), float(VIEW_H - 40 - touchChromeH(ctx))};
+}
+
+SDL_FRect Overlay::storyScrollTrack(const GameContext &ctx) const {
+    auto panel = storyPanel(ctx);
+    constexpr float pad = 8;
+    // wide enough for a mouse / thumb; the drawn bar sits inside this hit strip
+    return {panel.x + panel.w - 22, panel.y + pad, 16, panel.h - pad * 2 - 16};
+}
+
+SDL_FRect Overlay::storyScrollThumb(const GameContext &ctx) const {
+    auto track = storyScrollTrack(ctx);
+    int maxScroll = storyMaxScroll(ctx);
+    int visible = storyVisible(ctx);
+    int total = std::max(1, int(_lines.size()));
+    float thumbH = std::max(18.0f, track.h * float(visible) / float(total));
+    float travel = std::max(0.0f, track.h - thumbH);
+    float t = maxScroll > 0 ? float(_scroll) / float(maxScroll) : 0;
+    return {track.x, track.y + travel * t, track.w, thumbH};
+}
+
 void Overlay::tickScroll(GameContext &ctx, int dir) {
-    if (_kind != OverlayKind::Story) {
-        _scrollDir = 0;
+    if (_kind != OverlayKind::Story || _scrollDragging) {
+        if (dir == 0) {
+            _scrollDir = 0;
+        }
         return;
     }
     if (dir == 0) {
@@ -184,22 +233,26 @@ void Overlay::tickScroll(GameContext &ctx, int dir) {
         return;
     }
     uint32_t now = SDL_GetTicks();
+    auto step = [&]() {
+        if (dir > 0) {
+            setStoryScroll(ctx, _scroll + 1);
+        } else {
+            setStoryScroll(ctx, _scroll - 1);
+        }
+    };
     if (dir != _scrollDir) {
         _scrollDir = dir;
         _scrollHeldAt = now;
         _scrollLast = now;
+        step(); // first step on press; hold keeps going after the delay
         return;
     }
+    // wait a beat after the first step, then repeat
     if (now - _scrollHeldAt < 280 || now - _scrollLast < 70) {
         return;
     }
     _scrollLast = now;
-    int maxScroll = std::max(0, int(_lines.size()) - storyVisible(ctx));
-    if (dir > 0) {
-        _scroll = std::min(_scroll + 1, maxScroll);
-    } else {
-        _scroll = std::max(0, _scroll - 1);
-    }
+    step();
 }
 
 void Overlay::markSaved(uint32_t millis) {
@@ -323,6 +376,10 @@ void Overlay::drawTouchChrome(GameContext &ctx) const {
         Hud::drawPad(ctx, l.keys[TOUCH_ENTER], TOUCH_GFX_CIRCLE, false, tr("ДА"));
         return;
     }
+    if (_kind == OverlayKind::GoldDone) {
+        Hud::drawPad(ctx, l.keys[TOUCH_ENTER], TOUCH_GFX_CIRCLE, false, tr("ДА"));
+        return;
+    }
     Hud::drawPad(ctx, l.keys[TOUCH_LEFT], TOUCH_GFX_LEFT, false, tr("НАЗАД"));
     Hud::drawPad(ctx, l.keys[TOUCH_JUMP], TOUCH_GFX_UP, false, tr("ВВЕРХ"));
     Hud::drawPad(ctx, l.keys[TOUCH_RIGHT], TOUCH_GFX_DOWN, false, tr("ВНИЗ"));
@@ -333,8 +390,7 @@ void Overlay::drawStory(GameContext &ctx) const {
     if (!ctx.font) {
         return;
     }
-    int chrome = touchChromeH(ctx);
-    SDL_FRect rect{16, 20, float(VIEW_W - 32), float(VIEW_H - 40 - chrome)};
+    SDL_FRect rect = storyPanel(ctx);
     box(ctx.renderer, rect);
     int visible = storyVisible(ctx);
     int y0 = int(rect.y) + 10;
@@ -347,11 +403,68 @@ void Overlay::drawStory(GameContext &ctx) const {
         }
         ctx.font->draw(ctx, _lines[i], 28, y0 + shown * STORY_LINE, size);
     }
+    if (storyMaxScroll(ctx) > 0) {
+        auto track = storyScrollTrack(ctx);
+        auto thumb = storyScrollThumb(ctx);
+        // draw a thinner groove inside the hit strip
+        SDL_FRect groove{track.x + 4, track.y, track.w - 8, track.h};
+        SDL_FRect knob{thumb.x + 4, thumb.y, thumb.w - 8, thumb.h};
+        SDL_SetRenderDrawColor(ctx.renderer, 0x2a, 0x20, 0x38, 255);
+        SDL_RenderFillRect(ctx.renderer, &groove);
+        SDL_SetRenderDrawColor(ctx.renderer, 0xf0, 0xc0, 0x30, 255);
+        SDL_RenderFillRect(ctx.renderer, &knob);
+        SDL_RenderRect(ctx.renderer, &groove);
+    }
     if (!ctx.touch) {
         auto hint = tr("ДЕРЖИ СТРЕЛКИ - ЛИСТАТЬ   ESC - НАЗАД");
         int hintY = int(rect.y + rect.h) - 14;
         ctx.font->draw(ctx, hint, (VIEW_W - ctx.font->width(hint, 6)) / 2, hintY, 6);
     }
+}
+
+bool Overlay::pointerDown(GameContext &ctx, float x, float y) {
+    if (_kind != OverlayKind::Story || storyMaxScroll(ctx) <= 0) {
+        return false;
+    }
+    SDL_FPoint p{x, y};
+    auto track = storyScrollTrack(ctx);
+    auto thumb = storyScrollThumb(ctx);
+    // generous hit strip: mouse and fat fingers both land here
+    SDL_FRect hit{track.x - 4, track.y - 4, track.w + 12, track.h + 8};
+    if (!SDL_PointInRectFloat(&p, &hit)) {
+        return false;
+    }
+    if (!SDL_PointInRectFloat(&p, &thumb)) {
+        // jump the thumb so its center sits under the pointer
+        float thumbH = thumb.h;
+        float travel = std::max(0.0f, track.h - thumbH);
+        float rel = std::clamp(y - track.y - thumbH * 0.5f, 0.0f, travel);
+        int maxScroll = storyMaxScroll(ctx);
+        setStoryScroll(ctx, travel > 0 ? int(std::lround(rel / travel * float(maxScroll))) : 0);
+        thumb = storyScrollThumb(ctx);
+    }
+    _scrollDragging = true;
+    _scrollDragGrab = y - storyScrollThumb(ctx).y;
+    _scrollDir = 0;
+    return true;
+}
+
+bool Overlay::pointerMove(GameContext &ctx, float x, float y) {
+    (void) x;
+    if (!_scrollDragging || _kind != OverlayKind::Story) {
+        return false;
+    }
+    auto track = storyScrollTrack(ctx);
+    float thumbH = storyScrollThumb(ctx).h;
+    float travel = std::max(0.0f, track.h - thumbH);
+    float rel = std::clamp(y - _scrollDragGrab - track.y, 0.0f, travel);
+    int maxScroll = storyMaxScroll(ctx);
+    setStoryScroll(ctx, travel > 0 ? int(std::lround(rel / travel * float(maxScroll))) : 0);
+    return true;
+}
+
+void Overlay::pointerUp() {
+    _scrollDragging = false;
 }
 
 void Overlay::drawFeedback(GameContext &ctx) const {
@@ -389,12 +502,17 @@ void Overlay::draw(GameContext &ctx) const {
             break;
         }
         case OverlayKind::QuitAsk:
-        case OverlayKind::NewGameAsk: {
+        case OverlayKind::NewGameAsk:
+        case OverlayKind::GoldDone: {
             if (!ctx.font) {
                 break;
             }
-            std::string question = _kind == OverlayKind::NewGameAsk ? tr("Начать сначала?") : tr("Выйти из игры?");
-            std::string answer = ctx.touch ? std::string{} : tr("ENTER - да   ESC - нет");
+            std::string question = _kind == OverlayKind::NewGameAsk ? tr("Начать сначала?")
+                                   : _kind == OverlayKind::GoldDone  ? tr("Всё злато собрано!")
+                                                                    : tr("Выйти из игры?");
+            std::string answer = ctx.touch ? std::string{}
+                                 : _kind == OverlayKind::GoldDone ? tr("ENTER - НА ЗАСТАВКУ")
+                                                                  : tr("ENTER - да   ESC - нет");
             int w = std::max(ctx.font->width(question, 12), answer.empty() ? 0 : ctx.font->width(answer, 8)) + 32;
             int boxH = answer.empty() ? 44 : 60;
             SDL_FRect boxRect{float((VIEW_W - w) / 2), float(VIEW_H / 2 - boxH / 2 - touchChromeH(ctx) / 2), float(w),
@@ -406,6 +524,9 @@ void Overlay::draw(GameContext &ctx) const {
             }
             break;
         }
+        case OverlayKind::FeastChoice:
+            drawPanel(ctx, tr("Сказка"), feastChoiceItems(), true);
+            break;
         case OverlayKind::Story:
             drawStory(ctx);
             break;
@@ -418,7 +539,8 @@ void Overlay::draw(GameContext &ctx) const {
     drawTouchChrome(ctx);
 }
 
-bool Overlay::key(GameContext &ctx, SDL_Scancode key, bool *quitGame, bool *doSave, bool *loadSave, bool *newGame) {
+bool Overlay::key(GameContext &ctx, SDL_Scancode key, bool *quitGame, bool *doSave, bool *loadSave, bool *newGame,
+                  bool *endTale) {
     auto set = [&](bool *flag) {
         if (flag) {
             *flag = true;
@@ -457,28 +579,58 @@ bool Overlay::key(GameContext &ctx, SDL_Scancode key, bool *quitGame, bool *doSa
         }
         return true;
     }
+    if (_kind == OverlayKind::GoldDone) {
+        if (key == SDL_SCANCODE_RETURN || key == SDL_SCANCODE_KP_ENTER || key == SDL_SCANCODE_SPACE ||
+            key == SDL_SCANCODE_ESCAPE) {
+            set(endTale);
+            close();
+            return true;
+        }
+        return true;
+    }
+    if (_kind == OverlayKind::FeastChoice) {
+        int count = int(feastChoiceItems().size());
+        if (key == SDL_SCANCODE_UP || key == SDL_SCANCODE_W) {
+            _index = (_index + count - 1) % count;
+            return true;
+        }
+        if (key == SDL_SCANCODE_DOWN || key == SDL_SCANCODE_S) {
+            _index = (_index + 1) % count;
+            return true;
+        }
+        if (key == SDL_SCANCODE_ESCAPE) {
+            // keep hunting gold (same as the second item)
+            close();
+            return true;
+        }
+        if (key == SDL_SCANCODE_RETURN || key == SDL_SCANCODE_KP_ENTER || key == SDL_SCANCODE_SPACE) {
+            if (_index == 0) {
+                set(endTale);
+            }
+            close();
+            return true;
+        }
+        return true;
+    }
     if (_kind == OverlayKind::Story) {
         if (key == SDL_SCANCODE_ESCAPE) {
             _kind = OverlayKind::Pause;
             _index = 1;
+            _scrollDragging = false;
             return true;
         }
-        if (key == SDL_SCANCODE_DOWN || key == SDL_SCANCODE_S) {
-            _scroll = std::min(_scroll + 1, std::max(0, int(_lines.size()) - storyVisible(ctx)));
-            return true;
-        }
-        if (key == SDL_SCANCODE_UP || key == SDL_SCANCODE_W) {
-            _scroll = std::max(0, _scroll - 1);
+        // up/down are hold-only via tickScroll; page keys still jump by chapter
+        if (key == SDL_SCANCODE_DOWN || key == SDL_SCANCODE_S || key == SDL_SCANCODE_UP || key == SDL_SCANCODE_W) {
             return true;
         }
         if (key == SDL_SCANCODE_PAGEDOWN || key == SDL_SCANCODE_RIGHT) {
             _chapter = std::min(_chapter + 1, int(_chapters.size()) - 1);
-            _scroll = _chapters[_chapter];
+            setStoryScroll(ctx, _chapters[_chapter]);
             return true;
         }
         if (key == SDL_SCANCODE_PAGEUP || key == SDL_SCANCODE_LEFT) {
             _chapter = std::max(0, _chapter - 1);
-            _scroll = _chapters[_chapter];
+            setStoryScroll(ctx, _chapters[_chapter]);
             return true;
         }
         // reload if language flipped while reading
@@ -584,44 +736,64 @@ bool Overlay::key(GameContext &ctx, SDL_Scancode key, bool *quitGame, bool *doSa
 }
 
 bool Overlay::touch(GameContext &ctx, float x, float y, bool *quitGame, bool *doSave, bool *loadSave,
-                    bool *newGame) {
+                    bool *newGame, bool *endTale) {
     if (_kind == OverlayKind::None || !ctx.touch) {
         return false;
     }
     SDL_FPoint p{x, y};
 
     auto l = Hud::layout();
+    if (_kind == OverlayKind::Story && pointerDown(ctx, x, y)) {
+        return true;
+    }
     if (chromeH(ctx) > 0) {
         if (_kind == OverlayKind::QuitAsk || _kind == OverlayKind::NewGameAsk) {
             if (SDL_PointInRectFloat(&p, &l.keys[TOUCH_RIGHT])) {
-                return key(ctx, SDL_SCANCODE_ESCAPE, quitGame, doSave, loadSave, newGame);
+                return key(ctx, SDL_SCANCODE_ESCAPE, quitGame, doSave, loadSave, newGame, endTale);
             }
             if (SDL_PointInRectFloat(&p, &l.keys[TOUCH_ENTER])) {
-                return key(ctx, SDL_SCANCODE_RETURN, quitGame, doSave, loadSave, newGame);
+                return key(ctx, SDL_SCANCODE_RETURN, quitGame, doSave, loadSave, newGame, endTale);
             }
             return true;
         }
-
-        const struct {
-            TouchKey which;
-            SDL_Scancode sc;
-        } chrome[] = {
-                {TOUCH_LEFT, SDL_SCANCODE_ESCAPE},
-                {TOUCH_JUMP, SDL_SCANCODE_UP},
-                {TOUCH_RIGHT, SDL_SCANCODE_DOWN},
-                {TOUCH_ENTER, SDL_SCANCODE_RETURN},
-        };
-        for (auto &c: chrome) {
-            if (SDL_PointInRectFloat(&p, &l.keys[c.which])) {
-                return key(ctx, c.sc, quitGame, doSave, loadSave, newGame);
+        if (_kind == OverlayKind::GoldDone) {
+            if (SDL_PointInRectFloat(&p, &l.keys[TOUCH_ENTER])) {
+                return key(ctx, SDL_SCANCODE_RETURN, quitGame, doSave, loadSave, newGame, endTale);
+            }
+            return true;
+        }
+        if (_kind == OverlayKind::Story) {
+            // up/down pads are held for tickScroll; only Back is a tap
+            if (SDL_PointInRectFloat(&p, &l.keys[TOUCH_LEFT])) {
+                return key(ctx, SDL_SCANCODE_ESCAPE, quitGame, doSave, loadSave, newGame, endTale);
+            }
+            if (SDL_PointInRectFloat(&p, &l.keys[TOUCH_JUMP]) || SDL_PointInRectFloat(&p, &l.keys[TOUCH_RIGHT]) ||
+                SDL_PointInRectFloat(&p, &l.keys[TOUCH_ENTER])) {
+                return true;
+            }
+        } else {
+            const struct {
+                TouchKey which;
+                SDL_Scancode sc;
+            } chrome[] = {
+                    {TOUCH_LEFT, SDL_SCANCODE_ESCAPE},
+                    {TOUCH_JUMP, SDL_SCANCODE_UP},
+                    {TOUCH_RIGHT, SDL_SCANCODE_DOWN},
+                    {TOUCH_ENTER, SDL_SCANCODE_RETURN},
+            };
+            for (auto &c: chrome) {
+                if (SDL_PointInRectFloat(&p, &l.keys[c.which])) {
+                    return key(ctx, c.sc, quitGame, doSave, loadSave, newGame, endTale);
+                }
             }
         }
-    } else if (_kind == OverlayKind::QuitAsk || _kind == OverlayKind::NewGameAsk) {
+    } else if (_kind == OverlayKind::QuitAsk || _kind == OverlayKind::NewGameAsk || _kind == OverlayKind::GoldDone) {
         return true;
     }
 
     // tap a menu row: select and confirm in one go
-    if (_kind == OverlayKind::Boot || _kind == OverlayKind::Pause || _kind == OverlayKind::Feedback) {
+    if (_kind == OverlayKind::Boot || _kind == OverlayKind::Pause || _kind == OverlayKind::Feedback ||
+        _kind == OverlayKind::FeastChoice) {
         std::vector<std::string> items;
         std::string title;
         if (_kind == OverlayKind::Boot) {
@@ -630,6 +802,9 @@ bool Overlay::touch(GameContext &ctx, float x, float y, bool *quitGame, bool *do
         } else if (_kind == OverlayKind::Pause) {
             title = tr("Пауза");
             items = pauseItems(ctx);
+        } else if (_kind == OverlayKind::FeastChoice) {
+            title = tr("Сказка");
+            items = feastChoiceItems();
         } else {
             title = tr("Обратная связь");
             items = {tr("Страница игры"), tr("Форма на сайте"), tr("Написать письмо"), tr("Назад")};
@@ -651,7 +826,7 @@ bool Overlay::touch(GameContext &ctx, float x, float y, bool *quitGame, bool *do
             SDL_FRect row{rect.x + 6, rect.y + 34 + float(i * rowH) - 4, rect.w - 12, float(rowH)};
             if (SDL_PointInRectFloat(&p, &row)) {
                 _index = i;
-                return key(ctx, SDL_SCANCODE_RETURN, quitGame, doSave, loadSave, newGame);
+                return key(ctx, SDL_SCANCODE_RETURN, quitGame, doSave, loadSave, newGame, endTale);
             }
         }
     }

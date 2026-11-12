@@ -114,6 +114,14 @@ struct QuestState {
     // all the coins of the world, for the score of the finale
     void countCoins(const std::vector<std::string> &screens);
 
+    // rebuild coinsFound from collected keys (fixes old saves / spent gold)
+    void resyncCoinsFound(GameContext &ctx, const std::vector<std::string> &screens);
+
+    // Firebird free (kletka) → start the feast; gold is optional for the full feast title
+    void checkWin(GameContext &ctx);
+
+    [[nodiscard]] bool allCoinsFound(const GameContext &ctx) const;
+
     [[nodiscard]] bool has(const std::string &flag) const { return flags.count(flag) > 0; }
 
     [[nodiscard]] bool carries(const std::string &item) const;

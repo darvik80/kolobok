@@ -1,0 +1,4 @@
+• After the feast, end the tale or keep collecting gold
+• When every coin is found — a farewell screen, then the title
+• Easier story scrolling: scrollbar drag and hold up/down
+• Fixed Exit so the app closes completely
