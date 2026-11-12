@@ -79,6 +79,7 @@ preBuild.dependsOn syncGameAssets
 
 dependencies {
     implementation 'androidx.appcompat:appcompat:1.7.0'
+    implementation 'com.google.android.play:app-update:2.1.0'
 }
 
 // only the app's own classpaths: lint runs on Kotlin of its own and breaks on an older one

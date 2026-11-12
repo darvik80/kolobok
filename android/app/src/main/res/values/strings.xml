@@ -1,4 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Kolobok</string>
+    <string name="update_available_title">New version</string>
+    <string name="update_available_message">A fresher Kolobok is waiting on Google Play. Update without leaving the game?</string>
+    <string name="update_now">Update</string>
+    <string name="update_later">Later</string>
+    <string name="update_ready_title">Ready to install</string>
+    <string name="update_ready_message">The update has downloaded. Restart the game to put it on.</string>
+    <string name="update_restart">Restart</string>
 </resources>

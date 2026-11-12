@@ -3,4 +3,13 @@
     <!-- the sky of tools/android_icons.py -->
     <color name="ic_launcher_sky_top">#78C4F5</color>
     <color name="ic_launcher_sky_bottom">#3484D6</color>
+
+    <!-- in-app update dialog: parchment + honey (fairy-tale, not Material purple) -->
+    <color name="dialog_update_bg_top">#FFF6E4</color>
+    <color name="dialog_update_bg_bottom">#F0D9A8</color>
+    <color name="dialog_update_stroke">#A8743A</color>
+    <color name="dialog_update_title">#3D2914</color>
+    <color name="dialog_update_body">#5C4030</color>
+    <color name="dialog_update_accent">#C4782A</color>
+    <color name="dialog_update_on_accent">#FFF8E7</color>
 </resources>

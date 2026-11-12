@@ -1,4 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Колобок</string>
+    <string name="update_available_title">Новая версия</string>
+    <string name="update_available_message">В Google Play уже свежий Колобок. Обновить, не выходя из игры?</string>
+    <string name="update_now">Обновить</string>
+    <string name="update_later">Позже</string>
+    <string name="update_ready_title">Готово к установке</string>
+    <string name="update_ready_message">Обновление скачалось. Перезапустите игру, чтобы поставить его.</string>
+    <string name="update_restart">Перезапустить</string>
 </resources>
