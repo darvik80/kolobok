@@ -63,8 +63,57 @@ jobs:
             build/linux/Release/kolobok
             build/linux/Release/assets/**
 
+  android:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Vendor SDL sources
+        run: |
+          git clone --depth 1 --branch release-3.4.16 https://github.com/libsdl-org/SDL.git third_party/SDL
+          git clone --depth 1 --branch release-3.4.4 https://github.com/libsdl-org/SDL_image.git third_party/SDL_image
+          git clone --depth 1 --branch release-3.2.0 https://github.com/libsdl-org/SDL_mixer.git third_party/SDL_mixer
+          git clone --depth 1 --branch v3.11.3 https://github.com/nlohmann/json.git third_party/json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v3
+
+      - name: Android SDK packages
+        run: |
+          sdk="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$sdk" --licenses > /dev/null || true
+          "$sdk" "ndk;27.2.12479018" "cmake;3.22.1" > /dev/null
+
+      - name: Decode upload keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KOLOBOK_KEYSTORE_BASE64 }}
+        run: echo "$KEYSTORE_BASE64" | base64 -d > android/ci-upload.jks
+
+      - name: Release APK and AAB
+        env:
+          KOLOBOK_STORE_FILE: ${{ github.workspace }}/android/ci-upload.jks
+          KOLOBOK_STORE_PASSWORD: ${{ secrets.KOLOBOK_STORE_PASSWORD }}
+          KOLOBOK_KEY_ALIAS: ${{ secrets.KOLOBOK_KEY_ALIAS }}
+          KOLOBOK_KEY_PASSWORD: ${{ secrets.KOLOBOK_KEY_PASSWORD }}
+        run: |
+          sed -i 's/\r$//' android/gradlew
+          chmod +x android/gradlew
+          cd android
+          ./gradlew assembleRelease bundleRelease --console=plain
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kolobok-android
+          path: |
+            android/app/build/outputs/apk/release/*.apk
+            android/app/build/outputs/bundle/release/*.aab
+
   publish:
-    needs: [windows, linux]
+    needs: [windows, linux, android]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -79,6 +128,11 @@ jobs:
           name: kolobok-linux-bin
           path: build/linux/Release
 
+      - uses: actions/download-artifact@v4
+        with:
+          name: kolobok-android
+          path: android/app/build/outputs
+
       - name: Pack archives
         run: python3 tools/package.py "${GITHUB_REF_NAME#v}"
 
@@ -87,6 +141,7 @@ jobs:
           pkg="build/dist/kolobok-${GITHUB_REF_NAME#v}"
           unzip -l "$pkg-windows-x64.zip" | grep -q '/kolobok.exe' && unzip -l "$pkg-windows-x64.zip" | grep -q '/assets/hd/'
           tar -tzf "$pkg-linux-x64.tar.gz" | grep -q '/kolobok$' && tar -tzf "$pkg-linux-x64.tar.gz" | grep -q '/assets/hd/'
+          test -s "$pkg-android.apk" && test -s "$pkg-android.aab"
 
 
       - name: Publish GitHub Release

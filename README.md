@@ -67,9 +67,9 @@ Signing reads `android/keystore.properties`, which stays out of git, or the `KOL
 
 ### Continuous integration and releases
 
-Every push to `master` and every pull request builds all three platforms on GitHub Actions. Linux and Windows go through the same scripts described above, and the Android project produces an unsigned debug APK, with its SDL sources cloned at the pinned tags because they stay out of the repository. Each run also checks that the English translation is complete and that the headless autopilot can open a dialogue on the oak meadow; the executables and the APK are kept as artifacts on the run page.
+Every push to `master` and every pull request builds all three platforms on GitHub Actions. Linux and Windows go through the same scripts described above, and the Android project produces a release APK and an AAB signed with the upload key from repository secrets, with its SDL sources cloned at the pinned tags because they stay out of the repository. Pull requests from forks get no secrets and therefore an unsigned build. Each run also checks that the English translation is complete and that the headless autopilot can open a dialogue on the oak meadow, and that a signing key, when present, really signed the APK; the executables, the APK and the AAB are kept as artifacts on the run page.
 
-A tag such as `v1.0.0` turns the same build into a release. The workflow packs `kolobok-<version>-windows-x64.zip` and `kolobok-<version>-linux-x64.tar.gz` and attaches them, with generated notes, to [GitHub Releases](https://github.com/darvik80/kolobok/releases); the Android package is published through Google Play instead. On a workstation, `release.ps1 -NoUpload` builds all three platforms and leaves the same archives in `build\dist`.
+A tag such as `v1.0.0` turns the same build into a release. The workflow packs `kolobok-<version>-windows-x64.zip` and `kolobok-<version>-linux-x64.tar.gz`, attaches the signed `kolobok-<version>-android.apk` and `.aab` next to them, and publishes the result with generated notes to [GitHub Releases](https://github.com/darvik80/kolobok/releases); the AAB is what goes to Google Play. On a workstation, `release.ps1 -NoUpload` builds all three platforms and leaves the same archives in `build\dist`.
 
 ## Project structure
 
