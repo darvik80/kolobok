@@ -100,4 +100,4 @@ The game is on [Google Play](https://play.google.com/store/apps/details?id=dev.c
 
 ## License
 
-Apache License 2.0 — see [LICENSE](LICENSE).
+[PolyForm Noncommercial License 1.0.0](LICENSE) — free to use, modify and share for noncommercial purposes. Commercial use requires a commercial license from Cogitor: [cogitor.dev/contact](https://cogitor.dev/contact).
