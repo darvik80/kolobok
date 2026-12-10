@@ -116,12 +116,40 @@ jobs:
           yes | "$sdk" --licenses > /dev/null || true
           "$sdk" "ndk;27.2.12479018" "cmake;3.22.1" > /dev/null
 
-      - name: Release APK
+      - name: Decode upload keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KOLOBOK_KEYSTORE_BASE64 }}
         run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "KOLOBOK_KEYSTORE_BASE64 is not set: the APK will be unsigned"
+            exit 0
+          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > android/ci-upload.jks
+
+      - name: Release APK
+        env:
+          KOLOBOK_STORE_FILE: ${{ github.workspace }}/android/ci-upload.jks
+          KOLOBOK_STORE_PASSWORD: ${{ secrets.KOLOBOK_STORE_PASSWORD }}
+          KOLOBOK_KEY_ALIAS: ${{ secrets.KOLOBOK_KEY_ALIAS }}
+          KOLOBOK_KEY_PASSWORD: ${{ secrets.KOLOBOK_KEY_PASSWORD }}
+        run: |
+          if [ ! -f "$KOLOBOK_STORE_FILE" ]; then
+            unset KOLOBOK_STORE_FILE KOLOBOK_STORE_PASSWORD KOLOBOK_KEY_ALIAS KOLOBOK_KEY_PASSWORD
+          fi
           sed -i 's/\r$//' android/gradlew
           chmod +x android/gradlew
           cd android
           ./gradlew assembleRelease --console=plain
+
+      - name: Release APK is signed
+        run: |
+          if [ -f android/ci-upload.jks ]; then
+            apk=$(ls android/app/build/outputs/apk/release/*.apk)
+            echo "$apk"
+            case "$apk" in
+              *-unsigned.apk) echo "signing secrets are set but the APK is unsigned" >&2; exit 1 ;;
+            esac
+          fi
 
       - uses: actions/upload-artifact@v4
         with:
