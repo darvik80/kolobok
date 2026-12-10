@@ -1,0 +1,129 @@
+name: build
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    env:
+      CONAN_HOME: ${{ github.workspace }}/.conan2
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache Conan packages
+        uses: actions/cache@v4
+        with:
+          path: .conan2
+          key: conan-linux-${{ hashFiles('conanfile.py') }}
+
+      - name: Build
+        run: |
+          sed -i 's/\r$//' build.sh
+          ./build.sh
+
+      - name: Localization is complete
+        run: |
+          out=$(python3 tools/lang.py --missing)
+          echo "$out"
+          echo "$out" | grep -q ' 0 without a translation, ' || exit 1
+          echo "$out" | grep -q ' 0 broken' || exit 1
+
+      - name: Headless smoke test
+        run: |
+          mkdir -p tmp_view
+          export SDL_VIDEODRIVER=offscreen SDL_AUDIODRIVER=dummy
+          build/linux/Release/kolobok --window 1920 1080 --quest kasha --pos 238 186 \
+            --keys '30:E' --shot 70 tmp_view/ci.png --ticks 71
+          test -s tmp_view/ci.png
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kolobok-linux
+          path: |
+            build/linux/Release/kolobok
+            build/linux/Release/assets/**
+
+  windows:
+    runs-on: windows-2022
+    env:
+      CONAN_HOME: ${{ github.workspace }}\.conan2
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Conan
+        run: python -m pip install --upgrade conan
+
+      - name: Cache Conan packages
+        uses: actions/cache@v4
+        with:
+          path: .conan2
+          key: conan-windows-${{ hashFiles('conanfile.py') }}
+
+      - name: Build
+        run: ./build.ps1
+
+      - name: Headless smoke test
+        shell: pwsh
+        run: |
+          $env:SDL_VIDEODRIVER = 'offscreen'
+          $env:SDL_AUDIODRIVER = 'dummy'
+          New-Item -ItemType Directory -Force tmp_view | Out-Null
+          ./build/windows/Release/kolobok.exe --window 1920 1080 --quest kasha --pos 238 186 `
+            --keys '30:E' --shot 70 tmp_view/ci.png --ticks 71
+          if (-not (Test-Path tmp_view/ci.png)) { throw 'no screenshot was written' }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kolobok-windows
+          path: |
+            build/windows/Release/kolobok.exe
+            build/windows/Release/assets/**
+
+  android:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Vendor SDL sources
+        run: |
+          git clone --depth 1 --branch release-3.4.16 https://github.com/libsdl-org/SDL.git third_party/SDL
+          git clone --depth 1 --branch release-3.4.4 https://github.com/libsdl-org/SDL_image.git third_party/SDL_image
+          git clone --depth 1 --branch release-3.2.0 https://github.com/libsdl-org/SDL_mixer.git third_party/SDL_mixer
+          git clone --depth 1 --branch v3.11.3 https://github.com/nlohmann/json.git third_party/json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v3
+
+      - name: Android SDK packages
+        run: |
+          sdk="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$sdk" --licenses > /dev/null || true
+          "$sdk" "ndk;27.2.12479018" "cmake;3.22.1" > /dev/null
+
+      - name: Debug APK
+        run: |
+          sed -i 's/\r$//' android/gradlew
+          chmod +x android/gradlew
+          cd android
+          ./gradlew assembleDebug --console=plain
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kolobok-android-debug
+          path: android/app/build/outputs/apk/debug/app-debug.apk

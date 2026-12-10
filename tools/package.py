@@ -3,7 +3,7 @@
     python tools/package.py 0.2
 
 kolobok-<version>-windows-x64.zip, -linux-x64.tar.gz (the executable keeps its x bit), -android.apk and .aab.
-Expects build/windows/Release, build/linux/Release and the Android release outputs to be built already.
+Expects build/windows/Release and build/linux/Release to be built; the Android release outputs are added when present.
 """
 import shutil
 import sys
@@ -20,7 +20,7 @@ def main(version):
         shutil.rmtree(OUT)
     OUT.mkdir(parents=True)
     assets = sorted(p for p in (ROOT / 'assets').rglob('*') if p.is_file())
-    docs = [ROOT / 'README.md', ROOT / 'docs' / 'walkthrough.md']
+    docs = [ROOT / 'README.md', ROOT / 'README.ru.md', ROOT / 'docs' / 'walkthrough.md']
     base = f'kolobok-{version}'
 
     with zipfile.ZipFile(OUT / f'{base}-windows-x64.zip', 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as z:
@@ -43,8 +43,10 @@ def main(version):
             add(p, f'{base}/{p.name}', 0o644)
 
     outs = ROOT / 'android/app/build/outputs'
-    shutil.copy2(outs / 'apk/release/app-release.apk', OUT / f'{base}-android.apk')
-    shutil.copy2(outs / 'bundle/release/app-release.aab', OUT / f'{base}-android.aab')
+    for name, src in (('android.apk', 'apk/release/app-release.apk'),
+                      ('android.aab', 'bundle/release/app-release.aab')):
+        if (outs / src).exists():
+            shutil.copy2(outs / src, OUT / f'{base}-{name}')
 
     for p in sorted(OUT.iterdir()):
         print(f'{p.name}  {p.stat().st_size / 2 ** 20:.1f} MB')

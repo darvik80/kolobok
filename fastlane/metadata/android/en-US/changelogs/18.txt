@@ -1,0 +1,4 @@
+• Story: hold to scroll, drag the scrollbar
+• After the feast: end the tale or keep collecting gold
+• Exit on Android closes the app completely
+• Fresh phone screenshots
