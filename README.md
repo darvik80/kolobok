@@ -97,3 +97,7 @@ Russian is the source language; every line lives in the C++ sources behind `tr()
 ## Links
 
 The game is on [Google Play](https://play.google.com/store/apps/details?id=dev.cogitor.kolobok); the site tells more at [cogitor.dev/kolobok](https://cogitor.dev/kolobok), and the full walkthrough is published as [a fairy tale](https://cogitor.dev/blog/kolobok-walkthrough). Questions and feedback are welcome through [cogitor.dev/contact](https://cogitor.dev/contact). Desktop builds are made by [GitHub Actions](https://github.com/darvik80/kolobok/actions) and tagged archives live in [GitHub Releases](https://github.com/darvik80/kolobok/releases), while the sound and library credits are listed in [assets/LICENSES.txt](assets/LICENSES.txt).
+
+## License
+
+Apache License 2.0 — see [LICENSE](LICENSE).

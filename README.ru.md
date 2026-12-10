@@ -99,3 +99,7 @@ SDL_VIDEODRIVER=offscreen SDL_AUDIODRIVER=dummy \
 ## Ссылки
 
 Игра доступна в [Google Play](https://play.google.com/store/apps/details?id=dev.cogitor.kolobok); больше о ней — на [cogitor.dev/kolobok](https://cogitor.dev/kolobok), а полное прохождение опубликовано [сказкой](https://cogitor.dev/blog/kolobok-walkthrough). Вопросы и отзывы принимаются через [cogitor.dev/contact](https://cogitor.dev/contact). Сборки для компьютеров делает [GitHub Actions](https://github.com/darvik80/kolobok/actions), архивы релизов лежат в [GitHub Releases](https://github.com/darvik80/kolobok/releases), а благодарности библиотекам и звукам собраны в [assets/LICENSES.txt](assets/LICENSES.txt).
+
+## Лицензия
+
+Apache License 2.0 — см. [LICENSE](LICENSE).
