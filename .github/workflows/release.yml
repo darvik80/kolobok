@@ -34,7 +34,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: kolobok-windows-bin
-          path: build/windows/Release/kolobok.exe
+          path: |
+            build/windows/Release/kolobok.exe
+            build/windows/Release/assets/**
 
   linux:
     runs-on: ubuntu-24.04
@@ -57,7 +59,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: kolobok-linux-bin
-          path: build/linux/Release/kolobok
+          path: |
+            build/linux/Release/kolobok
+            build/linux/Release/assets/**
 
   publish:
     needs: [windows, linux]
@@ -77,6 +81,13 @@ jobs:
 
       - name: Pack archives
         run: python3 tools/package.py "${GITHUB_REF_NAME#v}"
+
+      - name: Archives contain the executable and resources
+        run: |
+          pkg="build/dist/kolobok-${GITHUB_REF_NAME#v}"
+          unzip -l "$pkg-windows-x64.zip" | grep -q '/kolobok.exe' && unzip -l "$pkg-windows-x64.zip" | grep -q '/assets/hd/'
+          tar -tzf "$pkg-linux-x64.tar.gz" | grep -q '/kolobok$' && tar -tzf "$pkg-linux-x64.tar.gz" | grep -q '/assets/hd/'
+
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2

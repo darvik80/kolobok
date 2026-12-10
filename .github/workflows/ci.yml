@@ -116,14 +116,14 @@ jobs:
           yes | "$sdk" --licenses > /dev/null || true
           "$sdk" "ndk;27.2.12479018" "cmake;3.22.1" > /dev/null
 
-      - name: Debug APK
+      - name: Release APK
         run: |
           sed -i 's/\r$//' android/gradlew
           chmod +x android/gradlew
           cd android
-          ./gradlew assembleDebug --console=plain
+          ./gradlew assembleRelease --console=plain
 
       - uses: actions/upload-artifact@v4
         with:
-          name: kolobok-android-debug
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: kolobok-android-release
+          path: android/app/build/outputs/apk/release/*.apk
